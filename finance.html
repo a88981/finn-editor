@@ -205,7 +205,7 @@ function isPreview(){
 }
 
 var DEMO_PROJECTS=[
-  {id:"d1",status:"Final完成",invoiced:true,invoiceDate:"2026-08-31",airDate:"09/12",name:"帶滴爸去蘇格蘭",client:"💧阿滴",month:"2026-08",fee:12000,overRate:900,length:"24:10",taxCut:true,invoice:true,feeItems:[{qty:"1",price:"2500",label:"封面圖"}],costItems:[{amount:"1180",label:"字幕"}]},
+  {id:"d1",closed:true,status:"Final完成",invoiced:true,invoiceDate:"2026-08-31",airDate:"09/12",name:"帶滴爸去蘇格蘭",client:"💧阿滴",month:"2026-08",fee:12000,overRate:900,length:"24:10",taxCut:true,invoice:true,feeItems:[{qty:"1",price:"2500",label:"封面圖"}],costItems:[{amount:"1180",label:"字幕"}]},
   {id:"d2",status:"V1製作中",airDate:"09/26",name:"巴賽隆納不排行程",client:"💧阿滴",month:"2026-08",fee:12000,overRate:900,length:"18:40",taxCut:true,invoice:true,feeItems:[],costItems:[{amount:"960",label:"字幕"}]},
   {id:"d3",status:"Final完成",airDate:"09/05",name:"暖暖_塔羅開箱",client:"🧡暖暖",month:"2026-08",fee:2000,overRate:0,length:"0:45",taxCut:false,invoice:false,feeItems:[],costItems:[]},
   {id:"d4",closed:true,name:"百慕達三角洲",client:"👬DoDoMen",month:"2026-07",fee:13000,overRate:850,length:"30:00",taxCut:true,invoice:true,feeItems:[],costItems:[{amount:"1400",label:"字幕"}]},
@@ -816,6 +816,7 @@ function App(){
   var pc=useState(true);var showProjCost=pc[0],setShowProjCost=pc[1];
   var ao=useState({});var acctOpen=ao[0],setAcctOpen=ao[1];   // 月檢視科目展開
   var wo=useState({});var whOpen=wo[0],setWhOpen=wo[1];       // 扣繳對帳展開
+  var sh=useState(false);var showSettled=sh[0],setShowSettled=sh[1];  // 已收款的發票要不要顯示
   var ey=useState(String(now.getFullYear()));var expYear=ey[0],setExpYear=ey[1];
   var ea=useState("all");var expAcct=ea[0],setExpAcct=ea[1];
   var eu=useState("all");var expUnit=eu[0],setExpUnit=eu[1];
@@ -2512,6 +2513,10 @@ function App(){
       return out;
     }
     var invGroups=groupInvoices(periodInv);
+    // 涵蓋的案子在主追蹤器都勾了已結案 = 錢收到了，平常不用再看
+    invGroups.forEach(function(g){
+      g.settled=g.projs.length>0&&g.projs.every(function(p){return !!p.closed;});
+    });
 
     // 對不對得上要看「所有」涵蓋這些案子的發票，跨期別拆單才不會誤報
     var mismatches=invGroups.filter(function(g){
@@ -2521,8 +2526,15 @@ function App(){
         return (v.projectIds||[]).some(function(id){return ids[id];});});
       g.allNet=all.reduce(function(a2,x){return a2+invNet(x);},0);
       g.diff=g.allNet-g.pSum;
+      if(g.diff!==0)g.settled=false;   // 有問題的不隱藏，不然你點不進去改
       return g.diff!==0;
     });
+    var settledGroups=invGroups.filter(function(g){return g.settled;});
+    var shownGroups=showSettled
+      ? invGroups
+      : invGroups.filter(function(g){return !g.settled;});
+    var hiddenN=settledGroups.reduce(function(a,g){return a+g.invs.length;},0);
+    var shownN=shownGroups.reduce(function(a,g){return a+g.invs.length;},0);
 
     // 進項：有統一發票的支出
     var purch=expenses.filter(function(e){return e.hasInvoice&&inPeriod(monthOf(e.date));})
@@ -2670,14 +2682,25 @@ function App(){
       h("div",{style:{background:C.card,border:"1px solid "+C.brd,borderRadius:6,
           overflow:"hidden",marginBottom:14}},
         h("div",{style:{padding:"10px 14px",background:C.card2,borderBottom:"1px solid "+C.brd,
-            display:"flex",justifyContent:"space-between",alignItems:"center"}},
+            display:"flex",justifyContent:"space-between",alignItems:"center",
+            gap:10,flexWrap:"wrap"}},
           h("span",{style:{fontSize:11,fontWeight:700,color:C.txt2}},
-            "已開立的發票　"+periodInv.length+" 張"),
+            "已開立的發票　"+shownN+" 張"),
+          h("div",{style:{flex:1}}),
+          hiddenN>0&&h("button",{onClick:function(){setShowSettled(!showSettled);},
+            title:"錢收到、案子也結案的發票，平常不用再看，但稅額還是算在下面的合計裡",
+            style:{background:"transparent",border:"none",color:C.txt3,fontSize:11,
+              cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}},
+            showSettled
+              ? "收起已收款的 "+hiddenN+" 張"
+              : "另有 "+hiddenN+" 張已收款　顯示"),
           periodInv.length>0&&h("button",{onClick:exportSales,style:expBtn},"下載 CSV")
         ),
-        periodInv.length===0
+        shownGroups.length===0
           ? h("div",{style:{padding:"26px 14px",textAlign:"center",color:C.txt3,fontSize:12}},
-              "這一期還沒有開立的發票")
+              periodInv.length===0
+                ? "這一期還沒有開立的發票"
+                : "這一期的發票都收到錢了")
           : h("div",null,
               h("div",{style:{display:"grid",gridTemplateColumns:SGC2,gap:8,
                   padding:"8px 14px",borderBottom:"1px solid "+C.brd,background:"#fdfcf8"}},
@@ -2689,7 +2712,7 @@ function App(){
                 h("div",{style:Object.assign({textAlign:"right"},thStyle)},"含稅合計"),
                 h("div",{style:thStyle},"")
               ),
-              invGroups.map(function(g){
+              shownGroups.map(function(g){
                 var open=!!salesOpen[g.key];
                 var multi=g.invs.length>1;
                 var first=g.invs[0];
@@ -2810,7 +2833,8 @@ function App(){
               h("div",{style:{display:"grid",gridTemplateColumns:SGC2,gap:8,
                   padding:"10px 14px",background:C.card2,fontSize:12.5,alignItems:"center"}},
                 h("div",{style:{gridColumn:"1 / 6",fontSize:10,fontWeight:700,color:C.txt3}},
-                  pidx===0?"全年合計":"本期合計"),
+                  (pidx===0?"全年合計":"本期合計")
+                  +(hiddenN>0&&!showSettled?"（含收起來的 "+hiddenN+" 張）":"")),
                 h("div",{className:"num",style:{textAlign:"right",fontSize:15,fontWeight:600}},NT(sT.net)),
                 h("div",{className:"num",style:{textAlign:"right",fontSize:15,fontWeight:600,color:C.wrn}},NT(sT.vat)),
                 h("div",{className:"num",style:{textAlign:"right",fontSize:15,fontWeight:600}},NT(sT.net+sT.vat)),
