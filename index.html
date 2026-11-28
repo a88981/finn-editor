@@ -173,7 +173,7 @@ var VAT_RATE=0.05;
 var CLIENT_DEFAULTS={
   "\u963f\u6ef4":{                                    // 阿滴
     fee:12000,
-    overRate:900,
+    overRate:850,
     feeItems:[{label:"\u5c01\u9762\u5716",qty:1,price:2500}]   // 封面圖 ×1 @2500
   }
 };
@@ -1435,8 +1435,8 @@ function ProgressView(props){
   if(active.length===0)return h("div",{style:{textAlign:"center",padding:"60px 0",color:C.txt3,fontSize:12}},"\u76ee\u524d\u6c92\u6709\u9032\u884c\u4e2d\u7684\u6848\u5b50");
 
   return h("div",null,
-    Section("\ud83d\udd25 好想放假 ( ;ω; ) \u00b7 \u4e09\u5929\u5167",urgent),
-    Section("\u2702\ufe0f 偷偷放假 (´ω`) \u00b7 \u4e00\u9031\u5167",thisWeek),
+    Section("\ud83d\udd25 好想放假 ( ;ω; ) \u00b7 3\u5929\u5167\u8981\u4ea4",urgent),
+    Section("\u2702\ufe0f 偷偷放假 (´ω`) \u00b7 7\u5929\u5167\u8981\u4ea4",thisWeek),
     Section("\u2615 想放就放 (ᴗ ̫ ᴗ) \u00b7 \u4e00\u9031\u5f8c",future)
   );
 }
@@ -1474,8 +1474,8 @@ function TodoView(props){
   });
   withDue.sort(function(a,b){return a.days-b.days;});
 
-  var urgent=withDue.filter(function(x){return x.days<=1;});
-  var thisWeek=withDue.filter(function(x){return x.days>1&&x.days<=7;});
+  var urgent=withDue.filter(function(x){return x.days<=3;});
+  var thisWeek=withDue.filter(function(x){return x.days>3&&x.days<=7;});
   var later=withDue.filter(function(x){return x.days>7;}).concat(noDue);
 
   // 等素材案子
@@ -1583,10 +1583,10 @@ function TodoView(props){
   var waitRows=waiting.map(function(p,i){return h(WaitRow,{key:p.id,p:p,n:i+1});});
 
   return h("div",{style:{display:"flex",flexDirection:"column",gap:16}},
-      h(Col,{icon:"\ud83d\udd25",title:"好想放假 ( ;ω; )",sub:"\u4eca\u5929/\u660e\u5929\u8981\u4ea4",color:"#e08080",count:urgent.length},
+      h(Col,{icon:"\ud83d\udd25",title:"好想放假 ( ;ω; )",sub:"3\u5929\u5167\u8981\u4ea4",color:"#e08080",count:urgent.length},
         urgentRows.length?urgentRows:h("div",{style:{fontSize:11,color:C.txt3,padding:"8px 0"}},"\u6c92\u6709\u7dca\u6025\u4ea4\u4ef6 \ud83c\udf89")
       ),
-      h(Col,{icon:"\u2702\ufe0f",title:"偷偷放假 (´ω`)",sub:"2-7\u5929\u5167\u8981\u4ea4",color:"#d8903a",count:thisWeek.length},
+      h(Col,{icon:"\u2702\ufe0f",title:"偷偷放假 (´ω`)",sub:"7\u5929\u5167\u8981\u4ea4",color:"#d8903a",count:thisWeek.length},
         weekRows.length?weekRows:h("div",{style:{fontSize:11,color:C.txt3,padding:"8px 0"}},"\u9032\u884c\u4e2d\u6c92\u6709\u4ea4\u4ef6")
       ),
       h(Col,{icon:"\u2615",title:"想放就放 (ᴗ ̫ ᴗ)",sub:"8\u5929\u4ee5\u4e0a",color:C.txt3,count:later.length},
