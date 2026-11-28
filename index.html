@@ -1467,7 +1467,16 @@ function TodoView(props){
   var active=projects.filter(function(p){return!p.closed&&waitingSt.indexOf(p.status)<0&&doneSt.indexOf(p.status)<0;});
   var withDue=[];
   var noDue=[];
+  // 可以放假：ES 已打勾、只剩 Final（初剪、業配都已完成或不需要），等客戶回 Final
+  var resting=[];
+  function isWaitingFinal(p){
+    return !!p.v1Done&&!p.finalDone&&(p.noCut1||p.cut1Done)&&(p.noBiz||p.bizDone);
+  }
   active.forEach(function(p){
+    if(isWaitingFinal(p)){
+      resting.push({p:p,info:{date:p.finalDue,label:"Final",icon:"\ud83c\udf88"},days:p.finalDue?daysUntil(p.finalDue):9999});
+      return;
+    }
     var info=nextDueInfo(p);
     if(info){withDue.push({p:p,info:info,days:daysUntil(info.date)});}
     else{noDue.push({p:p,info:null,days:9999});}
@@ -1477,6 +1486,8 @@ function TodoView(props){
   var urgent=withDue.filter(function(x){return x.days<=3;});
   var thisWeek=withDue.filter(function(x){return x.days>3&&x.days<=7;});
   var later=withDue.filter(function(x){return x.days>7;}).concat(noDue);
+
+  resting.sort(function(a,b){return a.days-b.days;});
 
   // 等素材案子
   var waiting=projects.filter(function(p){return!p.closed&&waitingSt.indexOf(p.status)>=0;})
@@ -1578,21 +1589,25 @@ function TodoView(props){
   }
 
   var urgentRows=urgent.map(function(x,i){return h(Row,{key:x.p.id,x:x,n:i+1});});
-  var weekRows=thisWeek.map(function(x,i){return h(Row,{key:x.p.id,x:x,n:urgent.length+i+1});});
-  var laterRows=later.map(function(x,i){return h(Row,{key:x.p.id,x:x,n:urgent.length+thisWeek.length+i+1});});
+  var weekRows=thisWeek.map(function(x,i){return h(Row,{key:x.p.id,x:x,n:urgent.length+resting.length+i+1});});
+  var laterRows=later.map(function(x,i){return h(Row,{key:x.p.id,x:x,n:urgent.length+resting.length+thisWeek.length+i+1});});
+  var restRows=resting.map(function(x,i){return h(Row,{key:x.p.id,x:x,n:urgent.length+i+1});});
   var waitRows=waiting.map(function(p,i){return h(WaitRow,{key:p.id,p:p,n:i+1});});
 
   return h("div",{style:{display:"flex",flexDirection:"column",gap:16}},
-      h(Col,{icon:"\ud83d\udd25",title:"好想放假 ( ;ω; )",sub:"3\u5929\u5167\u8981\u4ea4",color:"#e08080",count:urgent.length},
+      h(Col,{icon:"\ud83d\udd25",title:"好想放假 ( ;ω; )",sub:"3\u5929\u5167\u8981\u4ea4",color:"#d27272",count:urgent.length},
         urgentRows.length?urgentRows:h("div",{style:{fontSize:11,color:C.txt3,padding:"8px 0"}},"\u6c92\u6709\u7dca\u6025\u4ea4\u4ef6 \ud83c\udf89")
       ),
-      h(Col,{icon:"\u2702\ufe0f",title:"偷偷放假 (´ω`)",sub:"7\u5929\u5167\u8981\u4ea4",color:"#d8903a",count:thisWeek.length},
+      h(Col,{icon:"\ud83c\udf88",title:"可以放假 (≧▽≦)",sub:"等待 Final",color:"#d48a55",count:resting.length},
+        restRows.length?restRows:h("div",{style:{fontSize:11,color:C.txt3,padding:"8px 0"}},"\u6c92\u6709\u7b49 Final \u7684\u6848\u5b50")
+      ),
+      h(Col,{icon:"\u2702\ufe0f",title:"偷偷放假 (´ω`)",sub:"7\u5929\u5167\u8981\u4ea4",color:"#c49b32",count:thisWeek.length},
         weekRows.length?weekRows:h("div",{style:{fontSize:11,color:C.txt3,padding:"8px 0"}},"\u9032\u884c\u4e2d\u6c92\u6709\u4ea4\u4ef6")
       ),
-      h(Col,{icon:"\u2615",title:"想放就放 (ᴗ ̫ ᴗ)",sub:"8\u5929\u4ee5\u4e0a",color:C.txt3,count:later.length},
+      h(Col,{icon:"\u2615",title:"想放就放 (ᴗ ̫ ᴗ)",sub:"8\u5929\u4ee5\u4e0a",color:"#8f9d55",count:later.length},
         laterRows.length?laterRows:h("div",{style:{fontSize:11,color:C.txt3,padding:"8px 0"}},"\u6c92\u6709\u4ea4\u4ef6")
       ),
-      h(Col,{icon:"\u2601\ufe0f",title:"先放再說 (¬ ̫¬)",sub:"\u53ef\u50ac\u5ba2\u6236\u6a94\u6848",color:"#83afb0",count:waiting.length},
+      h(Col,{icon:"\u2601\ufe0f",title:"先放再說 (¬ ̫¬)",sub:"\u53ef\u50ac\u5ba2\u6236\u6a94\u6848",color:"#6a9a9c",count:waiting.length},
         waitRows.length?waitRows:h("div",{style:{fontSize:11,color:C.txt3,padding:"8px 0"}},"\u6c92\u6709\u7b49\u5f85\u7d20\u6750")
       )
   );
