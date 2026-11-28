@@ -1592,7 +1592,7 @@ function TodoView(props){
       h(Col,{icon:"\u2615",title:"想放就放 (ᴗ ̫ ᴗ)",sub:"8\u5929\u4ee5\u4e0a",color:C.txt3,count:later.length},
         laterRows.length?laterRows:h("div",{style:{fontSize:11,color:C.txt3,padding:"8px 0"}},"\u6c92\u6709\u4ea4\u4ef6")
       ),
-      h(Col,{icon:"\u2601\ufe0f",title:"等著還債 (¬ ̫¬)",sub:"\u53ef\u50ac\u5ba2\u6236\u6a94\u6848",color:"#83afb0",count:waiting.length},
+      h(Col,{icon:"\u2601\ufe0f",title:"先放再說 (¬ ̫¬)",sub:"\u53ef\u50ac\u5ba2\u6236\u6a94\u6848",color:"#83afb0",count:waiting.length},
         waitRows.length?waitRows:h("div",{style:{fontSize:11,color:C.txt3,padding:"8px 0"}},"\u6c92\u6709\u7b49\u5f85\u7d20\u6750")
       )
   );
