@@ -1536,7 +1536,7 @@ function TodoView(props){
   function nextDueInfo(p){
     var candidates=[];
     if(!p.noCut1&&!p.cut1Done&&p.cut1Due)candidates.push({date:p.cut1Due,label:"\u521d\u526a",icon:"\u2702\ufe0f"});
-    if(!p.v1Done&&p.v1Due)candidates.push({date:p.v1Due,label:"ES",icon:"\u2728"});
+    if(!p.v1Done&&p.v1Due)candidates.push({date:p.v1Due,label:"V1",icon:"\u2728"});
     if(!p.noBiz&&!p.bizDone&&p.bizDue)candidates.push({date:p.bizDue,label:"\u696d\u914d",icon:"\ud83d\udcb0"});
     if(!p.finalDone&&p.finalDue)candidates.push({date:p.finalDue,label:"Final",icon:"\ud83c\udfac"});
     pendingRevs(p).forEach(function(r){candidates.push({date:r.due,label:r.label||"\u4fee\u6539",icon:"\u270f\ufe0f"});});
@@ -1594,7 +1594,7 @@ function TodoView(props){
     var stages=[
       {key:"biz",color:"#B8860B",done:p.bizDone,skip:p.noBiz,label:"\u696d\u914d",due:p.bizDue},
       {key:"cut1",color:"#D89A3A",done:p.cut1Done,skip:p.noCut1,label:"\u521d\u526a",due:p.cut1Due},
-      {key:"v1",color:"#C9A227",done:p.v1Done,skip:false,label:"ES",due:p.v1Due},
+      {key:"v1",color:"#C9A227",done:p.v1Done,skip:false,label:"V1",due:p.v1Due},
       {key:"fin",color:"#7A6432",done:p.finalDone,skip:false,label:"Final",due:p.finalDue}
     ].filter(function(s){return !s.skip;});
     stages=insertRevStages(stages,p,function(r){return{key:"rev",color:REV_COLOR,done:!!r.done,skip:false,label:r.label||"\u4fee\u6539",due:r.due};});
