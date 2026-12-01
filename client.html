@@ -535,6 +535,42 @@ function DoneRowPlus(props){
   );
 }
 
+// ── 已結案：依季度（Q1–Q4）分組，每季可以收合 ───────────────────
+// 月份取「工作月份」（例如 2026-10），沒有就用上片日期推算
+function closedQuarterKey(p){
+  var y,mo,m=(p.month||"").match(/^(\d{4})\D?(\d{1,2})/);
+  if(m){y=m[1];mo=Number(m[2]);}
+  else if(p.airDate){y=airYear(p);mo=Number(p.airDate.split("-")[0]);}
+  else return"";
+  return y+"-Q"+Math.ceil(mo/3);
+}
+var Q_RANGE={"1":"1\u20133\u6708","2":"4\u20136\u6708","3":"7\u20139\u6708","4":"10\u201312\u6708"};
+function ClosedByQuarter(props){
+  var list=props.list,groups={},keys=[];
+  list.forEach(function(p){var k=closedQuarterKey(p);if(!groups[k]){groups[k]=[];keys.push(k);}groups[k].push(p);});
+  keys.sort(function(a,b){if(!a)return 1;if(!b)return-1;return b.localeCompare(a);});
+  // 預設只打開最新的那一季
+  var os=useState(function(){var o={};if(keys[0]!==undefined)o[keys[0]]=true;return o;});var open=os[0],setOpen=os[1];
+  return h("div",{style:{display:"flex",flexDirection:"column",gap:8,marginTop:12}},
+    keys.map(function(k){
+      var isOpen=!!open[k],items=groups[k];
+      var q=k?k.slice(6):"";
+      return h("div",{key:k||"none"},
+        h("div",{onClick:function(){setOpen(function(o){var n=Object.assign({},o);n[k]=!o[k];return n;});},
+          style:{display:"flex",alignItems:"center",gap:8,cursor:"pointer",userSelect:"none",padding:"6px 2px",borderBottom:"1px dashed "+C.line}},
+          k?h("span",{style:{display:"inline-flex",alignItems:"baseline",gap:6}},
+              h("span",{className:"italic-en",style:{fontSize:14,color:C.inkSoft}},k.slice(0,4)+" \u00b7 Q"+q),
+              h("span",{style:{fontSize:11,color:C.inkLight,letterSpacing:"0.05em"}},Q_RANGE[q]||""))
+            :h("span",{style:{fontSize:12,color:C.inkLight}},"\u672a\u5206\u5b63"),
+          h("span",{className:"italic-en",style:{fontSize:12,color:C.inkLight,marginLeft:"auto"}},"("+items.length+")"),
+          h("span",{style:{fontSize:10,color:C.inkLight,marginLeft:4}},isOpen?"\u25b4":"\u25be")
+        ),
+        isOpen&&h("div",{style:{display:"flex",flexDirection:"column",gap:5,marginTop:6}},items.map(function(p){return h(ClosedCard,{key:p.id,p:p});}))
+      );
+    })
+  );
+}
+
 function SectionHeader(props){
   var num=props.num,label=props.label,en=props.en,count=props.count,color=props.color,onClick=props.onClick,collapsed=props.collapsed;
   return h("div",{onClick:onClick,style:{display:"flex",alignItems:"center",gap:10,marginBottom:onClick&&collapsed?0:12,cursor:onClick?"pointer":"default",userSelect:"none",paddingBottom:onClick&&collapsed?0:0}},
@@ -662,7 +698,7 @@ function App(){
       // 已結案（可收起）
       closed.length>0&&h("div",null,
         h(SectionHeader,{num:"04",label:"\u5df2\u7d50\u6848",en:"Archived",count:closed.length,color:C.inkLight,onClick:function(){setShowClosed(function(v){return!v;});},collapsed:!showClosed}),
-        showClosed&&h("div",{style:{display:"flex",flexDirection:"column",gap:5,marginTop:12}},closed.map(function(p){return h(ClosedCard,{key:p.id,p:p});}))
+        showClosed&&h(ClosedByQuarter,{list:closed})
       )
     ),
 
