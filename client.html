@@ -320,7 +320,7 @@ function ClosedCard(props){
       ),
       (function(){
         var b=emptyBilling(p.billing),parts=[];
-        if(b.requested)parts.push("\u2713 \u5df2\u958b\u767c\u7968");
+        if(b.requested)parts.push("\u2713 \u5df2\u958b\u767c\u7968"+(b.requestedDate?" "+fmtDate(b.requestedDate):""));
         if(b.paidDate)parts.push("\u532f\u6b3e\u65e5 "+fmtDate(b.paidDate));
         return parts.length?h("span",{style:{display:"block",fontSize:11,color:C.inkLight,marginTop:2,letterSpacing:"0.03em"}},parts.join("\u3000")):null;
       })()
@@ -459,7 +459,9 @@ function DateText(props){
 
 // ── 請款／匯款（經紀人填寫，存回 Notion）──────────────────────────
 // 已開發票：只打勾；匯款日：直接填日期（有日期 = 已匯款）
-function emptyBilling(b){return Object.assign({requested:false,paid:false,paidDate:""},b||{});}
+// 開發票日期存在 requestedDate（沿用 API 既有欄位，不用改 API）
+function emptyBilling(b){return Object.assign({requested:false,requestedDate:"",paid:false,paidDate:""},b||{});}
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 
 function BillingInline(props){
   var p=props.p;
@@ -484,8 +486,11 @@ function BillingInline(props){
     msg&&h("span",{style:Object.assign({},txt,{color:msg==="\u2026"?C.inkLight:"#B4533A",maxWidth:220,overflow:"hidden",textOverflow:"ellipsis"}),title:msg},msg),
     h("label",{style:Object.assign({},txt,{display:"inline-flex",alignItems:"center",gap:4,cursor:"pointer",color:b.requested?C.blue:C.inkLight})},
       h("input",{type:"checkbox",checked:!!b.requested,style:{accentColor:C.blue,width:12,height:12,margin:0,cursor:"pointer"},
-        onChange:function(e){save({requested:e.target.checked});}}),
+        onChange:function(e){var on=e.target.checked;save({requested:on,requestedDate:on?(b.requestedDate||todayStr()):""});}}),
       "\u5df2\u958b\u767c\u7968"
+    ),
+    b.requested&&h("span",{style:Object.assign({},txt,{marginLeft:-6,color:C.blue})},
+      h(DateText,{value:b.requestedDate,label:"\u958b\u767c\u7968\u65e5\u671f",onChange:function(e){save({requestedDate:e.target.value});}})
     ),
     h("span",{style:Object.assign({},txt,{display:"inline-flex",alignItems:"baseline",gap:3,color:b.paidDate?C.blue:C.inkLight})},
       "\u532f\u6b3e\u65e5\uff1a",
