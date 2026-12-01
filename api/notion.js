@@ -444,6 +444,9 @@ function pageToProject(page) {
     invoice: chk("含稅"),
     invoiced: chk("已開立"),
     invoiceDate: dt("開票日"),
+    invoiceNo: txt("發票號碼"),
+    invoiceTitle: txt("抬頭"),
+    buyerTaxId: txt("買方統編"),
     feeItems: (function(){try{var r=txtAll("額外資料");if(r)return JSON.parse(r).feeItems||[];}catch(e){}return[];}()),
     costItems: (function(){try{var r=txtAll("額外資料");if(r)return JSON.parse(r).costItems||[];}catch(e){}return[];}()),
     revisions: (function(){try{var r=txtAll("額外資料");if(r)return JSON.parse(r).revisions||[];}catch(e){}return[];}()),
@@ -480,7 +483,15 @@ function projectToProperties(p) {
   function chunkText(v) { var str = String(v || ""), out = []; for (var i = 0; i < str.length; i += 1990) out.push({ text: { content: str.slice(i, i + 1990) } }); return out.length ? out : [{ text: { content: "" } }]; }
   function date(v) { return v ? { start: v } : null; }
 
+  // 發票資料（帳本填的）：只有傳了這個欄位才寫入
+  // 剪輯助理存檔時不會帶這三個欄位，這樣才不會把帳本填好的發票號碼洗掉
+  const invoiceProps = {};
+  if (p.invoiceNo !== undefined)    invoiceProps["發票號碼"] = { rich_text: richText(p.invoiceNo || "") };
+  if (p.invoiceTitle !== undefined) invoiceProps["抬頭"]     = { rich_text: richText(p.invoiceTitle || "") };
+  if (p.buyerTaxId !== undefined)   invoiceProps["買方統編"] = { rich_text: richText(p.buyerTaxId || "") };
+
   return {
+    ...invoiceProps,
     "專案名稱": { title: richText(p.name) },
     "客戶":      { rich_text: richText(p.client) },
     "上片日期":  { date: date(p.airDate) },
