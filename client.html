@@ -254,7 +254,8 @@ function ProjectCard(props){
   var isWaiting=isWaitingStatus(p.status);
   var isDone=isDoneStatus(p.status);
   var sc=p.closed?C.inkLight:statusColor(p.status);
-  var typeIcon=p.type==="\u77ed\u5f71"?"\ud83d\udcf1":"\ud83c\udf9e";
+  // 🎞 預設會顯示成文字符號，加上 \ufe0f 才會變成彩色 emoji
+  var typeIcon=p.type==="\u77ed\u5f71"?"\ud83d\udcf1":"\ud83c\udf9e\ufe0f";
   var cardBg=p.closed?"#F5F5F2":isDone?"#EFEFEC":C.card;
 
   // 進度條：四個里程碑（帶日期 + 各自顏色）
