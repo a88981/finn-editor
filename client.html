@@ -319,8 +319,8 @@ function ClosedCard(props){
         (p.airDate?(p.month?p.month.slice(0,4):"")+"/"+p.airDate+" ":"")+p.name
       ),
       (function(){
-        var b=emptyBilling(p.billing),parts=[];
-        if(b.requested)parts.push("\u2713 \u5df2\u958b\u767c\u7968"+(b.requestedDate?" "+fmtDate(b.requestedDate):""));
+        var b=billingOf(p),parts=[];
+        if(b.invoiced)parts.push("\u2713 \u5df2\u958b\u767c\u7968"+(b.invoiceDate?" "+fmtDate(b.invoiceDate):""));
         if(b.paidDate)parts.push("\u532f\u6b3e\u65e5 "+fmtDate(b.paidDate));
         return parts.length?h("span",{style:{display:"block",fontSize:11,color:C.inkLight,marginTop:2,letterSpacing:"0.03em"}},parts.join("\u3000")):null;
       })()
@@ -459,13 +459,16 @@ function DateText(props){
 
 // ── 請款／匯款（經紀人填寫，存回 Notion）──────────────────────────
 // 已開發票：只打勾；匯款日：直接填日期（有日期 = 已匯款）
-// 開發票日期存在 requestedDate（沿用 API 既有欄位，不用改 API）
-function emptyBilling(b){return Object.assign({requested:false,requestedDate:"",paid:false,paidDate:""},b||{});}
+// 已開發票／開票日 = Notion「已開立」「開票日」（跟帳本同一份）；匯款日存在額外資料
+function billingOf(p){
+  var b=p.billing||{};
+  return{invoiced:!!(p.invoiced||b.requested),invoiceDate:p.invoiceDate||b.requestedDate||"",paidDate:b.paidDate||""};
+}
 function todayStr(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 
 function BillingInline(props){
   var p=props.p;
-  var bs=useState(emptyBilling(p.billing));var b=bs[0],setB=bs[1];
+  var bs=useState(billingOf(p));var b=bs[0],setB=bs[1];
   var ss=useState("");var msg=ss[0],setMsg=ss[1];
   function save(patch){
     var prev=b,next=Object.assign({},b,patch);
@@ -484,17 +487,17 @@ function BillingInline(props){
   var txt={fontSize:11.5,letterSpacing:"0.04em",whiteSpace:"nowrap"};
   return h("span",{className:"billing-inline",style:{display:"inline-flex",alignItems:"center",gap:12}},
     msg&&h("span",{style:Object.assign({},txt,{color:msg==="\u2026"?C.inkLight:"#B4533A",maxWidth:220,overflow:"hidden",textOverflow:"ellipsis"}),title:msg},msg),
-    h("label",{style:Object.assign({},txt,{display:"inline-flex",alignItems:"center",gap:4,cursor:"pointer",color:b.requested?C.blue:C.inkLight})},
-      h("input",{type:"checkbox",checked:!!b.requested,style:{accentColor:C.blue,width:12,height:12,margin:0,cursor:"pointer"},
-        onChange:function(e){var on=e.target.checked;save({requested:on,requestedDate:on?(b.requestedDate||todayStr()):""});}}),
+    h("label",{style:Object.assign({},txt,{display:"inline-flex",alignItems:"center",gap:4,cursor:"pointer",color:b.invoiced?C.blue:C.inkLight})},
+      h("input",{type:"checkbox",checked:b.invoiced,style:{accentColor:C.blue,width:12,height:12,margin:0,cursor:"pointer"},
+        onChange:function(e){var on=e.target.checked;save({invoiced:on,invoiceDate:on?(b.invoiceDate||todayStr()):""});}}),
       "\u5df2\u958b\u767c\u7968"
     ),
-    b.requested&&h("span",{style:Object.assign({},txt,{marginLeft:-6,color:C.blue})},
-      h(DateText,{value:b.requestedDate,label:"\u958b\u767c\u7968\u65e5\u671f",onChange:function(e){save({requestedDate:e.target.value});}})
+    b.invoiced&&h("span",{style:Object.assign({},txt,{marginLeft:-6,color:C.blue})},
+      h(DateText,{value:b.invoiceDate,label:"\u958b\u767c\u7968\u65e5\u671f",onChange:function(e){save({invoiceDate:e.target.value});}})
     ),
     h("span",{style:Object.assign({},txt,{display:"inline-flex",alignItems:"baseline",gap:3,color:b.paidDate?C.blue:C.inkLight})},
       "\u532f\u6b3e\u65e5\uff1a",
-      h(DateText,{value:b.paidDate,label:"\u532f\u6b3e\u65e5",onChange:function(e){save({paidDate:e.target.value,paid:!!e.target.value});}})
+      h(DateText,{value:b.paidDate,label:"\u532f\u6b3e\u65e5",onChange:function(e){save({paidDate:e.target.value});}})
     )
   );
 }
