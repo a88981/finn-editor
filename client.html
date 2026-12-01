@@ -26,6 +26,12 @@ body.quote-active::-webkit-scrollbar{display:none !important;}
   .stage-info{flex-direction:column !important;gap:3px !important;}
 }
 
+/* 手機版：已完成列的「已請款／匯款日」移到第二行，名稱才不會被擠成直排 */
+@media (max-width:560px){
+  .done-grid{grid-template-columns:auto 1fr auto auto !important;row-gap:6px !important;}
+  .done-grid .billing-inline{grid-row:2;grid-column:2 / -1;}
+}
+
 </style>
 </head><body>
 <div id="root"></div>
@@ -297,7 +303,13 @@ function ClosedCard(props){
     h("div",{style:{flex:1,minWidth:0}},
       h("span",{className:"serif",style:{fontSize:12.5,fontWeight:400,color:C.inkSoft,letterSpacing:"0.01em",lineHeight:1.5,wordBreak:"break-word",display:"block"}},
         (p.airDate?(p.month?p.month.slice(0,4):"")+"/"+p.airDate+" ":"")+p.name
-      )
+      ),
+      (function(){
+        var b=emptyBilling(p.billing),parts=[];
+        if(b.requested)parts.push("\u2713 \u5df2\u958b\u767c\u7968");
+        if(b.paidDate)parts.push("\u532f\u6b3e\u65e5 "+fmtDate(b.paidDate));
+        return parts.length?h("span",{style:{display:"block",fontSize:11,color:C.inkLight,marginTop:2,letterSpacing:"0.03em"}},parts.join("\u3000")):null;
+      })()
     )
   );
 }
@@ -418,14 +430,59 @@ function QuoteIframe(){
   );
 }
 
+// 匯款日：平常顯示成「12/05」文字，點一下跳出原生日期選擇器（透明 input 蓋在上面）
+function DateText(props){
+  var v=props.value||"";
+  return h("span",{style:{position:"relative",display:"inline-block",cursor:"pointer",lineHeight:1.2,
+      borderBottom:"1px dotted "+(v?"transparent":C.inkLight)}},
+    v?h("span",{className:"serif",style:{fontSize:13,color:C.ink}},fmtDate(v))
+     :h("span",{style:{fontSize:11.5,color:C.inkLight}},"\u672a\u586b"),
+    h("input",{type:"date",value:v,onChange:props.onChange,"aria-label":props.label,
+      onClick:function(e){try{e.target.showPicker&&e.target.showPicker();}catch(err){}},
+      style:{position:"absolute",inset:0,width:"100%",height:"100%",opacity:0,cursor:"pointer",border:0,padding:0}})
+  );
+}
+
+// ── 請款／匯款（經紀人填寫，存回 Notion）──────────────────────────
+// 已開發票：只打勾；匯款日：直接填日期（有日期 = 已匯款）
+function emptyBilling(b){return Object.assign({requested:false,paid:false,paidDate:""},b||{});}
+
+function BillingInline(props){
+  var p=props.p;
+  var bs=useState(emptyBilling(p.billing));var b=bs[0],setB=bs[1];
+  var ss=useState("");var msg=ss[0],setMsg=ss[1];
+  function save(patch){
+    var prev=b,next=Object.assign({},b,patch);
+    setB(next);setMsg("\u2026");
+    fetch(API+"?action=client-billing",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({notionId:p.notionId,billing:next})})
+      .then(function(r){if(!r.ok)throw new Error();return r.json();})
+      .then(function(){setMsg("");})
+      .catch(function(){setB(prev);setMsg("\u5132\u5b58\u5931\u6557");});
+  }
+  var txt={fontSize:11.5,letterSpacing:"0.04em",whiteSpace:"nowrap"};
+  return h("span",{className:"billing-inline",style:{display:"inline-flex",alignItems:"center",gap:12}},
+    msg&&h("span",{style:Object.assign({},txt,{color:msg==="\u2026"?C.inkLight:"#B4533A"})},msg),
+    h("label",{style:Object.assign({},txt,{display:"inline-flex",alignItems:"center",gap:4,cursor:"pointer",color:b.requested?C.blue:C.inkLight})},
+      h("input",{type:"checkbox",checked:!!b.requested,style:{accentColor:C.blue,width:12,height:12,margin:0,cursor:"pointer"},
+        onChange:function(e){save({requested:e.target.checked});}}),
+      "\u5df2\u958b\u767c\u7968"
+    ),
+    h("span",{style:Object.assign({},txt,{display:"inline-flex",alignItems:"baseline",gap:3,color:b.paidDate?C.blue:C.inkLight})},
+      "\u532f\u6b3e\u65e5\uff1a",
+      h(DateText,{value:b.paidDate,label:"\u532f\u6b3e\u65e5",onChange:function(e){save({paidDate:e.target.value,paid:!!e.target.value});}})
+    )
+  );
+}
+
 // 已完成用：中間版 + 進度條
 function DoneRowPlus(props){
   var p=props.p;
   var stageColors=buildStages(p).map(function(s){return s.color;});
   return h("div",{style:{padding:"11px 16px",borderBottom:"1px dashed "+C.line}},
-    h("div",{style:{display:"grid",gridTemplateColumns:"auto 1fr auto auto",alignItems:"start",gap:14,marginBottom:8}},
+    h("div",{className:"done-grid",style:{display:"grid",gridTemplateColumns:"auto 1fr auto auto auto",alignItems:"center",gap:14,marginBottom:8}},
       h("span",{className:"italic-en",style:{fontSize:13,color:C.inkLight,whiteSpace:"nowrap",minWidth:56}},p.airDate?p.airDate.replace("-","/"):"\u2014"),
       h("span",{className:"serif",style:{fontSize:13.5,color:C.inkSoft,letterSpacing:"0.01em",lineHeight:1.35,wordBreak:"break-word"}},p.name),
+      h(BillingInline,{p:p}),
       h("span",{className:"serif",style:{fontSize:13,color:C.inkLight,whiteSpace:"nowrap"}},p.finalDue?"Final "+fmtDate(p.finalDue):""),
       h("span",{style:{fontSize:14,color:"#7A8090"}},"\u2713")
     ),
