@@ -1089,7 +1089,7 @@ function Kanban(props){
                 p.status!=="Final\u5b8c\u6210"&&h("div",{style:{display:"flex",flexDirection:"column",gap:4,marginBottom:5}},
                   h(CheckRow,{p:p,field:"bizDone",date:!p.noBiz?p.bizDue:null,icon:"\ud83d\udcb0",label:"\u696d\u914d",onToggle:onToggle}),
                   h(CheckRow,{p:p,field:"cut1Done",date:!p.noCut1?p.cut1Due:null,icon:"\u2702\ufe0f",label:"\u521d\u526a",onToggle:onToggle}),
-                  h(CheckRow,{p:p,field:"v1Done",date:p.v1Due,icon:"\u2728",label:"ES",onToggle:onToggle}),
+                  h(CheckRow,{p:p,field:"v1Done",date:p.v1Due,icon:"\u2728",label:"V1",onToggle:onToggle}),
                   revList(p).map(function(r){
                     return h(CheckRow,{key:r.id,p:{id:p.id,__rev:!!r.done},field:"__rev",date:r.due,icon:"\u270f\ufe0f",label:r.label||"\u4fee\u6539",onToggle:function(id,f,v){onToggle(p.id,"revisions",revList(p).map(function(x){return x.id===r.id?Object.assign({},x,{done:v}):x;}));}});
                   }),
@@ -2122,7 +2122,7 @@ function CopySched(props){
     lines.push("");
     var rows=[];
     if(!p.noCut1&&p.cut1Due)rows.push(["\u521d\u526a",p.cut1Due]);
-    if(p.v1Due)rows.push(["ES",p.v1Due]);
+    if(p.v1Due)rows.push(["V1",p.v1Due]);
     if(!p.noBiz&&p.bizDue)rows.push(["\u696d\u914d",p.bizDue]);
     revList(p).forEach(function(r){if(r.due)rows.push([(r.label||"\u4fee\u6539"),r.due]);});
     if(p.finalDue)rows.push(["Final",p.finalDue]);
@@ -2332,7 +2332,7 @@ function UrgentBanner(props){
   projects.filter(function(p){return!p.closed&&p.status!=="\u66ab\u7de9"&&p.status!=="\u5f85\u78ba\u8a8d";}).forEach(function(p){
     var checks=[
       {field:"cut1Done",date:!p.noCut1?p.cut1Due:null,label:"\u521d\u526a"},
-      {field:"v1Done",date:p.v1Due,label:"ES"},
+      {field:"v1Done",date:p.v1Due,label:"V1"},
       {field:"bizDone",date:!p.noBiz?p.bizDue:null,label:"\u696d\u914d"},
       {field:"finalDone",date:p.finalDue,label:"Final"}
     ];
