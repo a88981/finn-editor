@@ -108,31 +108,23 @@ export default async function handler(req, res) {
       return res.status(200).json(pageToProject(data));
     }
 
-    // ── 客戶頁：已開發票／匯款日 ───────────────────────────────────
-    // 已開發票、開票日 → 直接寫 Notion 的「已開立」「開票日」，跟帳本、剪輯助理同一份資料
-    // 匯款日 → 存在「額外資料」的 billing.paidDate
-    // 只能改這幾項，其他資料一律不動
+    // ── 客戶頁：經紀人填匯款日 ─────────────────────────────────────
+    // 只改「額外資料」裡的 billing.paidDate，其他資料一律不動
+    // （已開發票是從帳本的「已開立」「開票日」同步顯示，客戶頁不能改）
     if (req.method === "POST" && action === "client-billing") {
       const { notionId, billing } = body || {};
       if (!notionId || !billing) return res.status(400).json({ error: "缺少 notionId 或 billing" });
       const isDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
-      const invoiced = !!(billing.invoiced !== undefined ? billing.invoiced : billing.requested);
-      const invoiceDateRaw = billing.invoiceDate !== undefined ? billing.invoiceDate : billing.requestedDate;
-      const invoiceDate = invoiced && isDate(invoiceDateRaw) ? invoiceDateRaw : "";
       const paidDate = isDate(billing.paidDate) ? billing.paidDate : "";
       const extra = await readExtra(notionId, notionHeaders);
       extra.billing = { paid: !!paidDate, paidDate };
       const r = await fetch(`${NOTION_API}/pages/${notionId}`, {
         method: "PATCH", headers: notionHeaders,
-        body: JSON.stringify({ properties: {
-          "已開立": { checkbox: invoiced },
-          "開票日": { date: invoiceDate ? { start: invoiceDate } : null },
-          "額外資料": { rich_text: chunkJson(extra) },
-        } }),
+        body: JSON.stringify({ properties: { "額外資料": { rich_text: chunkJson(extra) } } }),
       });
       const result = await r.json();
       if (result.object === "error") return res.status(400).json({ error: result.message });
-      return res.status(200).json({ ok: true, invoiced, invoiceDate, paidDate });
+      return res.status(200).json({ ok: true, paidDate });
     }
 
     // ── 刪除案子（封存） ──────────────────────────────────────────
