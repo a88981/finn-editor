@@ -844,6 +844,37 @@ const PLANS = {
 const DEFAULT_PLANS = JSON.parse(JSON.stringify(PLANS));   // 供「還原預設價」使用
 const OVERTIME_RATES = { regular: 850, loyal: 800 };
 const URGENT_RATE = 1500;
+
+// 台灣國定假日（政府行政機關辦公日曆表，只列落在平日的放假日與補假）
+// 之後年份公布時，照格式加進來即可
+const TW_HOLIDAYS = new Set([
+  // 2026（115 年）
+  '2026-01-01', '2026-02-16', '2026-02-17', '2026-02-18', '2026-02-19', '2026-02-20',
+  '2026-02-27', '2026-04-03', '2026-04-06', '2026-05-01', '2026-06-19', '2026-09-25',
+  '2026-09-28', '2026-10-09', '2026-10-26', '2026-12-25',
+  // 2027（116 年）
+  '2027-01-01', '2027-02-04', '2027-02-05', '2027-02-08', '2027-02-09', '2027-02-10',
+  '2027-03-01', '2027-04-05', '2027-04-06', '2027-04-30', '2027-06-09', '2027-09-15',
+  '2027-09-28', '2027-10-11', '2027-10-25', '2027-12-24', '2027-12-31'
+]);
+
+// 計算工作天：從拿到檔案的隔天算到 V1 交件當天，扣掉六日與國定假日
+function countWorkdays(fromVal, toVal) {
+  const d = new Date(fromVal + 'T00:00:00Z');
+  const end = new Date(toVal + 'T00:00:00Z');
+  let work = 0, weekend = 0, holiday = 0;
+  if (isNaN(d) || isNaN(end) || end <= d) return { work: 0, weekend: 0, holiday: 0 };
+  d.setUTCDate(d.getUTCDate() + 1);
+  while (d <= end) {
+    const day = d.getUTCDay();
+    const key = d.toISOString().slice(0, 10);
+    if (day === 0 || day === 6) weekend++;
+    else if (TW_HOLIDAYS.has(key)) holiday++;
+    else work++;
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return { work: work, weekend: weekend, holiday: holiday };
+}
 const FOOTAGE_FEE = 1000;   // 毛片超過 1 小時後每 1 小時；未滿 1 小時以 1 小時計
 const CAM_FEE = 1000;
 const RUSH_RATE_DEFAULT = 30;   // 插單費預設百分比，可在畫面上調整
@@ -2056,25 +2087,28 @@ function calculate() {
   const autoHint = document.getElementById('urgent-auto-hint');
   const urgentHint = document.getElementById('urgent-hint');
   if (receiveVal && v1Val) {
-    const receiveDate = new Date(receiveVal);
-    const v1Date = new Date(v1Val);
-    deliveryDays = Math.round((v1Date - receiveDate) / (1000 * 60 * 60 * 24));
+    const wd = countWorkdays(receiveVal, v1Val);
+    deliveryDays = wd.work;
+    const skipped = [];
+    if (wd.weekend) skipped.push('六日 ' + wd.weekend + ' 天');
+    if (wd.holiday) skipped.push('國定假日 ' + wd.holiday + ' 天');
+    var skipNote = skipped.length ? '（已扣' + skipped.join('、') + '）' : '';
     const shortage = urgentThreshold - deliveryDays;
     if (shortage > 0) {
       urgentFee = shortage * URGENT_RATE;
       autoHint.style.display = 'none';
-      autoHint.innerHTML = '⚡ 工作天 ' + deliveryDays + ' 天，少 ' + shortage + ' 天 → 加急費 +$' + urgentFee.toLocaleString();
+      autoHint.innerHTML = '⚡ 工作天 ' + deliveryDays + ' 天' + skipNote + '，少 ' + shortage + ' 天 → 加急費 +$' + urgentFee.toLocaleString();
       urgentHint.style.display = 'block';
       urgentHint.style.background = 'rgba(212,138,0,0.08)';
       urgentHint.style.color = 'var(--red)';
-      urgentHint.innerHTML = '⚡ 工作天 ' + deliveryDays + ' 天，少 ' + shortage + ' 天 → 加急費 +$' + urgentFee.toLocaleString();
+      urgentHint.innerHTML = '⚡ 工作天 ' + deliveryDays + ' 天' + skipNote + '，少 ' + shortage + ' 天 → 加急費 +$' + urgentFee.toLocaleString();
     } else {
       autoHint.style.display = 'none';
-      autoHint.innerHTML = '✓ 工作天 ' + deliveryDays + ' 天，無加急費';
+      autoHint.innerHTML = '✓ 工作天 ' + deliveryDays + ' 天' + skipNote + '，無加急費';
       urgentHint.style.display = 'block';
       urgentHint.style.background = 'rgba(100,180,100,0.08)';
       urgentHint.style.color = '#2d7a4f';
-      urgentHint.innerHTML = '✓ 工作天 ' + deliveryDays + ' 天，無加急費';
+      urgentHint.innerHTML = '✓ 工作天 ' + deliveryDays + ' 天' + skipNote + '，無加急費';
     }
   } else {
     autoHint.style.display = 'none';
@@ -2235,7 +2269,7 @@ function calculate() {
       amt: rushFee, sign: '+'
     });
   }
-  if (urgentFee > 0) rows.push({ label: '加急費', sub: '少 ' + (urgentThreshold - deliveryDays) + ' 天 × $' + URGENT_RATE.toLocaleString(), amt: urgentFee, sign: '+' });
+  if (urgentFee > 0) rows.push({ label: '加急費', sub: '工作天 ' + deliveryDays + ' 天，少 ' + (urgentThreshold - deliveryDays) + ' 天 × $' + URGENT_RATE.toLocaleString(), amt: urgentFee, sign: '+' });
   const coverLabel = '封面圖製作';
   if (coverFee && state.coverPending) {
     floatRows.push({
