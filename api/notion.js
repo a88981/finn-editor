@@ -92,6 +92,10 @@ export default async function handler(req, res) {
     // ── 更新案子 ──────────────────────────────────────────────────
     if (req.method === "PATCH" && action === "update") {
       const { notionId, ...project } = body;
+      // 剪輯助理存檔時如果沒帶 billing（經紀人在客戶頁填的請款／匯款），先讀回原本的保留下來，避免被洗掉
+      if (project.billing === undefined) {
+        project.billing = await readExtra(notionId, notionHeaders).then(ex => ex.billing || null).catch(() => null);
+      }
       const response = await fetch(`${NOTION_API}/pages/${notionId}`, {
         method: "PATCH",
         headers: notionHeaders,
@@ -102,6 +106,29 @@ export default async function handler(req, res) {
         return res.status(500).json({ error: data.message });
       }
       return res.status(200).json(pageToProject(data));
+    }
+
+    // ── 客戶頁：經紀人填寫已請款／已匯款 ───────────────────────────
+    // 只能改這四個欄位，其他資料一律不動
+    if (req.method === "POST" && action === "client-billing") {
+      const { notionId, billing } = body || {};
+      if (!notionId || !billing) return res.status(400).json({ error: "缺少 notionId 或 billing" });
+      const isDate = v => typeof v === "string" && (v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v));
+      const clean = {
+        requested: !!billing.requested,
+        requestedDate: isDate(billing.requestedDate) ? billing.requestedDate : "",
+        paid: !!billing.paid,
+        paidDate: isDate(billing.paidDate) ? billing.paidDate : "",
+      };
+      const extra = await readExtra(notionId, notionHeaders);
+      extra.billing = clean;
+      const r = await fetch(`${NOTION_API}/pages/${notionId}`, {
+        method: "PATCH", headers: notionHeaders,
+        body: JSON.stringify({ properties: { "額外資料": { rich_text: chunkJson(extra) } } }),
+      });
+      const result = await r.json();
+      if (result.object === "error") return res.status(400).json({ error: result.message });
+      return res.status(200).json({ ok: true, billing: clean });
     }
 
     // ── 刪除案子（封存） ──────────────────────────────────────────
@@ -424,6 +451,7 @@ function pageToProject(page) {
     feeItems: (function(){try{var r=txtAll("額外資料");if(r)return JSON.parse(r).feeItems||[];}catch(e){}return[];}()),
     costItems: (function(){try{var r=txtAll("額外資料");if(r)return JSON.parse(r).costItems||[];}catch(e){}return[];}()),
     revisions: (function(){try{var r=txtAll("額外資料");if(r)return JSON.parse(r).revisions||[];}catch(e){}return[];}()),
+    billing: (function(){try{var r=txtAll("額外資料");if(r)return JSON.parse(r).billing||null;}catch(e){}return null;}()),
     overRate: (function(){try{var r=txtAll("額外資料");if(r){var ex=JSON.parse(r);return ex.overRate!==undefined?ex.overRate:850;}}catch(e){}return 850;}()),
     closed: chk("已結案"),
     note: txt("備註"),
@@ -494,8 +522,25 @@ function projectToProperties(p) {
     "無業配":    { checkbox: !!p.noBiz },
     "Final截止日":{ date: date(p.finalDue) },
     "Final完成":   { checkbox: !!p.finalDone },
-    "額外資料":  { rich_text: chunkText(JSON.stringify({feeItems:p.feeItems||[],costItems:p.costItems||[],revisions:p.revisions||[],overRate:p.overRate!==undefined?p.overRate:850})) },
+    "額外資料":  { rich_text: chunkText(JSON.stringify({feeItems:p.feeItems||[],costItems:p.costItems||[],revisions:p.revisions||[],billing:p.billing||null,overRate:p.overRate!==undefined?p.overRate:850})) },
   };
+}
+
+// ── 額外資料 helper（客戶頁請款／匯款用）────────────────────────
+// 讀出某個案子目前的「額外資料」JSON（超過 2000 字會被切段，全部接起來）
+async function readExtra(notionId, headers) {
+  const r = await fetch(`${NOTION_API}/pages/${notionId}`, { headers });
+  const page = await r.json();
+  if (page.object === "error") throw new Error(page.message);
+  const raw = ((page.properties && page.properties["額外資料"] && page.properties["額外資料"].rich_text) || [])
+    .map(b => b.plain_text || "").join("");
+  try { return raw ? JSON.parse(raw) : {}; } catch (e) { return {}; }
+}
+
+function chunkJson(obj) {
+  const str = JSON.stringify(obj), out = [];
+  for (let i = 0; i < str.length; i += 1990) out.push({ text: { content: str.slice(i, i + 1990) } });
+  return out.length ? out : [{ text: { content: "" } }];
 }
 
 // ── 工作室支出 helper ─────────────────────────────────────────────
