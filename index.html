@@ -855,7 +855,7 @@ function RevisionEditor(props){
   }
   return h("div",{style:{background:C.card,border:"1px solid "+C.brd,borderRadius:4,padding:"9px 10px"}},
     h("div",{style:{fontSize:11,fontWeight:700,color:REV_COLOR,marginBottom:6,display:"flex",alignItems:"center",gap:5}},
-      "\ud83d\udd01 \u4fee\u6539\u8f2a\u6b21",
+      "\u270f\ufe0f \u4fee\u6539\u8f2a\u6b21",
       h("span",{style:{fontSize:10,color:C.txt3,fontWeight:400}},"\u5ba2\u6236\u6709\u58d3\u4fee\u6539\u65e5\u671f\u518d\u52a0")
     ),
     items.map(function(r,i){
@@ -1091,7 +1091,7 @@ function Kanban(props){
                   h(CheckRow,{p:p,field:"cut1Done",date:!p.noCut1?p.cut1Due:null,icon:"\u2702\ufe0f",label:"\u521d\u526a",onToggle:onToggle}),
                   h(CheckRow,{p:p,field:"v1Done",date:p.v1Due,icon:"\u2728",label:"ES",onToggle:onToggle}),
                   revList(p).map(function(r){
-                    return h(CheckRow,{key:r.id,p:{id:p.id,__rev:!!r.done},field:"__rev",date:r.due,icon:"\ud83d\udd01",label:r.label||"\u4fee\u6539",onToggle:function(id,f,v){onToggle(p.id,"revisions",revList(p).map(function(x){return x.id===r.id?Object.assign({},x,{done:v}):x;}));}});
+                    return h(CheckRow,{key:r.id,p:{id:p.id,__rev:!!r.done},field:"__rev",date:r.due,icon:"\u270f\ufe0f",label:r.label||"\u4fee\u6539",onToggle:function(id,f,v){onToggle(p.id,"revisions",revList(p).map(function(x){return x.id===r.id?Object.assign({},x,{done:v}):x;}));}});
                   }),
                   h(CheckRow,{p:p,field:"finalDone",date:p.finalDue,icon:"\ud83c\udfac",label:"Final",onToggle:onToggle})
                 ),
@@ -1231,7 +1231,7 @@ function CalView(props){
       // 修改輪次交件點（紫）
       if(filters.due||filters.v1){
         revList(p).forEach(function(r){
-          if(r.due&&r.due===ds)ev.push({p:p,k:"d",label:"\ud83d\udd01",desc:"\u4ea4"+(r.label||"\u4fee\u6539"),color:r.done?GR:REV_COLOR,noBg:true});
+          if(r.due&&r.due===ds)ev.push({p:p,k:"d",label:"\u270f\ufe0f",desc:"\u4ea4"+(r.label||"\u4fee\u6539"),color:r.done?GR:REV_COLOR,noBg:true});
         });
       }
       // 交件日模式：顯示全部交件點，已打勾灰色
@@ -1539,7 +1539,7 @@ function TodoView(props){
     if(!p.v1Done&&p.v1Due)candidates.push({date:p.v1Due,label:"ES",icon:"\u2728"});
     if(!p.noBiz&&!p.bizDone&&p.bizDue)candidates.push({date:p.bizDue,label:"\u696d\u914d",icon:"\ud83d\udcb0"});
     if(!p.finalDone&&p.finalDue)candidates.push({date:p.finalDue,label:"Final",icon:"\ud83c\udfac"});
-    pendingRevs(p).forEach(function(r){candidates.push({date:r.due,label:r.label||"\u4fee\u6539",icon:"\ud83d\udd01"});});
+    pendingRevs(p).forEach(function(r){candidates.push({date:r.due,label:r.label||"\u4fee\u6539",icon:"\u270f\ufe0f"});});
     candidates.sort(function(a,b){return a.date.localeCompare(b.date);});
     return candidates[0]||null;
   }
