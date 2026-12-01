@@ -204,7 +204,7 @@ var DEF_COLORS={};
 var STATUS_RENAME={"\u521d\u526a\u5f85\u57f7\u884c":"\u521d\u526a\uff5c\u5f85\u526a\u8f2f","\u521d\u526a\u4e2d":"\u521d\u526a\uff5c\u526a\u8f2f\u4e2d","\u521d\u526a\u4fee\u6539\u4e2d":"\u521d\u526a\uff5c\u4fee\u6539\u4e2d","\u521d\u526a\u5be9\u6838\u4e2d":"\u521d\u526a\uff5c\u5be9\u6838\u4e2d","\u696d\u914d\u521d\u526a\u4e2d":"\u696d\u914d\uff5c\u526a\u8f2f\u4e2d","\u696d\u914d\u5f8c\u88fd\u4e2d":"\u696d\u914d\uff5c\u526a\u8f2f\u4e2d","\u696d\u914d\u5be9\u6838\u4e2d":"\u696d\u914d\uff5c\u5be9\u6838\u4e2d","\u5f8c\u88fd\u5f85\u57f7\u884c":"\u5f8c\u88fd\uff5c\u5f85\u526a\u8f2f","V1\u88fd\u4f5c\u4e2d":"\u5f8c\u88fd\uff5c\u526a\u8f2f\u4e2d","ES\u88fd\u4f5c\u4e2d":"\u5f8c\u88fd\uff5c\u526a\u8f2f\u4e2d","\u5b57\u5e55\u9032\u884c\u4e2d":"\u5f8c\u88fd\uff5c\u526a\u8f2f\u4e2d","V1\u4fee\u6539\u4e2d":"\u5f8c\u88fd\uff5c\u4fee\u6539\u4e2d","\u4fee\u6539\u4e2d":"\u5f8c\u88fd\uff5c\u4fee\u6539\u4e2d","V1\u5be9\u6838\u4e2d":"\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d","ES\u5be9\u6838\u4e2d":"\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d","V2\u5be9\u6838\u4e2d":"\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d","\u4fee\u6539\u5be9\u6838\u4e2d":"\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d","Final\u5be9\u6838\u4e2d":"\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d"};
 function normP(p){var n=Object.assign({},DEFS,p);if(STATUS_RENAME[n.status])n.status=STATUS_RENAME[n.status];return n;}
 function stShort(s){s=String(s||"");var k=s.indexOf("\uff5c");return k>=0?s.slice(k+1):s;}
-// 狀態顯示：「初剪 | 審核中」，修改中／審核中 後面自動帶出輪次，例如「後製 | 修改中 · V3」
+// 狀態顯示：「初剪 | 審核中」，後製的每個狀態和修改中／審核中 後面自動帶出版本，例如「後製 | 修改中 · V3」
 var ST_STAGE_KEYS={"\u521d\u526a":["cut1"],"\u696d\u914d":["biz"],"\u5f8c\u88fd":["v1","final"]};
 function stLabel(p){
   if(!p)return"";
@@ -214,7 +214,12 @@ function stLabel(p){
   var stage=st.slice(0,k),state=st.slice(k+1),keys=ST_STAGE_KEYS[stage]||[];
   var revs=revList(p).filter(function(r){return keys.indexOf(r.after||"v1")>=0;});
   var suf="";
-  if(state==="\u4fee\u6539\u4e2d"){var nx=revs.filter(function(r){return!r.done;})[0];if(nx&&nx.label)suf=nx.label;}
+  if(stage==="\u5f8c\u88fd"&&state!=="\u5be9\u6838\u4e2d"){
+    // 後製還在做的版本：V1 沒交 → V1；V1 交了 → 第一個還沒交的修改輪次；都交了 → Final
+    if(!p.v1Done)suf="V1";
+    else{var nx0=revs.filter(function(r){return!r.done;})[0];suf=nx0?(nx0.label||""):"Final";}
+  }
+  else if(state==="\u4fee\u6539\u4e2d"){var nx=revs.filter(function(r){return!r.done;})[0];if(nx&&nx.label)suf=nx.label;}
   else if(state==="\u5be9\u6838\u4e2d"){var dn=revs.filter(function(r){return r.done;});var lt=dn[dn.length-1];if(lt&&lt.label)suf=lt.label;else if(stage==="\u5f8c\u88fd"&&p.v1Done)suf="V1";}
   return stage+" | "+state+(suf?" \u00b7 "+suf:"");
 }
@@ -259,7 +264,7 @@ function priOrder(p){var m={"-":99,"\u6025\u6848":0,"1":1,"2":2,"3":3,"4":4,"5":
 // 客戶回饋後另外壓的修改交件日（V2、V3…），不是每個案子都有
 // revisions=[{id,label:"V2",after:"cut1"|"v1"|"biz"|"final",due:"YYYY-MM-DD",done:false}]
 var REV_AFTER=[["cut1","\u521d\u526a"],["v1","ES"],["biz","\u696d\u914d"],["final","Final"]];
-var REV_COLOR="#9b7fc0";
+var REV_COLOR="#a8935a";
 function revList(p){return Array.isArray(p&&p.revisions)?p.revisions:[];}
 function pendingRevs(p){return revList(p).filter(function(r){return!r.done&&r.due;});}
 function revAfterLabel(k){for(var i=0;i<REV_AFTER.length;i++){if(REV_AFTER[i][0]===k)return REV_AFTER[i][1];}return"ES";}
