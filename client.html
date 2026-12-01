@@ -249,7 +249,6 @@ function ProjectCard(props){
   var sc=p.closed?C.inkLight:statusColor(p.status);
   var typeIcon=p.type==="\u77ed\u5f71"?"\ud83d\udcf1":"\ud83c\udf9e";
   var cardBg=p.closed?"#F5F5F2":isDone?"#EFEFEC":C.card;
-  var borderLeft="2px solid "+sc;
 
   // 進度條：四個里程碑（帶日期 + 各自顏色）
   // 顏色由淺到深：每個階段越往後越深，視覺上是「越接近完成 = 越濃」
@@ -270,7 +269,7 @@ function ProjectCard(props){
     return{n:d,pre:"\u5269",urgent:d<=3};
   }
 
-  return h("div",{style:{background:cardBg,borderRadius:4,padding:"16px 18px",border:"1px solid "+C.line,borderLeft:borderLeft,opacity:p.closed?0.65:1,transition:"all 0.2s"}},
+  return h("div",{style:{background:cardBg,borderRadius:4,padding:"16px 18px",border:"1px solid "+C.line,opacity:p.closed?0.65:1,transition:"all 0.2s"}},
     h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:10,gap:12}},
       h("div",{style:{minWidth:0,flex:1}},
         p.airDate&&h("div",{className:"label-en",style:{fontSize:9.5,color:C.inkLight,marginBottom:4}},p.airDate,airWd(p)),
