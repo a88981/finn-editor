@@ -4,7 +4,6 @@ const DB_ID = "9b73ebba-2aec-49ac-be96-4483360a1456";
 const CLIENTS_DB_ID = "7f44768f-64cf-404a-abe1-c153e68b1179";
 const TIME_DB_ID = "3790c47d-6782-80ce-bcc8-d55f69b9f893";
 const EXPENSE_DB_ID = "3d10c47d67828042b75fd535ceb87018";
-const INVOICE_DB_ID = "407f363d90f8438a9f8c21e836b77a10";
 
 export default async function handler(req, res) {
   // CORS
@@ -299,67 +298,6 @@ export default async function handler(req, res) {
     }
 
     // ═══════════════════════════════════════════════════════════════
-    // ── 發票 actions ───────────────────────────────────────────────
-    // 一張發票可以涵蓋好幾支案子，金額是手填的，所以它自己是一筆紀錄，
-    // 不掛在任何一支案子上。
-    // ═══════════════════════════════════════════════════════════════
-
-    // 讀取所有發票
-    if (req.method === "GET" && action === "invoice-list") {
-      let results = [], cursor = undefined, hasMore = true;
-      while (hasMore) {
-        const payload = { page_size: 100, sorts: [{ property: "開票日", direction: "descending" }] };
-        if (cursor) payload.start_cursor = cursor;
-        const response = await fetch(`${NOTION_API}/databases/${INVOICE_DB_ID}/query`, {
-          method: "POST",
-          headers: notionHeaders,
-          body: JSON.stringify(payload),
-        });
-        const data = await response.json();
-        if (data.object === "error") return res.status(400).json({ error: data.message, code: data.code });
-        results = results.concat(data.results || []);
-        hasMore = data.has_more;
-        cursor = data.next_cursor;
-      }
-      return res.status(200).json(results.map(invoicePageToEntry).filter(Boolean));
-    }
-
-    // 新增／更新一張發票
-    if (req.method === "POST" && action === "invoice-save") {
-      const v = body || {};
-      const props = invoiceToProps(v);
-      let result;
-      if (v.notionId) {
-        const r = await fetch(`${NOTION_API}/pages/${v.notionId}`, {
-          method: "PATCH", headers: notionHeaders,
-          body: JSON.stringify({ properties: props, archived: false }),
-        });
-        result = await r.json();
-      } else {
-        const r = await fetch(`${NOTION_API}/pages`, {
-          method: "POST", headers: notionHeaders,
-          body: JSON.stringify({ parent: { database_id: INVOICE_DB_ID }, properties: props }),
-        });
-        result = await r.json();
-      }
-      if (result.object === "error") return res.status(400).json({ error: result.message, code: result.code });
-      return res.status(200).json({ ok: true, notionId: result.id });
-    }
-
-    // 刪除（封存）一張發票
-    if (req.method === "POST" && action === "invoice-delete") {
-      const { notionId } = body || {};
-      if (!notionId) return res.status(400).json({ error: "Missing notionId" });
-      const r = await fetch(`${NOTION_API}/pages/${notionId}`, {
-        method: "PATCH", headers: notionHeaders,
-        body: JSON.stringify({ archived: true }),
-      });
-      const result = await r.json();
-      if (result.object === "error") return res.status(400).json({ error: result.message });
-      return res.status(200).json({ ok: true });
-    }
-
-    // ═══════════════════════════════════════════════════════════════
     // ── 時間紀錄 actions ───────────────────────────────────────────
     // ═══════════════════════════════════════════════════════════════
 
@@ -460,6 +398,8 @@ function pageToProject(page) {
   function sel(k) { try { return (p[k] && p[k].select) ? p[k].select.name : ""; } catch(e) { return ""; } }
   function dt(k)  { try { return (p[k] && p[k].date) ? p[k].date.start : ""; } catch(e) { return ""; } }
   function num(k) { try { return (p[k] && p[k].number !== null && p[k].number !== undefined) ? p[k].number : ""; } catch(e) { return ""; } }
+  // 額外資料可能超過 2000 字被切成好幾段，讀的時候全部接起來
+  function txtAll(k) { try { return (p[k] && p[k].rich_text) ? p[k].rich_text.map(function(b){return b.plain_text||"";}).join("") : ""; } catch(e) { return ""; } }
 
   const pageId = page.id ? page.id.replace(/-/g, "") : "";
 
@@ -481,13 +421,10 @@ function pageToProject(page) {
     invoice: chk("含稅"),
     invoiced: chk("已開立"),
     invoiceDate: dt("開票日"),
-    invoiceNo: txt("發票號碼"),
-    invTitle: txt("抬頭"),
-    invVatNo: txt("買方統編"),
-    proxy: chk("代開"),
-    feeItems: (function(){try{var r=txt("額外資料");if(r)return JSON.parse(r).feeItems||[];}catch(e){}return[];}()),
-    costItems: (function(){try{var r=txt("額外資料");if(r)return JSON.parse(r).costItems||[];}catch(e){}return[];}()),
-    overRate: (function(){try{var r=txt("額外資料");if(r){var ex=JSON.parse(r);return ex.overRate!==undefined?ex.overRate:850;}}catch(e){}return 850;}()),
+    feeItems: (function(){try{var r=txtAll("額外資料");if(r)return JSON.parse(r).feeItems||[];}catch(e){}return[];}()),
+    costItems: (function(){try{var r=txtAll("額外資料");if(r)return JSON.parse(r).costItems||[];}catch(e){}return[];}()),
+    revisions: (function(){try{var r=txtAll("額外資料");if(r)return JSON.parse(r).revisions||[];}catch(e){}return[];}()),
+    overRate: (function(){try{var r=txtAll("額外資料");if(r){var ex=JSON.parse(r);return ex.overRate!==undefined?ex.overRate:850;}}catch(e){}return 850;}()),
     closed: chk("已結案"),
     note: txt("備註"),
     kanbanPos: num("看板位置") || null,
@@ -515,6 +452,8 @@ function pageToProject(page) {
 // ── 你工具的 project 格式 → Notion properties ────────────────────
 function projectToProperties(p) {
   function richText(v) { return [{ text: { content: String(v || "") } }]; }
+  // Notion 每段 rich_text 最多 2000 字，長的切成多段
+  function chunkText(v) { var str = String(v || ""), out = []; for (var i = 0; i < str.length; i += 1990) out.push({ text: { content: str.slice(i, i + 1990) } }); return out.length ? out : [{ text: { content: "" } }]; }
   function date(v) { return v ? { start: v } : null; }
 
   return {
@@ -534,10 +473,6 @@ function projectToProperties(p) {
     "含稅":      { checkbox: !!p.invoice },
     "已開立":    { checkbox: !!p.invoiced },
     "開票日":    { date: date(p.invoiceDate) },
-    "發票號碼":  { rich_text: richText(p.invoiceNo || "") },
-    "抬頭":      { rich_text: richText(p.invTitle || "") },
-    "買方統編":  { rich_text: richText(p.invVatNo || "") },
-    "代開":      { checkbox: !!p.proxy },
     "已結案":    { checkbox: !!p.closed },
     "備註":      { rich_text: richText(p.note || "") },
     "看板位置":  { number: p.kanbanPos !== null && p.kanbanPos !== undefined ? p.kanbanPos : null },
@@ -559,7 +494,7 @@ function projectToProperties(p) {
     "無業配":    { checkbox: !!p.noBiz },
     "Final截止日":{ date: date(p.finalDue) },
     "Final完成":   { checkbox: !!p.finalDone },
-    "額外資料":  { rich_text: richText(JSON.stringify({feeItems:p.feeItems||[],costItems:p.costItems||[],overRate:p.overRate!==undefined?p.overRate:850})) },
+    "額外資料":  { rich_text: chunkText(JSON.stringify({feeItems:p.feeItems||[],costItems:p.costItems||[],revisions:p.revisions||[],overRate:p.overRate!==undefined?p.overRate:850})) },
   };
 }
 
@@ -582,7 +517,6 @@ function expensePageToEntry(page) {
     hasInvoice: chk("有發票"),
     invoiceNo: txt("發票號碼"),
     project: txt("關聯案子"),
-    unit: sel("事業別") || "共同",
     note: txt("備註"),
   };
 }
@@ -597,43 +531,7 @@ function expenseToProps(e) {
     "有發票":   { checkbox: !!e.hasInvoice },
     "發票號碼": { rich_text: richText(e.invoiceNo || "") },
     "關聯案子": { rich_text: richText(e.project || "") },
-    "事業別":   { select: e.unit ? { name: e.unit } : null },
     "備註":     { rich_text: richText(e.note || "") },
-  };
-}
-
-// ── 發票 helper ───────────────────────────────────────────────────
-function invoicePageToEntry(page) {
-  if (!page || !page.properties) return null;
-  const p = page.properties;
-  function txt(k) { try { return (p[k] && p[k].rich_text && p[k].rich_text[0]) ? p[k].rich_text[0].plain_text : (p[k] && p[k].title && p[k].title[0]) ? p[k].title[0].plain_text : ""; } catch(e) { return ""; } }
-  function dt(k)  { try { return (p[k] && p[k].date) ? p[k].date.start : ""; } catch(e) { return ""; } }
-  function num(k) { try { return (p[k] && p[k].number !== null && p[k].number !== undefined) ? p[k].number : 0; } catch(e) { return 0; } }
-  const ids = txt("關聯案子");
-  return {
-    id: page.id ? page.id.replace(/-/g, "") : "",
-    notionId: page.id || "",
-    no: txt("發票號碼"),
-    date: dt("開票日"),
-    net: num("未稅金額"),
-    buyerTitle: txt("買方抬頭"),
-    buyerVat: txt("買方統編"),
-    note: txt("內容"),
-    // 案子 id 用逗號串起來存，讀回來再拆開
-    projectIds: ids ? ids.split(",").map(s => s.trim()).filter(Boolean) : [],
-  };
-}
-
-function invoiceToProps(v) {
-  const richText = s => [{ text: { content: String(s || "") } }];
-  return {
-    "發票號碼": { title: richText(v.no) },
-    "開票日":   { date: v.date ? { start: v.date } : null },
-    "未稅金額": { number: Number(v.net) || 0 },
-    "買方抬頭": { rich_text: richText(v.buyerTitle || "") },
-    "買方統編": { rich_text: richText(v.buyerVat || "") },
-    "內容":     { rich_text: richText(v.note || "") },
-    "關聯案子": { rich_text: richText((v.projectIds || []).join(",")) },
   };
 }
 
