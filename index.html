@@ -187,8 +187,8 @@ function getClientDefaults(name){
 }
 
 var SEED=[
-  {id:"s1",name:"EP4 \u68d2\u7403\u7d00\u9304\u7247",airDate:"",client:"NETFLIX",status:"ES\u88fd\u4f5c\u4e2d",type:"\u9577\u7247",month:"2026-04",fee:45000,taxCut:false,feeItems:[],costItems:[],length:"28:30",note:"",closed:false,order:"1",editS:"2026-04-10",editE:"2026-04-25",cut1S:"2026-04-10",cut1E:"2026-04-15",cut1Due:"2026-04-15",cut1Done:true,noCut1:false,v1S:"2026-04-16",v1E:"2026-04-20",v1Due:"2026-04-28",v1Done:false,bizS:"",bizE:"",bizDue:"",bizDone:false,noBiz:true,finalDue:"2026-04-25",finalDone:false},
-  {id:"s3",name:"Reels_\u96ea\u808c\u7cbe",airDate:"",client:"\u65e5\u672c\u4eba\u5a1c\u5a1c",status:"\u521d\u526a\u5be9\u6838\u4e2d",type:"\u77ed\u5f71",month:"2026-04",fee:8000,taxCut:false,feeItems:[],costItems:[],length:"0:45",note:"",closed:false,order:"\u6025\u6848",editS:"2026-04-22",editE:"2026-04-26",cut1S:"2026-04-22",cut1E:"2026-04-23",cut1Due:"2026-04-23",cut1Done:false,noCut1:false,v1S:"2026-04-24",v1E:"2026-04-25",v1Due:"2026-04-25",v1Done:false,bizS:"",bizE:"",bizDue:"",bizDone:false,noBiz:true,finalDue:"2026-04-26",finalDone:false},
+  {id:"s1",name:"EP4 \u68d2\u7403\u7d00\u9304\u7247",airDate:"",client:"NETFLIX",status:"\u5f8c\u88fd\uff5c\u526a\u8f2f\u4e2d",type:"\u9577\u7247",month:"2026-04",fee:45000,taxCut:false,feeItems:[],costItems:[],length:"28:30",note:"",closed:false,order:"1",editS:"2026-04-10",editE:"2026-04-25",cut1S:"2026-04-10",cut1E:"2026-04-15",cut1Due:"2026-04-15",cut1Done:true,noCut1:false,v1S:"2026-04-16",v1E:"2026-04-20",v1Due:"2026-04-28",v1Done:false,bizS:"",bizE:"",bizDue:"",bizDone:false,noBiz:true,finalDue:"2026-04-25",finalDone:false},
+  {id:"s3",name:"Reels_\u96ea\u808c\u7cbe",airDate:"",client:"\u65e5\u672c\u4eba\u5a1c\u5a1c",status:"\u521d\u526a\uff5c\u5be9\u6838\u4e2d",type:"\u77ed\u5f71",month:"2026-04",fee:8000,taxCut:false,feeItems:[],costItems:[],length:"0:45",note:"",closed:false,order:"\u6025\u6848",editS:"2026-04-22",editE:"2026-04-26",cut1S:"2026-04-22",cut1E:"2026-04-23",cut1Due:"2026-04-23",cut1Done:false,noCut1:false,v1S:"2026-04-24",v1E:"2026-04-25",v1Due:"2026-04-25",v1Done:false,bizS:"",bizE:"",bizDue:"",bizDone:false,noBiz:true,finalDue:"2026-04-26",finalDone:false},
 ];
 
 var DEF_CLIENTS=["\u963f\u6ef4","\u7c73\u9e7f","\u9ea5\u5361\u8c9d","\u6563\u5ba2","VW","\u6cf0\u745e\u838e","\u963f\u5713","DODOMEAN","PP","\u75e3\u4f5c\u4eba","\u7d66\u82ae\u8ff7","\u80e1\u6912","\u65e5\u672c\u4eba\u5a1c\u5a1c","NETFLIX","Joeman","\u5176\u4ed6"];
@@ -198,32 +198,38 @@ var DEF_COLORS={};
   DEF_COLORS[c]=palette[i%palette.length];
 });
 
+// 狀態＝「階段｜狀態」，例如「初剪｜審核中」。階段：初剪／業配／後製，狀態：待剪輯／剪輯中／修改中／審核中
+// 另外還有待執行（等待素材／待確認／暫緩）和 Final完成
 // 舊狀態名稱 → 新名稱（Notion 裡還存著舊名稱的案子，讀進來時自動換掉，下次存檔就寫成新的）
-var STATUS_RENAME={"V1\u88fd\u4f5c\u4e2d":"ES\u88fd\u4f5c\u4e2d","V1\u4fee\u6539\u4e2d":"\u4fee\u6539\u4e2d","V1\u5be9\u6838\u4e2d":"ES\u5be9\u6838\u4e2d","V2\u5be9\u6838\u4e2d":"\u4fee\u6539\u5be9\u6838\u4e2d"};
+var STATUS_RENAME={"\u521d\u526a\u5f85\u57f7\u884c":"\u521d\u526a\uff5c\u5f85\u526a\u8f2f","\u521d\u526a\u4e2d":"\u521d\u526a\uff5c\u526a\u8f2f\u4e2d","\u521d\u526a\u4fee\u6539\u4e2d":"\u521d\u526a\uff5c\u4fee\u6539\u4e2d","\u521d\u526a\u5be9\u6838\u4e2d":"\u521d\u526a\uff5c\u5be9\u6838\u4e2d","\u696d\u914d\u521d\u526a\u4e2d":"\u696d\u914d\uff5c\u526a\u8f2f\u4e2d","\u696d\u914d\u5f8c\u88fd\u4e2d":"\u696d\u914d\uff5c\u526a\u8f2f\u4e2d","\u696d\u914d\u5be9\u6838\u4e2d":"\u696d\u914d\uff5c\u5be9\u6838\u4e2d","\u5f8c\u88fd\u5f85\u57f7\u884c":"\u5f8c\u88fd\uff5c\u5f85\u526a\u8f2f","V1\u88fd\u4f5c\u4e2d":"\u5f8c\u88fd\uff5c\u526a\u8f2f\u4e2d","ES\u88fd\u4f5c\u4e2d":"\u5f8c\u88fd\uff5c\u526a\u8f2f\u4e2d","\u5b57\u5e55\u9032\u884c\u4e2d":"\u5f8c\u88fd\uff5c\u526a\u8f2f\u4e2d","V1\u4fee\u6539\u4e2d":"\u5f8c\u88fd\uff5c\u4fee\u6539\u4e2d","\u4fee\u6539\u4e2d":"\u5f8c\u88fd\uff5c\u4fee\u6539\u4e2d","V1\u5be9\u6838\u4e2d":"\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d","ES\u5be9\u6838\u4e2d":"\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d","V2\u5be9\u6838\u4e2d":"\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d","\u4fee\u6539\u5be9\u6838\u4e2d":"\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d","Final\u5be9\u6838\u4e2d":"\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d"};
 function normP(p){var n=Object.assign({},DEFS,p);if(STATUS_RENAME[n.status])n.status=STATUS_RENAME[n.status];return n;}
-// 狀態顯示：修改中／修改審核中 後面自動帶出目前輪次，例如「修改中 · V3」
+function stShort(s){s=String(s||"");var k=s.indexOf("\uff5c");return k>=0?s.slice(k+1):s;}
+// 狀態顯示：「初剪 | 審核中」，修改中／審核中 後面自動帶出輪次，例如「後製 | 修改中 · V3」
+var ST_STAGE_KEYS={"\u521d\u526a":["cut1"],"\u696d\u914d":["biz"],"\u5f8c\u88fd":["v1","final"]};
 function stLabel(p){
   if(!p)return"";
   if(p.closed)return"\u5df2\u7d50\u6848";
-  var st=p.status||"",revs=revList(p);
-  if(!revs.length)return st;
-  if(st==="\u4fee\u6539\u4e2d"){var nx=revs.filter(function(r){return!r.done;})[0];return nx?st+" \u00b7 "+(nx.label||""):st;}
-  if(st==="\u4fee\u6539\u5be9\u6838\u4e2d"){var dn=revs.filter(function(r){return r.done;});var lt=dn[dn.length-1];return lt?st+" \u00b7 "+(lt.label||""):st;}
-  return st;
+  var st=p.status||"",k=st.indexOf("\uff5c");
+  if(k<0)return st;
+  var stage=st.slice(0,k),state=st.slice(k+1),keys=ST_STAGE_KEYS[stage]||[];
+  var revs=revList(p).filter(function(r){return keys.indexOf(r.after||"v1")>=0;});
+  var suf="";
+  if(state==="\u4fee\u6539\u4e2d"){var nx=revs.filter(function(r){return!r.done;})[0];if(nx&&nx.label)suf=nx.label;}
+  else if(state==="\u5be9\u6838\u4e2d"){var dn=revs.filter(function(r){return r.done;});var lt=dn[dn.length-1];if(lt&&lt.label)suf=lt.label;else if(stage==="\u5f8c\u88fd"&&p.v1Done)suf="V1";}
+  return stage+" | "+state+(suf?" \u00b7 "+suf:"");
 }
 var SG=[
   {label:"\u5f85\u57f7\u884c",items:["\u7b49\u5f85\u7d20\u6750","\u5f85\u78ba\u8a8d","\u66ab\u7de9"]},
-  {label:"\u696d\u914d",items:["\u696d\u914d\u521d\u526a\u4e2d","\u696d\u914d\u5f8c\u88fd\u4e2d","\u696d\u914d\u5be9\u6838\u4e2d"]},
-  {label:"\u521d\u526a",items:["\u521d\u526a\u5f85\u57f7\u884c","\u521d\u526a\u4e2d","\u521d\u526a\u4fee\u6539\u4e2d"]},
-  {label:"\u5f8c\u88fd",items:["\u5f8c\u88fd\u5f85\u57f7\u884c","ES\u88fd\u4f5c\u4e2d","\u4fee\u6539\u4e2d","\u5b57\u5e55\u9032\u884c\u4e2d"]},
-  {label:"\u5be9\u6838",items:["\u521d\u526a\u5be9\u6838\u4e2d","ES\u5be9\u6838\u4e2d","\u4fee\u6539\u5be9\u6838\u4e2d","Final\u5be9\u6838\u4e2d"]},
+  {label:"\u696d\u914d",items:["\u696d\u914d\uff5c\u5f85\u526a\u8f2f","\u696d\u914d\uff5c\u526a\u8f2f\u4e2d","\u696d\u914d\uff5c\u4fee\u6539\u4e2d","\u696d\u914d\uff5c\u5be9\u6838\u4e2d"]},
+  {label:"\u521d\u526a",items:["\u521d\u526a\uff5c\u5f85\u526a\u8f2f","\u521d\u526a\uff5c\u526a\u8f2f\u4e2d","\u521d\u526a\uff5c\u4fee\u6539\u4e2d","\u521d\u526a\uff5c\u5be9\u6838\u4e2d"]},
+  {label:"\u5f8c\u88fd",items:["\u5f8c\u88fd\uff5c\u5f85\u526a\u8f2f","\u5f8c\u88fd\uff5c\u526a\u8f2f\u4e2d","\u5f8c\u88fd\uff5c\u4fee\u6539\u4e2d","\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d"]},
   {label:"\u5b8c\u6210",items:["Final\u5b8c\u6210"]}
 ];
 var KCOLS=[
   {key:"todo",label:"\u5f85\u57f7\u884c",icon:"\u23f3",acc:"#9BA1B0",headerColor:"#9BA1B0",st:["\u7b49\u5f85\u7d20\u6750","\u5f85\u78ba\u8a8d","\u66ab\u7de9"]},
-  {key:"cut",label:"\u521d\u526a",icon:"\u2702\ufe0f",acc:"#D89A3A",headerColor:"#D89A3A",st:["\u521d\u526a\u5f85\u57f7\u884c","\u521d\u526a\u4e2d","\u521d\u526a\u4fee\u6539\u4e2d","\u696d\u914d\u521d\u526a\u4e2d"]},
-  {key:"post",label:"\u5f8c\u88fd",icon:"\u2728",acc:"#C9A227",headerColor:"#C9A227",st:["\u5f8c\u88fd\u5f85\u57f7\u884c","ES\u88fd\u4f5c\u4e2d","\u4fee\u6539\u4e2d","\u5b57\u5e55\u9032\u884c\u4e2d","\u696d\u914d\u5f8c\u88fd\u4e2d"]},
-  {key:"rev",label:"\u5be9\u6838\u4e2d",icon:"\ud83d\udc40",acc:"#B8860B",headerColor:"#B8860B",st:["\u521d\u526a\u5be9\u6838\u4e2d","ES\u5be9\u6838\u4e2d","\u4fee\u6539\u5be9\u6838\u4e2d","Final\u5be9\u6838\u4e2d","\u696d\u914d\u5be9\u6838\u4e2d","\u5ee0\u5546\u5be9\u6838\u4e2d"]},
+  {key:"cut",label:"\u521d\u526a",icon:"\u2702\ufe0f",acc:"#D89A3A",headerColor:"#D89A3A",st:["\u696d\u914d\uff5c\u5f85\u526a\u8f2f","\u696d\u914d\uff5c\u526a\u8f2f\u4e2d","\u696d\u914d\uff5c\u4fee\u6539\u4e2d","\u521d\u526a\uff5c\u5f85\u526a\u8f2f","\u521d\u526a\uff5c\u526a\u8f2f\u4e2d","\u521d\u526a\uff5c\u4fee\u6539\u4e2d"]},
+  {key:"post",label:"\u5f8c\u88fd",icon:"\u2728",acc:"#C9A227",headerColor:"#C9A227",st:["\u5f8c\u88fd\uff5c\u5f85\u526a\u8f2f","\u5f8c\u88fd\uff5c\u526a\u8f2f\u4e2d","\u5f8c\u88fd\uff5c\u4fee\u6539\u4e2d"]},
+  {key:"rev",label:"\u5be9\u6838\u4e2d",icon:"\ud83d\udc40",acc:"#B8860B",headerColor:"#B8860B",st:["\u696d\u914d\uff5c\u5be9\u6838\u4e2d","\u521d\u526a\uff5c\u5be9\u6838\u4e2d","\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d","\u5ee0\u5546\u5be9\u6838\u4e2d"]},
   {key:"fin",label:"Final",icon:"\ud83c\udfac",acc:"#7A6432",headerColor:"#7A6432",st:["Final\u5b8c\u6210"]}
 ];
 var PRI=["-","\u6025\u6848","1","2","3"];
@@ -649,7 +655,7 @@ function Modal(props){
         h("div",{style:{display:"grid",gridTemplateColumns:"1fr 2fr",gap:8}},
           h("div",null,h("div",{style:{fontSize:11,color:C.txt3,fontWeight:700,marginBottom:3}},"\u5ba2\u6236"),h("select",{style:INP,value:form.client,onChange:function(e){applyClient(e.target.value);}},h("option",{value:"-"},"-"),...clients.map(function(c){return h("option",{key:c},c);}))),
           h("div",{style:{display:"grid",gridTemplateColumns:"1fr 120px 70px",gap:6}},
-            h("div",null,h("div",{style:{fontSize:11,color:C.txt3,fontWeight:700,marginBottom:3}},"\u9032\u5ea6"),h("select",{style:INP,value:form.status,onChange:function(e){set("status",e.target.value);}},SG.map(function(g){return h("optgroup",{key:g.label,label:g.label},g.items.map(function(o){return h("option",{key:o},o);}));}))),
+            h("div",null,h("div",{style:{fontSize:11,color:C.txt3,fontWeight:700,marginBottom:3}},"\u9032\u5ea6"),h("select",{style:INP,value:form.status,onChange:function(e){set("status",e.target.value);}},SG.map(function(g){return h("optgroup",{key:g.label,label:g.label},g.items.map(function(o){return h("option",{key:o,value:o},stShort(o));}));}))),
             h("div",null,
               h("div",{style:{fontSize:11,color:C.txt3,fontWeight:700,marginBottom:3}},"\u5de5\u4f5c\u6708\u4efd"),
               h("select",{style:INP,value:form.month||"",onChange:function(e){set("month",e.target.value);}},
@@ -1060,7 +1066,7 @@ function Kanban(props){
                       var gCol=info.c;
                       return h("div",{key:g.label,style:{marginBottom:2,paddingTop:gi>0?6:0,marginTop:gi>0?4:0,borderTop:gi>0?"0.5px solid "+C.brd:"none"}},
                         h("div",{style:{fontSize:9,color:gCol,padding:"4px 8px 2px",fontWeight:700,letterSpacing:"0.05em",opacity:0.85}},info.e+" "+g.label),
-                        g.items.map(function(s){var sel=s===p.status;return h("div",{key:s,onClick:function(){onStatus&&onStatus(p.id,s);setStatusMenu(null);},style:{fontSize:11,padding:"5px 10px",color:gCol,background:sel?gCol+"22":"transparent",cursor:"pointer",borderRadius:3,fontWeight:sel?700:500}},s);})
+                        g.items.map(function(s){var sel=s===p.status;return h("div",{key:s,onClick:function(){onStatus&&onStatus(p.id,s);setStatusMenu(null);},style:{fontSize:11,padding:"5px 10px",color:gCol,background:sel?gCol+"22":"transparent",cursor:"pointer",borderRadius:3,fontWeight:sel?700:500}},stShort(s));})
                       );
                     })
                   ),
@@ -2149,7 +2155,7 @@ function CopySched(props){
 
   // 只列還沒開工的案：已進入初剪/後製/審核或已 Final 完成的都不顯示
   // 例外：這些狀態雖然列在上面的群組，但實際還沒動工，仍然可以選
-  var OK_ANYWAY=["\u521d\u526a\u5f85\u57f7\u884c"];
+  var OK_ANYWAY=["\u521d\u526a\uff5c\u5f85\u526a\u8f2f","\u696d\u914d\uff5c\u5f85\u526a\u8f2f"];
   var STARTED=[];
   SG.forEach(function(g){
     if(["\u696d\u914d","\u521d\u526a","\u5f8c\u88fd","\u5be9\u6838","\u5b8c\u6210"].indexOf(g.label)>=0)STARTED=STARTED.concat(g.items);
@@ -2517,14 +2523,15 @@ function App(){
         if(p.id!==id)return p;
         var n=Object.assign({},p);n[field]=val;
         if(val){
-          if(field==="cut1Done")n.status="\u521d\u526a\u5be9\u6838\u4e2d";
-          else if(field==="v1Done")n.status="ES\u5be9\u6838\u4e2d";
-          else if(field==="bizDone")n.status="\u696d\u914d\u5be9\u6838\u4e2d";
+          if(field==="cut1Done")n.status="\u521d\u526a\uff5c\u5be9\u6838\u4e2d";
+          else if(field==="v1Done")n.status="\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d";
+          else if(field==="bizDone")n.status="\u696d\u914d\uff5c\u5be9\u6838\u4e2d";
           else if(field==="finalDone")n.status="Final\u5b8c\u6210";
         }
         if(field==="revisions"){
           var oldDone={};revList(p).forEach(function(r){if(r.done)oldDone[r.id]=1;});
-          if(revList(n).some(function(r){return r.done&&!oldDone[r.id];}))n.status="\u4fee\u6539\u5be9\u6838\u4e2d";
+          var nd=revList(n).filter(function(r){return r.done&&!oldDone[r.id];})[0];
+          if(nd){var af=nd.after||"v1";n.status=af==="cut1"?"\u521d\u526a\uff5c\u5be9\u6838\u4e2d":af==="biz"?"\u696d\u914d\uff5c\u5be9\u6838\u4e2d":"\u5f8c\u88fd\uff5c\u5be9\u6838\u4e2d";}
         }
         return n;
       });
