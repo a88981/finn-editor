@@ -789,6 +789,7 @@ function Modal(props){
       ),
 
       tab==="schedule"&&h("div",{style:{display:"flex",flexDirection:"column",gap:8}},
+        h(ScheduleImporter,{onApply:function(list){setForm(function(f){return applyImported(f,list);});}}),
         h(SchedCalPreview,{form:form,projects:projects,editingId:form.id||form.notionId,holidays:holidays}),
         h("div",{style:{background:C.card,border:"1px solid "+C.brd,borderRadius:4,padding:"9px 10px"}},
           h("div",{style:{fontSize:11,fontWeight:700,color:C.txt2,marginBottom:6,display:"flex",alignItems:"center",gap:5}},
@@ -854,6 +855,124 @@ function Modal(props){
       )
     )
   );
+}
+
+// ── 貼上時程自動填入 ────────────────────────────────────────────────────────
+// 客戶給的時程一行一個日期，例如「1/22（五）小玩交Acopy給Peggy確認」
+// 先用關鍵字判斷每一行是哪個階段，預覽給她改，按套用才寫進表單
+var IMP_TARGETS=[["skip","\u7565\u904e"],["editS","\u62ff\u5230\u7d20\u6750\uff08\u526a\u8f2f\u958b\u59cb\uff09"],["cut1","\u521d\u526a\u4ea4\u4ef6"],["v1","V1 \u4ea4\u4ef6"],["biz","\u696d\u914d\u4ea4\u4ef6"],["rev","\u4fee\u6539\u8f2a\u6b21"],["final","Final \u4ea4\u4ef6"],["air","\u4e0a\u7247\u65e5\u671f"]];
+function impParseDate(line,today){
+  var t=line.normalize?line.normalize("NFKC"):line;
+  var m=t.match(/(\d{4})\s*[\/\-.\u5e74]\s*(\d{1,2})\s*[\/\-.\u6708]\s*(\d{1,2})/);
+  var y,mo,d;
+  if(m){y=+m[1];mo=+m[2];d=+m[3];}
+  else{
+    m=t.match(/(\d{1,2})\s*[\/\u6708]\s*(\d{1,2})/);
+    if(!m)return null;
+    mo=+m[1];d=+m[2];y=today.getFullYear();
+    // 沒寫年份：比今天早超過兩個月，就當成明年（12 月貼 1 月的時程）
+    var c=new Date(y,mo-1,d);
+    if(c.getTime()<today.getTime()-60*86400000)y+=1;
+  }
+  if(mo<1||mo>12||d<1||d>31)return null;
+  return y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+}
+function impGuess(text){
+  var t=(text.normalize?text.normalize("NFKC"):text).toLowerCase().replace(/\s+/g,"");
+  var give=/\u4ea4|\u7d66|\u63d0\u4f9b|\u5bc4|\u4e0a\u50b3/.test(t);
+  if(/\u4e0a\u7dda|\u4e0a\u7247|\u767c\u5e03|\u767c\u4f48|\u9996\u64ad|\u516c\u958b|publish/.test(t))return "air";
+  if(/\u4fee\u6539|\u4e8c\u4fee|\u4e09\u4fee|v[2-9]/.test(t)&&give)return "rev";
+  if(/fcopy|final|\u5b9a\u526a|\u5b8c\u6210\u6a94|\u6210\u54c1/.test(t)&&!/\u56de\u8986|\u56de\u994b/.test(t))return "final";
+  if(/\u696d\u914d|\u7f6e\u5165|\u4e2d\u63d2/.test(t)&&give)return "biz";
+  if(/\u5ba2\u6236|\u696d\u4e3b|\u54c1\u724c|\u5ee0\u5546/.test(t)&&give&&!/\u56de\u8986|\u56de\u994b|\u610f\u898b/.test(t))return "v1";
+  if(/acopy|a-copy|\u521d\u526a|\u7c97\u526a|v1|ac/.test(t)&&give&&!/\u56de\u8986|\u56de\u994b/.test(t))return "cut1";
+  if(/\u786c\u789f|\u7d20\u6750|\u6a94\u6848\u7d66|\u4ea4\u6a94/.test(t))return "editS";
+  return "skip";
+}
+function ScheduleImporter(props){
+  var os=useState(false);var open=os[0],setOpen=os[1];
+  var ts=useState("");var txt=ts[0],setTxt=ts[1];
+  var rs=useState(null);var rows=rs[0],setRows=rs[1];
+  function parse(){
+    var today=new Date();today.setHours(0,0,0,0);
+    var out=[],seen={};
+    txt.split(/\r?\n/).forEach(function(line,i){
+      var raw=line.trim();if(!raw)return;
+      var date=impParseDate(raw,today);if(!date)return;
+      var body=raw.replace(/^[-–—•\s]+|[-–—\s]+$/g,"");
+      var tg=impGuess(body);
+      // 同一個階段只認第一行（除了修改輪次可以好幾輪）
+      if(tg!=="skip"&&tg!=="rev"){if(seen[tg])tg="skip";else seen[tg]=1;}
+      out.push({k:i,text:body,date:date,target:tg});
+    });
+    setRows(out);
+  }
+  function upd(i,k,v){setRows(function(ls){return ls.map(function(r,j){if(j!==i)return r;var n=Object.assign({},r);n[k]=v;return n;});});}
+  function apply(){
+    props.onApply(rows.filter(function(r){return r.target!=="skip"&&r.date;}));
+    setOpen(false);setRows(null);setTxt("");
+  }
+  var used=rows?rows.filter(function(r){return r.target!=="skip";}).length:0;
+  if(!open)return h("button",{onClick:function(){setOpen(true);},style:{background:C.card,border:"1px dashed "+C.brd2,borderRadius:4,color:C.txt2,cursor:"pointer",fontSize:11.5,padding:"7px 0",fontFamily:"inherit",fontWeight:700}},"📋 \u8cbc\u4e0a\u5ba2\u6236\u7d66\u7684\u6642\u7a0b\uff0c\u81ea\u52d5\u586b\u65e5\u671f");
+  return h("div",{style:{background:C.card,border:"1px solid "+C.acc,borderRadius:4,padding:"9px 10px"}},
+    h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}},
+      h("span",{style:{fontSize:11,fontWeight:700,color:C.txt2}},"📋 \u8cbc\u4e0a\u6642\u7a0b"),
+      h("button",{onClick:function(){setOpen(false);setRows(null);},style:{background:"none",border:"none",color:C.txt3,cursor:"pointer",fontSize:14}},"\xd7")
+    ),
+    !rows&&h("div",null,
+      h("textarea",{value:txt,onChange:function(e){setTxt(e.target.value);},autoFocus:true,
+        placeholder:"1/20\uff08\u4e09\uff09\u63d0\u4f9b\u786c\u789f\u6a94\u6848\u7d66\u526a\u8f2f\u5e2b\n1/22\uff08\u4e94\uff09\u4ea4Acopy\u7d66Peggy\u78ba\u8a8d\n1/25\uff08\u4e00\uff09\u4ea4AC\u7d66\u5ba2\u6236\n1/26\uff08\u4e8c\uff09\u63d0\u4f9bFcopy\n1/28\uff08\u56db\uff0921:00 IG Reel \u4e0a\u7dda",
+        style:Object.assign({},INP,{minHeight:110,fontSize:11.5,lineHeight:1.6,resize:"vertical"})}),
+      h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:6}},
+        h("span",{style:{fontSize:10,color:C.txt3}},"\u4e00\u884c\u4e00\u500b\u65e5\u671f\uff1b\u6c92\u5beb\u5e74\u4efd\u6703\u81ea\u52d5\u5224\u65b7\u4eca\u5e74\u6216\u660e\u5e74"),
+        h("button",{onClick:parse,disabled:!txt.trim(),style:{background:txt.trim()?C.acc:"#e4dcc8",border:"none",borderRadius:4,color:"#3d2f08",padding:"6px 16px",fontSize:11.5,fontWeight:700,cursor:txt.trim()?"pointer":"default",fontFamily:"inherit"}},"\u8fa8\u8b58")
+      )
+    ),
+    rows&&h("div",null,
+      rows.length===0
+        ? h("div",{style:{fontSize:11.5,color:C.txt3,padding:"8px 0"}},"\u6c92\u627e\u5230\u65e5\u671f\uff0c\u78ba\u8a8d\u6bcf\u4e00\u884c\u90fd\u6709\u50cf 1/20 \u9019\u6a23\u7684\u65e5\u671f")
+        : rows.map(function(r,i){
+            var off=r.target==="skip";
+            return h("div",{key:r.k,style:{display:"grid",gridTemplateColumns:"minmax(0,1fr) 118px 132px",gap:6,alignItems:"center",padding:"4px 0",borderBottom:"0.5px solid "+C.brd,opacity:off?0.5:1}},
+              h("span",{style:{fontSize:11,color:C.txt2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"},title:r.text},r.text),
+              h("input",{type:"date",value:r.date,onChange:function(e){upd(i,"date",e.target.value);},style:Object.assign({},INP,{fontSize:11,height:26,padding:"2px 5px"})}),
+              h("select",{value:r.target,onChange:function(e){upd(i,"target",e.target.value);},style:Object.assign({},INP,{fontSize:11,height:26,padding:"2px 4px",color:off?C.txt3:C.txt,fontWeight:off?400:700})},
+                IMP_TARGETS.map(function(o){return h("option",{key:o[0],value:o[0]},o[1]);}))
+            );
+          }),
+      h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:8,gap:8}},
+        h("button",{onClick:function(){setRows(null);},style:{background:"none",border:"none",color:C.txt3,fontSize:11,cursor:"pointer",textDecoration:"underline",fontFamily:"inherit"}},"\u91cd\u65b0\u8cbc\u4e0a"),
+        h("span",{style:{flex:1,fontSize:10,color:C.txt3,textAlign:"right"}},"\u5224\u65b7\u932f\u7684\u7528\u53f3\u908a\u9078\u55ae\u6539\uff1b\u6703\u8986\u84cb\u539f\u672c\u586b\u7684\u4ea4\u4ef6\u65e5"),
+        h("button",{onClick:apply,disabled:!used,style:{background:used?C.acc:"#e4dcc8",border:"none",borderRadius:4,color:"#3d2f08",padding:"6px 16px",fontSize:11.5,fontWeight:700,cursor:used?"pointer":"default",fontFamily:"inherit"}},"\u5957\u7528 "+used+" \u500b\u65e5\u671f")
+      )
+    )
+  );
+}
+// 把辨識結果寫進表單：交件日直接覆蓋，各階段的開始日只在空白時順便補上
+function applyImported(f,list){
+  var n=Object.assign({},f);
+  var revs=(n.revisions||[]).slice();
+  list.forEach(function(r){
+    var d=r.date;
+    if(r.target==="editS")n.editS=d;
+    else if(r.target==="cut1"){n.cut1Due=d;n.cut1E=d;n.noCut1=false;}
+    else if(r.target==="v1"){n.v1Due=d;n.v1E=d;}
+    else if(r.target==="biz"){n.bizDue=d;n.bizE=d;n.noBiz=false;}
+    else if(r.target==="final")n.finalDue=d;
+    else if(r.target==="air")n.airDate=d;
+    else if(r.target==="rev"){
+      var m=(r.text.normalize?r.text.normalize("NFKC"):r.text).match(/v\s*(\d+)/i);
+      revs.push({id:uid(),label:m?"V"+m[1]:"V"+(revs.length+2),after:"v1",due:d,done:false});
+    }
+  });
+  n.revisions=revs;
+  if(n.editS){
+    if(n.cut1Due&&!n.cut1S)n.cut1S=n.editS;
+    if(n.bizDue&&!n.bizS)n.bizS=n.editS;
+  }
+  if(n.v1Due&&!n.v1S)n.v1S=n.cut1Due||n.editS||"";
+  if(!n.editE&&(n.finalDue||n.airDate))n.editE=n.finalDue||n.airDate;
+  return n;
 }
 
 // ── 修改輪次編輯（排程分頁）────────────────────────────────────────────────
