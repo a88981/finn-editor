@@ -954,11 +954,21 @@ function ScheduleImporter(props){
           }),
       h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:8,gap:8}},
         h("button",{onClick:function(){setRows(null);},style:{background:"none",border:"none",color:C.txt3,fontSize:11,cursor:"pointer",textDecoration:"underline",fontFamily:"inherit"}},"\u91cd\u65b0\u8cbc\u4e0a"),
+        (function(){var tmp={};rows.forEach(function(r){if(r.target==="v1")tmp.v1Due=r.date;if(r.target==="end")tmp.finalDue=r.date;if(r.target==="air")tmp.airDate=r.date;});var wm=guessWorkMonth(tmp);
+          return wm?h("span",{style:{fontSize:10.5,color:C.txt2,fontWeight:700,whiteSpace:"nowrap"}},"\u5de5\u4f5c\u6708\u4efd "+wm.replace("-"," / ")):null;})(),
         h("span",{style:{flex:1,fontSize:10,color:C.txt3,textAlign:"right"}},"\u5224\u65b7\u932f\u7684\u7528\u53f3\u908a\u9078\u55ae\u6539\uff1b\u6703\u8986\u84cb\u539f\u672c\u586b\u7684\u4ea4\u4ef6\u65e5"),
         h("button",{onClick:apply,disabled:!used,style:{background:used?C.acc:"#e4dcc8",border:"none",borderRadius:4,color:"#3d2f08",padding:"6px 16px",fontSize:11.5,fontWeight:700,cursor:used?"pointer":"default",fontFamily:"inherit"}},"\u5957\u7528 "+used+" \u500b\u65e5\u671f")
       )
     )
   );
+}
+// 工作月份：照她過去的習慣，V1 交件日往前推 5 天落在哪個月（沒有 V1 就用 Final／上片日）
+function guessWorkMonth(n){
+  var base=n.v1Due||n.finalDue||n.airDate;
+  if(!base)return "";
+  var d=new Date(base+"T00:00:00");if(isNaN(d.getTime()))return "";
+  d.setDate(d.getDate()-5);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
 }
 // 把辨識結果寫進表單：交件日直接覆蓋，各階段的開始日只在空白時順便補上
 function applyImported(f,list){
@@ -989,6 +999,7 @@ function applyImported(f,list){
   if(has.v1||has.cut1||has.editS){var vs=(!n.noCut1&&n.cut1Due)||n.editS;if(vs&&n.v1Due)n.v1S=vs;}
   // 完整時程結束：有「定案」那行就用它，沒有才用 Final／上片日
   if(!has.end&&(has.air||has.editS)){var ee=n.finalDue||n.airDate;if(ee)n.editE=ee;}
+  var wm=guessWorkMonth(n);if(wm)n.month=wm;
   return n;
 }
 
