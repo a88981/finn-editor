@@ -789,7 +789,7 @@ function Modal(props){
       ),
 
       tab==="schedule"&&h("div",{style:{display:"flex",flexDirection:"column",gap:8}},
-        h(ScheduleImporter,{onApply:function(list){setForm(function(f){return applyImported(f,list);});}}),
+        h(ScheduleImporter,{noCut1:!!form.noCut1,onApply:function(list){setForm(function(f){return applyImported(f,list);});}}),
         h(SchedCalPreview,{form:form,projects:projects,editingId:form.id||form.notionId,holidays:holidays}),
         h("div",{style:{background:C.card,border:"1px solid "+C.brd,borderRadius:4,padding:"9px 10px"}},
           h("div",{style:{fontSize:11,fontWeight:700,color:C.txt2,marginBottom:6,display:"flex",alignItems:"center",gap:5}},
@@ -860,7 +860,7 @@ function Modal(props){
 // ── 貼上時程自動填入 ────────────────────────────────────────────────────────
 // 客戶給的時程一行一個日期，例如「1/22（五）小玩交Acopy給Peggy確認」
 // 先用關鍵字判斷每一行是哪個階段，預覽給她改，按套用才寫進表單
-var IMP_TARGETS=[["skip","\u7565\u904e"],["editS","\u62ff\u5230\u7d20\u6750\uff08\u526a\u8f2f\u958b\u59cb\uff09"],["cut1","\u521d\u526a\u4ea4\u4ef6"],["v1","V1 \u4ea4\u4ef6"],["biz","\u696d\u914d\u4ea4\u4ef6"],["rev","\u4fee\u6539\u8f2a\u6b21"],["final","Final \u4ea4\u4ef6"],["air","\u4e0a\u7247\u65e5\u671f"]];
+var IMP_TARGETS=[["skip","\u7565\u904e"],["editS","\u62ff\u5230\u7d20\u6750\uff08\u526a\u8f2f\u958b\u59cb\uff09"],["cut1","\u521d\u526a\u4ea4\u4ef6"],["v1","V1 \u4ea4\u4ef6"],["biz","\u696d\u914d\u4ea4\u4ef6"],["rev","\u4fee\u6539\u8f2a\u6b21"],["final","Final \u4ea4\u4ef6"],["end","\u5b9a\u6848\uff08\u5b8c\u6574\u6642\u7a0b\u7d50\u675f\uff09"],["air","\u4e0a\u7247\u65e5\u671f"]];
 function impParseDate(line,today){
   var t=line.normalize?line.normalize("NFKC"):line;
   var m=t.match(/(\d{4})\s*[\/\-.\u5e74]\s*(\d{1,2})\s*[\/\-.\u6708]\s*(\d{1,2})/);
@@ -880,6 +880,7 @@ function impParseDate(line,today){
 function impGuess(text){
   var t=(text.normalize?text.normalize("NFKC"):text).toLowerCase().replace(/\s+/g,"");
   var give=/\u4ea4|\u7d66|\u63d0\u4f9b|\u5bc4|\u4e0a\u50b3/.test(t);
+  if(/\u5b9a\u6848|\u5b9a\u7a3f|\u9a57\u6536/.test(t))return "end";
   if(/\u4e0a\u7dda|\u4e0a\u7247|\u767c\u5e03|\u767c\u4f48|\u9996\u64ad|\u516c\u958b|publish/.test(t))return "air";
   if(/\u4fee\u6539|\u4e8c\u4fee|\u4e09\u4fee|v[2-9]/.test(t)&&give)return "rev";
   if(/fcopy|final|\u5b9a\u526a|\u5b8c\u6210\u6a94|\u6210\u54c1/.test(t)&&!/\u56de\u8986|\u56de\u994b/.test(t))return "final";
@@ -901,6 +902,8 @@ function ScheduleImporter(props){
       var date=impParseDate(raw,today);if(!date)return;
       var body=raw.replace(/^[-–—•\s]+|[-–—\s]+$/g,"");
       var tg=impGuess(body);
+      // 這個案子沒有初剪（勾了無此階段）：交 Acopy 那行就是 V1
+      if(tg==="cut1"&&props.noCut1)tg="v1";
       // 同一個階段只認第一行（除了修改輪次可以好幾輪）
       if(tg!=="skip"&&tg!=="rev"){if(seen[tg])tg="skip";else seen[tg]=1;}
       out.push({k:i,text:body,date:date,target:tg});
@@ -960,18 +963,22 @@ function applyImported(f,list){
     else if(r.target==="biz"){n.bizDue=d;n.bizE=d;n.noBiz=false;}
     else if(r.target==="final")n.finalDue=d;
     else if(r.target==="air")n.airDate=d;
+    else if(r.target==="end")n.editE=d;
     else if(r.target==="rev"){
       var m=(r.text.normalize?r.text.normalize("NFKC"):r.text).match(/v\s*(\d+)/i);
       revs.push({id:uid(),label:m?"V"+m[1]:"V"+(revs.length+2),after:"v1",due:d,done:false});
     }
   });
   n.revisions=revs;
+  // 貼上的時程是新的，開始日和完整時程照它重算（不管原本有沒有填）
+  var has={};list.forEach(function(r){has[r.target]=1;});
   if(n.editS){
-    if(n.cut1Due&&!n.cut1S)n.cut1S=n.editS;
-    if(n.bizDue&&!n.bizS)n.bizS=n.editS;
+    if(has.cut1||has.editS&&n.cut1Due&&!n.noCut1)n.cut1S=n.editS;
+    if(has.biz||has.editS&&n.bizDue&&!n.noBiz)n.bizS=n.editS;
   }
-  if(n.v1Due&&!n.v1S)n.v1S=n.cut1Due||n.editS||"";
-  if(!n.editE&&(n.finalDue||n.airDate))n.editE=n.finalDue||n.airDate;
+  if(has.v1||has.cut1||has.editS){var vs=(!n.noCut1&&n.cut1Due)||n.editS;if(vs&&n.v1Due)n.v1S=vs;}
+  // 完整時程結束：有「定案」那行就用它，沒有才用 Final／上片日
+  if(!has.end&&(has.final||has.air||has.editS)){var ee=n.finalDue||n.airDate;if(ee)n.editE=ee;}
   return n;
 }
 
