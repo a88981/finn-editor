@@ -623,8 +623,8 @@ function Modal(props){
       if(f.type===t)return f;
       var n=Object.assign({},f);
       n.type=t;
-      var isShort=(t==="\u77ed\u5f71");
-      n.invoice=!isShort;
+      // 長片、短影都預設開發票（可以有統編開發票了）
+      n.invoice=true;
       return n;
     });
   }
@@ -2637,7 +2637,7 @@ function App(){
   },[]);
 
   // 刪除案子 → Notion
-  var dupP=useCallback(function(p){var newP=Object.assign({},p,{id:uid(),notionId:null,name:p.name+"_副本",fee:p.fee?Number(p.fee):""});var toSave=Object.assign({},newP);delete toSave.notionId;saveProject(toSave).then(function(saved){console.log("[dup] saved=",JSON.stringify(saved));var final=saved&&saved.notionId?Object.assign({},newP,{notionId:saved.notionId}):newP;console.log("[dup] final.notionId=",final.notionId);setProjects(function(ps){return[].concat(ps,[final]);});showT("📋 已複製 \""+newP.name+"\"");});},[]); var delP=useCallback(function(id){
+  var dupP=useCallback(function(p,openAfter){var newP=Object.assign({},p,{id:uid(),notionId:null,name:p.name+"_副本",fee:p.fee?Number(p.fee):""});var toSave=Object.assign({},newP);delete toSave.notionId;saveProject(toSave).then(function(saved){console.log("[dup] saved=",JSON.stringify(saved));var final=saved&&saved.notionId?Object.assign({},newP,{notionId:saved.notionId}):newP;console.log("[dup] final.notionId=",final.notionId);setProjects(function(ps){return[].concat(ps,[final]);});if(openAfter)setModal(final);showT("📋 已複製 \""+newP.name+"\"");});},[]); var delP=useCallback(function(id){
     setProjects(function(ps){
       var p=ps.find(function(x){return x.id===id;});
       if(p&&p.notionId){deleteProject(p.notionId);}else{console.warn("del skip",id,p&&p.notionId);}
@@ -2849,7 +2849,7 @@ function App(){
       view==="gantt"&&h(GanttView,{projects:displayProjects,cColors:displayColors}),
       view==="report"&&h(MonthReport,{projects:displayProjects,cColors:displayColors})
     ),
-    modal&&!ghost&&h(Modal,{project:modal,onSave:saveP,onDelete:delP,onClose:function(){setModal(null);},onDuplicate:function(p){setModal(null);dupP(p);},clients:activeClients,cColors:activeColors,projects:projects,holidays:holidays}),
+    modal&&!ghost&&h(Modal,{key:modal.id||"new",project:modal,onSave:saveP,onDelete:delP,onClose:function(){setModal(null);},onDuplicate:function(p){showT("\ud83d\udccb \u8907\u88fd\u4e2d\u2026");dupP(p,true);},clients:activeClients,cColors:activeColors,projects:projects,holidays:holidays}),
     toast&&h("div",{style:{position:"fixed",bottom:22,left:"50%",transform:"translateX(-50%)",background:C.hdr,color:C.acc2,borderRadius:4,padding:"10px 20px",fontSize:13,fontWeight:700,zIndex:2000,whiteSpace:"nowrap",animation:"slideUp 0.2s ease",boxShadow:"0 6px 20px rgba(0,0,0,0.2)"}},toast)
   );
 }
