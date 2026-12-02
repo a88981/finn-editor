@@ -644,7 +644,10 @@ function Modal(props){
   var ec=(form.costItems||[]).reduce(function(s,x){return s+(Number(x.amount)||0);},0);
   var tc=tax+ec,net=tr-tc;
   var now=new Date();
-  var mOpts=[];for(var mi=1;mi<=12;mi++){var yr=now.getFullYear();var mm=String(mi).padStart(2,"0");mOpts.push({val:yr+"-"+mm,lbl:yr+"/"+mm+"\u6708"});}
+  // 工作月份選單：這個月到明年同一個月（跨年也選得到）；舊案子原本的月份不在範圍內就補進去
+  var mOpts=[];
+  for(var mi=0;mi<=12;mi++){var md=new Date(now.getFullYear(),now.getMonth()+mi,1);var yr=md.getFullYear();var mm=String(md.getMonth()+1).padStart(2,"0");mOpts.push({val:yr+"-"+mm,lbl:yr+"/"+mm+"\u6708"});}
+  if(form.month&&!mOpts.some(function(o){return o.val===form.month;})){mOpts.push({val:form.month,lbl:form.month.replace("-","/")+"\u6708"});mOpts.sort(function(a,b){return a.val.localeCompare(b.val);});}
   return h("div",{style:{position:"fixed",inset:0,background:"rgba(44,40,37,0.45)",zIndex:998,display:"flex",alignItems:"center",justifyContent:"center",padding:16,zoom:1/1.15}},
     h("div",{style:{background:C.bg,border:"1px solid "+C.brd,borderRadius:4,padding:22,width:"100%",maxWidth:680,boxShadow:"0 16px 48px rgba(0,0,0,0.18)",maxHeight:"94vh",overflowY:"auto"}},
       h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}},
