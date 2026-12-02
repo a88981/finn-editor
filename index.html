@@ -963,7 +963,8 @@ function ScheduleImporter(props){
 // 把辨識結果寫進表單：交件日直接覆蓋，各階段的開始日只在空白時順便補上
 function applyImported(f,list){
   var n=Object.assign({},f);
-  var revs=(n.revisions||[]).slice();
+  // 貼上的是一份完整的新時程，原本的修改輪次整組換掉
+  var revs=[];
   list.forEach(function(r){
     var d=r.date;
     if(r.target==="editS")n.editS=d;
@@ -2637,7 +2638,10 @@ function App(){
   },[]);
 
   // 刪除案子 → Notion
-  var dupP=useCallback(function(p,openAfter){var newP=Object.assign({},p,{id:uid(),notionId:null,name:p.name+"_副本",fee:p.fee?Number(p.fee):""});var toSave=Object.assign({},newP);delete toSave.notionId;saveProject(toSave).then(function(saved){console.log("[dup] saved=",JSON.stringify(saved));var final=saved&&saved.notionId?Object.assign({},newP,{notionId:saved.notionId}):newP;console.log("[dup] final.notionId=",final.notionId);setProjects(function(ps){return[].concat(ps,[final]);});if(openAfter)setModal(final);showT("📋 已複製 \""+newP.name+"\"");});},[]); var delP=useCallback(function(id){
+  var dupP=useCallback(function(p,openAfter){var newP=Object.assign({},p,{id:uid(),notionId:null,name:p.name+"_副本",fee:p.fee?Number(p.fee):"",
+    // 複製只帶基本設定和收費；修改輪次、完成勾選、結案和發票狀態都是舊案子的，不能跟過來
+    revisions:[],cut1Done:false,v1Done:false,bizDone:false,finalDone:false,closed:false,
+    invoiced:false,invoiceDate:"",invoiceNo:"",billing:null});var toSave=Object.assign({},newP);delete toSave.notionId;saveProject(toSave).then(function(saved){console.log("[dup] saved=",JSON.stringify(saved));var final=saved&&saved.notionId?Object.assign({},newP,{notionId:saved.notionId}):newP;console.log("[dup] final.notionId=",final.notionId);setProjects(function(ps){return[].concat(ps,[final]);});if(openAfter)setModal(final);showT("📋 已複製 \""+newP.name+"\"");});},[]); var delP=useCallback(function(id){
     setProjects(function(ps){
       var p=ps.find(function(x){return x.id===id;});
       if(p&&p.notionId){deleteProject(p.notionId);}else{console.warn("del skip",id,p&&p.notionId);}
