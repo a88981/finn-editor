@@ -263,7 +263,7 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
 
 <script>
 var API="/api/notion";
-var PLAN_BUILD="V1.4";
+var PLAN_BUILD="V1.5";
 var WD_CH=["日","一","二","三","四","五","六"];
 var state={
   projects:[],
@@ -883,7 +883,7 @@ var MODE_HINT = {
   auto:"沒排過、或者排程已經過期的案會先打勾。不對就自己改。",
   all:"預設不勾，要排哪幾個自己勾。打勾的案既有的工作日期一律作廢，改以上片日、Final 交件日為基準往前推。",
   wait:"尚未執行（等待素材／待確認／初剪待執行）的長片先打勾，執行中的不勾、只佔額度。打勾的案既有的工作日期一律作廢重排。不對就自己改。",
-  keep:"只打勾完全沒排過的案。已經有工作日期的一律不動，過期的也不會被重排。"
+  keep:"只列出完全沒排過的案。已經有工作日期的不列出、也不會動，但仍算進額度。"
 };
 
 var STAGE_FIELDS = ["cut1S","cut1E","cut1Due","v1S","v1E","v1Due","bizS","bizE","bizDue","finalDue"];
@@ -1968,9 +1968,11 @@ function renderExport(){
   h+='<button class="mode-b'+(pm==="keep"?" on":"")+'" onclick="setMode(\'keep\')">只排沒排過的</button>';
   h+='</div>';
   var shortN=sp.all.filter(isShort).length;
-  h+='<div class="lock-sum">'+MODE_HINT[pm]+(shortN&&pm!=="all"?' 短影('+shortN+' 個)一律不預設勾選，要排再自己勾。':'')+'</div>';
+  h+='<div class="lock-sum">'+MODE_HINT[pm]+(shortN&&pm!=="all"&&pm!=="keep"?' 短影('+shortN+' 個)一律不預設勾選，要排再自己勾。':'')+'</div>';
   var listP=sp.all.filter(function(p){return !isRunning(p);});
-  if(!listP.length)h+='<div class="pnote">目前沒有待執行的案。</div>';
+  /* 只排沒排過的：只列出被選進來的案（取消勾選也留著，方便再勾回來） */
+  if(pm==="keep")listP=listP.filter(function(p){return basePick(p)||willReplan(p);});
+  if(!listP.length)h+='<div class="pnote">'+(pm==="keep"?'目前沒有完全沒排過的案。':'目前沒有待執行的案。')+'</div>';
   listP.forEach(function(p){
     var on=willReplan(p), stale=isStale(p), has=hasSchedule(p);
     h+='<div class="lock-row'+(on?' on':'')+'">';
