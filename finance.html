@@ -226,6 +226,8 @@ var DEMO_PROJECTS=[
   {id:"d3",status:"Final完成",airDate:"09/05",name:"暖暖_塔羅開箱",client:"🧡暖暖",month:"2026-08",fee:2000,overRate:0,length:"0:45",taxCut:false,invoice:false,feeItems:[],costItems:[]},
   {id:"d4",closed:true,name:"百慕達三角洲",client:"👬DoDoMen",month:"2026-07",fee:13000,overRate:850,length:"30:00",taxCut:true,invoice:true,feeItems:[],costItems:[{amount:"1400",label:"字幕"}]},
   {id:"d5",status:"Final完成",airDate:"07/30",name:"丘涵_低星丘查隊_EP4",client:"📢麥卡貝",month:"2026-07",fee:14000,overRate:0,length:"22:15",taxCut:false,invoice:true,feeItems:[{qty:"2",price:"1500",label:"加急"}],costItems:[]},
+  {id:"d8",status:"V1製作中",airDate:"2026-12-08",name:"阿滴_年末回顧_上集",client:"💧阿滴",month:"2026-12",fee:12000,overRate:900,length:"28:00",taxCut:true,invoice:true,feeItems:[{qty:"1",price:"2500",label:"封面圖"}],costItems:[]},
+  {id:"d9",status:"待審",airDate:"2026-12-20",name:"暖暖_聖誕特別節目",client:"🧡暖暖",month:"2026-12",fee:8000,overRate:0,length:"12:00",taxCut:false,invoice:false,feeItems:[],costItems:[]},
   {id:"d7",status:"Final完成",airDate:"11/20",name:"含稅報價測試_1000",client:"💧阿滴",month:"2026-11",fee:1000,overRate:0,length:"05:00",taxCut:false,invoice:true,feeItems:[],costItems:[{id:"__vat",label:"營業稅 5%",amount:"50",auto:true}]},
   {id:"d6",status:"Final完成",airDate:"10/09",name:"滴妹開箱_秋季特輯",client:"💧阿滴",month:"2026-09",fee:12000,overRate:900,length:"16:20",taxCut:true,invoice:true,feeItems:[{qty:"1",price:"2500",label:"封面圖"}],costItems:[{amount:"900",label:"字幕"}]}
 ];
@@ -312,7 +314,8 @@ function Stat(props){
   return h("div",{style:{flex:1,minWidth:128,background:props.bg||C.card,border:"1px solid "+(props.brd||C.brd),
       borderRadius:5,padding:"11px 13px"}},
     h("div",{style:{fontSize:10.5,color:C.txt3,fontWeight:700,marginBottom:3}},props.label),
-    h("div",{className:"num",style:{fontSize:21,fontWeight:600,color:props.color||C.txt,lineHeight:1.2}},NT(props.value)),
+    h("div",{className:"num",style:{fontSize:21,fontWeight:600,color:props.color||C.txt,lineHeight:1.2}},
+      props.plain?String(props.value)+" 件":NT(props.value)),
     props.hint&&h("div",{style:{fontSize:10,color:C.txt3,marginTop:2}},props.hint)
   );
 }
@@ -806,7 +809,7 @@ function App(){
   var oc=useState("all");var openClient=oc[0],setOpenClient=oc[1];
   var om=useState("all");var openMonth=om[0],setOpenMonth=om[1];
   var oa=useState(true);var openAsc=oa[0],setOpenAsc=oa[1];
-  var of=useState("final");var openScope=of[0],setOpenScope=of[1];
+  var wc=useState("all");var wipClient=wc[0],setWipClient=wc[1];
   var us=useState({});var unsel=us[0],setUnsel=us[1];       // 明細表要排除的案子
   var ui=useState({});var unselItem=ui[0],setUnselItem=ui[1]; // 明細表要排除的收費細項
 
@@ -2106,13 +2109,162 @@ function App(){
     );
   }
 
+  // ══ 進行中 ════════════════════════════════════════════════════════
+  // 還沒做完的案子。金額都是預估，不能拿去請款，所以這裡不給開發票和出明細。
+  function WipView(){
+    var base=projects.filter(function(p){
+      return !p.closed&&String(p.status||"").indexOf("Final")<0;
+    });
+    var clientOpts=[];
+    base.forEach(function(p){var c=p.client||"\u2014";
+      if(clientOpts.indexOf(c)<0)clientOpts.push(c);});
+    clientOpts.sort();
+    var list=base.filter(function(p){
+        return wipClient==="all"||(p.client||"\u2014")===wipClient;})
+      .sort(function(a,b){
+        var ad=String(a.airDate||"\uffff"),bd=String(b.airDate||"\uffff");
+        return ad.localeCompare(bd)
+          ||String(a.month||"").localeCompare(String(b.month||""));
+      });
+    var tot=sumIncome(list);
+
+    // 依進度分組，一眼看出卡在哪一關
+    var byStatus=[],stMap={};
+    list.forEach(function(p){
+      var k=p.status||"\u672a\u586b\u9032\u5ea6";
+      if(!stMap[k]){stMap[k]={name:k,n:0,gross:0};byStatus.push(stMap[k]);}
+      stMap[k].n++;stMap[k].gross+=calcIncome(p).gross;
+    });
+    byStatus.sort(function(a,b){return b.n-a.n;});
+
+    // 上片日在幾天內的要注意
+    function daysToAir(p){
+      var ad=String(p.airDate||"");
+      var iso=/^\d{4}-\d{2}-\d{2}$/.test(ad)?ad
+        :(/^\d{2}\/\d{2}$/.test(ad)&&p.month
+            ? p.month.slice(0,4)+"-"+ad.replace("/","-"):"");
+      if(!iso)return null;
+      var t=new Date(iso+"T00:00:00").getTime();
+      if(isNaN(t))return null;
+      return Math.ceil((t-now.getTime())/86400000);
+    }
+
+    var GCW="56px 56px minmax(0,0.8fr) minmax(0,1.5fr) 56px minmax(0,0.9fr) 104px";
+
+    return h("div",{style:{animation:"fadeIn 0.25s ease",minWidth:780}},
+      h("div",{style:{display:"flex",gap:9,marginBottom:12,flexWrap:"wrap"}},
+        h(Stat,{label:"\u9032\u884c\u4e2d\u7684\u6848\u5b50",value:list.length,
+          color:C.txt,plain:true,hint:"\u9084\u6c92\u5230 Final"}),
+        h(Stat,{label:"\u9810\u4f30\u6536\u5165\uff08\u672a\u7a05\uff09",
+          value:tot.net,color:C.txt2,
+          hint:"\u505a\u5b8c\u624d\u6703\u8f49\u5230\u672a\u7d50\u7b97"}),
+        h(Stat,{label:"\u9810\u4f30\u542b\u7a05",value:tot.taxGross,color:C.wrn,
+          hint:"\u9032\u5ea6\u6703\u8b8a\uff0c\u9019\u88e1\u53ea\u662f\u6bdb\u4f30"})
+      ),
+
+      byStatus.length>0&&h("div",{style:{display:"flex",gap:7,flexWrap:"wrap",
+          marginBottom:12}},
+        byStatus.map(function(st){
+          return h("div",{key:st.name,style:{flex:"0 1 auto",background:C.card,
+              border:"1px solid "+C.brd,borderRadius:5,padding:"6px 12px"}},
+            h("span",{style:{fontSize:11.5,fontWeight:700,color:C.txt2}},st.name),
+            h("span",{style:{fontSize:11,color:C.txt3,marginLeft:7}},st.n+" \u4ef6"),
+            h("span",{className:"num",style:{fontSize:11.5,color:C.txt3,
+              marginLeft:7}},NT(st.gross))
+          );
+        })
+      ),
+
+      h("div",{style:{display:"flex",gap:7,marginBottom:12,flexWrap:"wrap",
+          alignItems:"center"}},
+        h("select",{value:wipClient,
+            onChange:function(e){setWipClient(e.target.value);},
+            style:Object.assign({},INP,{width:"auto",padding:"5px 9px",fontSize:12})},
+          h("option",{value:"all"},"\u6240\u6709\u5ba2\u6236"),
+          clientOpts.map(function(c){return h("option",{key:c,value:c},c);})),
+        wipClient!=="all"&&h("button",{onClick:function(){setWipClient("all");},
+          style:{background:"transparent",border:"none",color:C.txt3,fontSize:11.5,
+            cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}},
+          "\u6e05\u9664\u7be9\u9078"),
+        h("div",{style:{flex:1}}),
+        h("span",{style:{fontSize:10.5,color:C.txt3}},
+          "\u6309\u4e0a\u7247\u65e5\u6392\uff0c\u6700\u8feb\u7684\u5728\u4e0a\u9762")
+      ),
+
+      list.length===0
+        ? h("div",{style:{background:C.card,border:"1px dashed "+C.brd2,borderRadius:6,
+            padding:"52px 20px",textAlign:"center",color:C.txt3,fontSize:13}},
+            base.length===0?"\u6c92\u6709\u9032\u884c\u4e2d\u7684\u6848\u5b50\uff0c\u90fd\u505a\u5b8c\u4e86"
+              :"\u9019\u500b\u5ba2\u6236\u6c92\u6709\u9032\u884c\u4e2d\u7684\u6848\u5b50")
+        : h("div",{style:{background:C.card,border:"1px solid "+C.brd,borderRadius:6,
+            overflow:"hidden"}},
+            h("div",{style:{display:"grid",gridTemplateColumns:GCW,gap:8,
+                padding:"8px 14px",background:C.card2,borderBottom:"1px solid "+C.brd,
+                fontSize:10,fontWeight:700,color:C.txt3}},
+              h("div",null,"\u5de5\u4f5c\u6708\u4efd"),h("div",null,"\u4e0a\u7247"),
+              h("div",null,"\u5ba2\u6236"),h("div",null,"\u5c08\u6848"),
+              h("div",null,"\u7247\u9577"),h("div",null,"\u9032\u5ea6"),
+              h("div",{style:{textAlign:"right"}},"\u9810\u4f30\u91d1\u984d")
+            ),
+            list.map(function(p){
+              var c=calcIncome(p);
+              var d=daysToAir(p);
+              var soon=d!==null&&d<=7;
+              var late=d!==null&&d<0;
+              return h("div",{key:p.id,className:"row-hover",
+                  style:{display:"grid",gridTemplateColumns:GCW,gap:8,
+                    padding:"10px 14px",borderBottom:"0.5px solid "+C.brd,
+                    fontSize:12.5,alignItems:"center"}},
+                h("div",{style:{fontSize:11,color:C.txt2}},
+                  p.month?p.month.slice(2).replace("-"," / "):"\u2014"),
+                h("div",{style:{fontSize:11,
+                    color:late?C.err:(soon?C.wrn:(p.airDate?C.txt2:"#ccc6b8")),
+                    fontWeight:soon||late?700:400}},
+                  p.airDate
+                    ?String(p.airDate).replace(/^\d{4}-(\d{2})-(\d{2})$/,"$1/$2")
+                    :"\u2014"),
+                h("div",{style:{fontSize:11.5,color:C.txt2,whiteSpace:"nowrap",
+                  overflow:"hidden",textOverflow:"ellipsis"}},p.client||"\u2014"),
+                h("div",{style:{minWidth:0}},
+                  h("div",{className:"serif",style:{fontSize:13,whiteSpace:"nowrap",
+                    overflow:"hidden",textOverflow:"ellipsis"}},p.name||"\u2014"),
+                  d!==null&&(late||soon)&&h("span",{style:{fontSize:9.5,
+                    borderRadius:3,padding:"1px 5px",marginTop:2,
+                    display:"inline-block",
+                    color:late?C.err:"#b35f10",
+                    background:late?C.errBg:C.wrnBg}},
+                    late?"\u4e0a\u7247\u65e5\u904e\u4e86 "+Math.abs(d)+" \u5929"
+                        :(d===0?"\u4eca\u5929\u4e0a\u7247":d+" \u5929\u5f8c\u4e0a\u7247"))
+                ),
+                h("div",{className:"num",style:{fontSize:11.5,
+                  color:p.length?C.txt2:"#ccc6b8"}},p.length||"\u2014"),
+                h("div",{style:{fontSize:11,color:C.txt2,whiteSpace:"nowrap",
+                  overflow:"hidden",textOverflow:"ellipsis"}},p.status||"\u2014"),
+                h("div",{className:"num",style:{textAlign:"right",fontSize:14,
+                  color:c.gross>0?C.txt:C.txt3}},c.gross>0?NT(c.gross):"\u2014")
+              );
+            }),
+            h("div",{style:{display:"grid",gridTemplateColumns:GCW,gap:8,
+                padding:"11px 14px",background:C.card2,
+                borderTop:"1px solid "+C.brd2,fontSize:12.5,alignItems:"center"}},
+              h("div",{style:{gridColumn:"1 / 7",fontSize:10,fontWeight:700,
+                color:C.txt3}},"\u5408\u8a08 "+list.length+" \u4ef6"),
+              h("div",{className:"num",style:{textAlign:"right",fontSize:15,
+                fontWeight:600}},NT(tot.gross))
+            )
+          ),
+      h("div",{style:{fontSize:10.5,color:C.txt3,marginTop:12,lineHeight:1.7}},
+        "\u9084\u6c92\u5230 Final \u7684\u6848\u5b50\u3002\u7247\u9577\u548c\u52a0\u8cbb\u9084\u6703\u8b8a\uff0c"
+        +"\u6240\u4ee5\u91d1\u984d\u53ea\u662f\u9810\u4f30\uff0c\u4e0d\u80fd\u62ff\u53bb\u8acb\u6b3e\u3002"
+        +"\u9032\u5ea6\u6539\u6210 Final \u4e4b\u5f8c\u5c31\u6703\u81ea\u52d5\u8f49\u5230\u300c\u672a\u7d50\u7b97\u300d\u3002")
+    );
+  }
+
   // ══ 未結算 ════════════════════════════════════════════════════════
   function OpenView(){
     var cv=false;   // 頁面固定顯示自己看的版本，客戶那張在「預覽明細表」裡
     var base=projects.filter(function(p){
-      if(p.closed)return false;
-      if(openScope==="final")return String(p.status||"").indexOf("Final")>=0;
-      return true;
+      return !p.closed&&String(p.status||"").indexOf("Final")>=0;
     });
     var clientOpts=[];
     base.forEach(function(p){var c=p.client||"—";if(clientOpts.indexOf(c)<0)clientOpts.push(c);});
@@ -2193,16 +2345,12 @@ function App(){
           h("option",{value:"all"},"所有工作月份"),
           monthOpts.map(function(m){return h("option",{key:m,value:m},
             m.slice(0,4)+" / "+m.slice(5)+" 月");})),
-        h("select",{value:openScope,onChange:function(e){setOpenScope(e.target.value);},
-          style:Object.assign({},INP,{width:"auto",padding:"5px 9px",fontSize:12})},
-          h("option",{value:"final"},"只看 Final 完成"),
-          h("option",{value:"all"},"全部未結案")),
         h("button",{onClick:function(){setOpenAsc(!openAsc);},
           style:{background:C.card,border:"1px solid "+C.brd,color:C.txt2,borderRadius:4,
             padding:"6px 13px",fontSize:12,cursor:"pointer",fontFamily:"inherit",fontWeight:700}},
           openAsc?"舊 → 新":"新 → 舊"),
-        (openClient!=="all"||openMonth!=="all"||openScope!=="final")&&h("button",{
-          onClick:function(){setOpenClient("all");setOpenMonth("all");setOpenScope("final");},
+        (openClient!=="all"||openMonth!=="all")&&h("button",{
+          onClick:function(){setOpenClient("all");setOpenMonth("all");},
           style:{background:"transparent",border:"none",color:C.txt3,fontSize:11.5,
             cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}},"清除篩選"),
         h("div",{style:{flex:1}}),
@@ -2274,7 +2422,7 @@ function App(){
       list.length===0
         ? h("div",{style:{background:C.card,border:"1px dashed "+C.brd2,borderRadius:6,
             padding:"52px 20px",textAlign:"center",color:C.txt3,fontSize:13}},
-            openScope==="final"?"沒有 Final 完成但還沒結案的案子":"所有案子都結案了")
+            "沒有 Final 完成但還沒收到錢的案子")
         : h("div",{style:{background:C.card,border:"1px solid "+C.brd,borderRadius:6,
               overflowX:MINW?"auto":"hidden",overflowY:"hidden"}},
             h("div",{style:{minWidth:MINW||"auto"}},
@@ -2411,12 +2559,9 @@ function App(){
             )
           ),
       h("div",{style:{fontSize:10.5,color:C.txt3,marginTop:12,lineHeight:1.7}},
-        openScope==="final"
-          ? "只列進度是 Final 完成、但還沒勾已結案的案子，也就是做完了錢還沒到的。"
-            +"按「請款／開發票」勾好案子、填好抬頭統編，可以先輸出請款明細給客戶確認，"
-            +"對方回覆後再填發票號碼存檔。結案請回 edit-tracker 勾「已結案」。"
-          : "⚠ 現在是「全部未結案」，清單裡有還沒做完的案子，金額只是預估。"
-            +"要做請款明細給客戶請先切回「只看 Final 完成」。")
+        "只列進度是 Final 完成、但還沒勾已結案的案子，也就是做完了錢還沒到的。"
+        +"按「請款／開發票」勾好案子、填好抬頭統編，可以先輸出請款明細給客戶確認，"
+        +"對方回覆後再填發票號碼存檔。還在做的案子看「進行中」那頁，結案請回 edit-tracker 勾「已結案」。")
     );
   }
 
@@ -3007,6 +3152,7 @@ function App(){
     h("div",{style:{display:"flex",gap:7,marginBottom:16,flexWrap:"wrap",alignItems:"center"}},
       h("button",{onClick:function(){setTab("month");},style:btn(tab==="month")},"月檢視"),
       h("span",{style:{width:1,alignSelf:"stretch",background:C.brd2,margin:"0 3px"}}),
+      h("button",{onClick:function(){setTab("wip");},style:btn(tab==="wip","#8a8f7a")},"進行中"),
       h("button",{onClick:function(){setTab("open");},style:btn(tab==="open","#b8862a")},"未結算"),
       h("button",{onClick:function(){setTab("invoice");},style:btn(tab==="invoice",C.wrn)},"發票"),
       h("span",{style:{width:1,alignSelf:"stretch",background:C.brd2,margin:"0 3px"}}),
@@ -3026,6 +3172,7 @@ function App(){
         allYears.map(function(y){return h("option",{key:y,value:y},y+" 年");}))
     ),
     tab==="month"&&MonthView(),
+    tab==="wip"&&WipView(),
     tab==="open"&&OpenView(),
     tab==="invoice"&&AcctView(),
     tab==="expense"&&ExpenseView(),
