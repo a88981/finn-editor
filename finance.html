@@ -226,7 +226,7 @@ var DEMO_PROJECTS=[
   {id:"d3",status:"Final完成",airDate:"09/05",name:"暖暖_塔羅開箱",client:"🧡暖暖",month:"2026-08",fee:2000,overRate:0,length:"0:45",taxCut:false,invoice:false,feeItems:[],costItems:[]},
   {id:"d4",closed:true,name:"百慕達三角洲",client:"👬DoDoMen",month:"2026-07",fee:13000,overRate:850,length:"30:00",taxCut:true,invoice:true,feeItems:[],costItems:[{amount:"1400",label:"字幕"}]},
   {id:"d5",status:"Final完成",airDate:"07/30",name:"丘涵_低星丘查隊_EP4",client:"📢麥卡貝",month:"2026-07",fee:14000,overRate:0,length:"22:15",taxCut:false,invoice:true,feeItems:[{qty:"2",price:"1500",label:"加急"}],costItems:[]},
-  {id:"d8",status:"V1製作中",airDate:"2026-12-08",name:"阿滴_年末回顧_上集",client:"💧阿滴",month:"2026-12",fee:12000,overRate:900,length:"28:00",taxCut:true,invoice:true,feeItems:[{qty:"1",price:"2500",label:"封面圖"}],costItems:[]},
+  {id:"d8",status:"V1製作中",airDate:"2026-12-08",name:"阿滴_年末回顧_上集",client:"💧阿滴",month:"2026-12",fee:12000,overRate:900,length:"28:00",taxCut:true,invoice:true,feeItems:[{qty:"1",price:"2500",label:"封面圖"}],costItems:[{amount:"1200",label:"字幕"}]},
   {id:"d9",status:"待審",airDate:"2026-12-20",name:"暖暖_聖誕特別節目",client:"🧡暖暖",month:"2026-12",fee:8000,overRate:0,length:"12:00",taxCut:false,invoice:false,feeItems:[],costItems:[]},
   {id:"d7",status:"Final完成",airDate:"11/20",name:"含稅報價測試_1000",client:"💧阿滴",month:"2026-11",fee:1000,overRate:0,length:"05:00",taxCut:false,invoice:true,feeItems:[],costItems:[{id:"__vat",label:"營業稅 5%",amount:"50",auto:true}]},
   {id:"d6",status:"Final完成",airDate:"10/09",name:"滴妹開箱_秋季特輯",client:"💧阿滴",month:"2026-09",fee:12000,overRate:900,length:"16:20",taxCut:true,invoice:true,feeItems:[{qty:"1",price:"2500",label:"封面圖"}],costItems:[{amount:"900",label:"字幕"}]}
@@ -2149,17 +2149,21 @@ function App(){
       return Math.ceil((t-now.getTime())/86400000);
     }
 
-    var GCW="56px 56px minmax(0,0.8fr) minmax(0,1.5fr) 56px minmax(0,0.9fr) 104px";
+    // 欄位跟「未結算」排一樣，兩頁切換時眼睛不用重新找
+    var GCW="56px 50px minmax(0,0.8fr) minmax(0,1.35fr) 54px 70px 90px 80px 90px 72px 100px";
 
     return h("div",{style:{animation:"fadeIn 0.25s ease",minWidth:780}},
       h("div",{style:{display:"flex",gap:9,marginBottom:12,flexWrap:"wrap"}},
-        h(Stat,{label:"\u9032\u884c\u4e2d\u7684\u6848\u5b50",value:list.length,
-          color:C.txt,plain:true,hint:"\u9084\u6c92\u5230 Final"}),
-        h(Stat,{label:"\u9810\u4f30\u6536\u5165\uff08\u672a\u7a05\uff09",
-          value:tot.net,color:C.txt2,
-          hint:"\u505a\u5b8c\u624d\u6703\u8f49\u5230\u672a\u7d50\u7b97"}),
+        h(Stat,{label:"\u9032\u884c\u4e2d\u6848\u5b50",value:tot.gross,color:C.txt,
+          hint:list.length+" \u4ef6\u3000\u672a\u542b\u7a05\uff08\u9810\u4f30\uff09"}),
+        h(Stat,{label:"\u6848\u5b50\u6210\u672c",value:tot.cost,color:C.err,
+          hint:"\u5b57\u5e55\u3001\u5916\u5305\u7b49"}),
+        h(Stat,{label:"\u6263\u6389\u6210\u672c\u5f8c",value:tot.gross-tot.cost,
+          color:C.txt,hint:"\u672a\u542b\u7a05"}),
         h(Stat,{label:"\u9810\u4f30\u542b\u7a05",value:tot.taxGross,color:C.wrn,
-          hint:"\u9032\u5ea6\u6703\u8b8a\uff0c\u9019\u88e1\u53ea\u662f\u6bdb\u4f30"})
+          hint:"\u92b7\u9805\u7a05\u984d "+NT(tot.vat)}),
+        h(Stat,{label:"\u9810\u4f30\u5be6\u6536",value:tot.taxGross-tot.withhold,
+          color:C.ok,hint:"\u6263\u6389\u6263\u7e73 "+NT(tot.withhold)})
       ),
 
       byStatus.length>0&&h("div",{style:{display:"flex",gap:7,flexWrap:"wrap",
@@ -2204,7 +2208,11 @@ function App(){
               h("div",null,"\u5de5\u4f5c\u6708\u4efd"),h("div",null,"\u4e0a\u7247"),
               h("div",null,"\u5ba2\u6236"),h("div",null,"\u5c08\u6848"),
               h("div",null,"\u7247\u9577"),h("div",null,"\u9032\u5ea6"),
-              h("div",{style:{textAlign:"right"}},"\u9810\u4f30\u91d1\u984d")
+              h("div",{style:{textAlign:"right"}},"\u91d1\u984d"),
+              h("div",{style:{textAlign:"right"}},"\u6210\u672c"),
+              h("div",{style:{textAlign:"right"}},"\u6263\u6389\u6210\u672c"),
+              h("div",{style:{textAlign:"right"}},"\u7a05"),
+              h("div",{style:{textAlign:"right"}},"\u7e3d\u8a08\uff08\u542b\u7a05\uff09")
             ),
             list.map(function(p){
               var c=calcIncome(p);
@@ -2228,20 +2236,43 @@ function App(){
                 h("div",{style:{minWidth:0}},
                   h("div",{className:"serif",style:{fontSize:13,whiteSpace:"nowrap",
                     overflow:"hidden",textOverflow:"ellipsis"}},p.name||"\u2014"),
-                  d!==null&&(late||soon)&&h("span",{style:{fontSize:9.5,
-                    borderRadius:3,padding:"1px 5px",marginTop:2,
-                    display:"inline-block",
-                    color:late?C.err:"#b35f10",
-                    background:late?C.errBg:C.wrnBg}},
-                    late?"\u4e0a\u7247\u65e5\u904e\u4e86 "+Math.abs(d)+" \u5929"
-                        :(d===0?"\u4eca\u5929\u4e0a\u7247":d+" \u5929\u5f8c\u4e0a\u7247"))
+                  p.proxy&&h("span",{style:{fontSize:9.5,borderRadius:3,
+                    padding:"1px 5px",marginTop:2,marginRight:5,display:"inline-block",
+                    color:C.txt3,background:C.card2,
+                    border:"1px solid "+C.brd}},"\u4ee3\u958b"),
+                  p.invoice&&h("span",{style:{fontSize:9.5,borderRadius:3,
+                    padding:"1px 5px",marginTop:2,display:"inline-block",
+                    color:"#b35f10",background:C.wrnBg}},"\u8981\u958b\u767c\u7968")
                 ),
                 h("div",{className:"num",style:{fontSize:11.5,
                   color:p.length?C.txt2:"#ccc6b8"}},p.length||"\u2014"),
-                h("div",{style:{fontSize:11,color:C.txt2,whiteSpace:"nowrap",
-                  overflow:"hidden",textOverflow:"ellipsis"}},p.status||"\u2014"),
+                h("div",{style:{minWidth:0}},
+                  h("div",{style:{fontSize:11,color:C.txt2,whiteSpace:"nowrap",
+                    overflow:"hidden",textOverflow:"ellipsis"}},p.status||"\u2014"),
+                  d!==null&&(late||soon)&&h("div",{style:{fontSize:9.5,
+                    borderRadius:3,padding:"1px 5px",marginTop:2,
+                    display:"inline-block",fontWeight:700,
+                    color:late?C.err:"#b35f10",
+                    background:late?C.errBg:C.wrnBg}},
+                    late?"\u904e\u4e86 "+Math.abs(d)+" \u5929"
+                        :(d===0?"\u4eca\u5929\u4e0a\u7247":d+" \u5929\u5f8c"))
+                ),
                 h("div",{className:"num",style:{textAlign:"right",fontSize:14,
-                  color:c.gross>0?C.txt:C.txt3}},c.gross>0?NT(c.gross):"\u2014")
+                  color:C.txt2}},c.gross>0?NT(c.gross):"\u2014"),
+                h("div",{style:{textAlign:"right"}},
+                  h("div",{className:"num",style:{fontSize:13,
+                    color:c.cost>0?C.err:"#ccc6b8"}},
+                    c.cost>0?"\u2212 "+NT(c.cost):"\u2014"),
+                  c.vatCost>0&&h("div",{style:{fontSize:9.5,color:C.wrn,marginTop:1}},
+                    "\u542b\u71df\u696d\u7a05 "+NT(c.vatCost))
+                ),
+                h("div",{className:"num",style:{textAlign:"right",fontSize:14,
+                  color:C.txt}},c.gross>0?NT(c.gross-c.cost):"\u2014"),
+                h("div",{className:"num",style:{textAlign:"right",fontSize:13,
+                  color:c.vat>0?C.wrn:"#ccc6b8"}},c.vat>0?NT(c.vat):"\u2014"),
+                h("div",{className:"num",style:{textAlign:"right",fontSize:14,
+                  fontWeight:600,color:c.gross>0?C.ok:C.txt3}},
+                  c.gross>0?NT(c.taxGross):"\u2014")
               );
             }),
             h("div",{style:{display:"grid",gridTemplateColumns:GCW,gap:8,
@@ -2250,7 +2281,20 @@ function App(){
               h("div",{style:{gridColumn:"1 / 7",fontSize:10,fontWeight:700,
                 color:C.txt3}},"\u5408\u8a08 "+list.length+" \u4ef6"),
               h("div",{className:"num",style:{textAlign:"right",fontSize:15,
-                fontWeight:600}},NT(tot.gross))
+                fontWeight:600}},NT(tot.gross)),
+              h("div",{style:{textAlign:"right"}},
+                h("div",{className:"num",style:{fontSize:14,fontWeight:600,
+                  color:tot.cost>0?C.err:C.txt3}},
+                  tot.cost>0?"\u2212 "+NT(tot.cost):"\u2014"),
+                (tot.vatCost||0)>0&&h("div",{style:{fontSize:9.5,color:C.wrn,
+                  marginTop:1}},"\u542b\u71df\u696d\u7a05 "+NT(tot.vatCost))
+              ),
+              h("div",{className:"num",style:{textAlign:"right",fontSize:15,
+                fontWeight:600}},NT(tot.gross-tot.cost)),
+              h("div",{className:"num",style:{textAlign:"right",fontSize:14,
+                fontWeight:600,color:tot.vat>0?C.wrn:C.txt3}},NT(tot.vat)),
+              h("div",{className:"num",style:{textAlign:"right",fontSize:16,
+                fontWeight:600,color:C.ok}},NT(tot.taxGross))
             )
           ),
       h("div",{style:{fontSize:10.5,color:C.txt3,marginTop:12,lineHeight:1.7}},
