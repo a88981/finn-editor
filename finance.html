@@ -174,6 +174,14 @@ function airDateFull(p){
   else if(diff>=6)y-=1;    // 工作月份 01 月、上片 12 月 → 前一年
   return y+"/"+String(am).padStart(2,"0")+"/"+String(ad).padStart(2,"0");
 }
+// 剪輯助理勾「含稅報價」時，會在 costItems 塞一筆 id 為 __vat 的營業稅，
+// 代表報價本身已經含稅：客戶付的就是收入小計，那 5% 要從收入裡扣出來。
+var VAT_ITEM_ID="__vat";
+function vatItemOf(p){
+  var hit=null;
+  (p.costItems||[]).forEach(function(x){if(x&&x.id===VAT_ITEM_ID)hit=x;});
+  return hit;
+}
 function calcIncome(p){
   var gross=Number(p.fee)||0;
   gross+=(p.feeItems||[]).reduce(function(s,x){return s+(Number(x.qty)||0)*(Number(x.price)||0);},0);
@@ -181,10 +189,18 @@ function calcIncome(p){
   var overFee=rate>0?overMinutesOf(p)*rate:0;
   gross+=overFee;
   gross+=rushFeeOf(p,overFee);   // 扣稅用加完插單費之後的總額去算
+  var vi=vatItemOf(p);
+  var incl=!!vi;                                   // 報價已含稅
+  var vatAmt=incl?(Number(vi.amount)||0):Math.round(gross*VAT_RATE);
+  var vat=p.invoice?vatAmt:0;                      // 銷項稅額
   return {
-    gross:gross,                                              // 未稅收入
-    vat:p.invoice?Math.round(gross*VAT_RATE):0,               // 銷項稅額
+    gross:gross,              // 收入小計（含稅報價時這個數字已經含稅）
+    incl:incl,                // 報價是否已含稅
+    vat:vat,                  // 銷項稅額
+    net:incl?gross-vatAmt:gross,      // 未稅銷售額，開發票填這個
+    taxGross:incl?gross:gross+vat,    // 客戶實際要付的含稅總額
     withhold:p.taxCut?Math.round(gross*WH_RATE):0,            // 被扣繳
+    vatCost:incl?(Number(vi.amount)||0):0,                    // 成本裡的那筆營業稅
     cost:(p.costItems||[]).reduce(function(s,x){return s+(Number(x.amount)||0);},0)
   };
 }
@@ -210,6 +226,7 @@ var DEMO_PROJECTS=[
   {id:"d3",status:"Final完成",airDate:"09/05",name:"暖暖_塔羅開箱",client:"🧡暖暖",month:"2026-08",fee:2000,overRate:0,length:"0:45",taxCut:false,invoice:false,feeItems:[],costItems:[]},
   {id:"d4",closed:true,name:"百慕達三角洲",client:"👬DoDoMen",month:"2026-07",fee:13000,overRate:850,length:"30:00",taxCut:true,invoice:true,feeItems:[],costItems:[{amount:"1400",label:"字幕"}]},
   {id:"d5",status:"Final完成",airDate:"07/30",name:"丘涵_低星丘查隊_EP4",client:"📢麥卡貝",month:"2026-07",fee:14000,overRate:0,length:"22:15",taxCut:false,invoice:true,feeItems:[{qty:"2",price:"1500",label:"加急"}],costItems:[]},
+  {id:"d7",status:"Final完成",airDate:"11/20",name:"含稅報價測試_1000",client:"💧阿滴",month:"2026-11",fee:1000,overRate:0,length:"05:00",taxCut:false,invoice:true,feeItems:[],costItems:[{id:"__vat",label:"營業稅 5%",amount:"50",auto:true}]},
   {id:"d6",status:"Final完成",airDate:"10/09",name:"滴妹開箱_秋季特輯",client:"💧阿滴",month:"2026-09",fee:12000,overRate:900,length:"16:20",taxCut:true,invoice:true,feeItems:[{qty:"1",price:"2500",label:"封面圖"}],costItems:[{amount:"900",label:"字幕"}]}
 ];
 var DEMO_EXPENSES=[
@@ -805,10 +822,38 @@ function App(){
     if(!bd.length)return calcIncome(p).gross;
     return bd.reduce(function(s,b,i){return s+(itemOn(p,i)?b.amount:0);},0);
   }
+  // 含稅報價的案子，勾選金額是含稅的，列在明細上要換成未稅
+  function pickedNet(p){
+    var g=pickedGross(p),c=calcIncome(p);
+    if(!c.incl||!c.gross)return g;
+    return g-Math.round(g*(c.vat/c.gross));
+  }
+  // 費用明細的每一項也要跟著換算，尾差補在最大那項上
+  function breakdownNet(p,bd){
+    var c=calcIncome(p);
+    if(!c.incl||!c.gross||!bd.length)return bd;
+    var target=pickedNet(p),out=bd.map(function(b){
+      return Object.assign({},b,{amount:Math.round(b.amount*(c.net/c.gross))});});
+    var diff=target-out.reduce(function(a,b){return a+b.amount;},0);
+    if(diff!==0){
+      var big=0;out.forEach(function(b,i){if(b.amount>out[big].amount)big=i;});
+      out[big]=Object.assign({},out[big],{amount:out[big].amount+diff});
+    }
+    return out;
+  }
   function sumPicked(list){
-    var a=list.reduce(function(a,p){var g=pickedGross(p);
-      return {gross:a.gross+g,taxable:a.taxable+(p.invoice?g:0)};},{gross:0,taxable:0});
-    a.vat=Math.round(a.taxable*VAT_RATE);
+    var a=list.reduce(function(a,p){
+      var g=pickedGross(p),c=calcIncome(p);
+      // 含稅報價的案子，勾選的金額本身就含稅，要把稅倒推出來
+      var inclVat=(p.invoice&&c.incl&&c.gross>0)
+        ? Math.round(g*(c.vat/c.gross)) : 0;
+      return {gross:a.gross+g,
+              taxable:a.taxable+(p.invoice&&!c.incl?g:0),
+              inclVat:a.inclVat+inclVat};
+    },{gross:0,taxable:0,inclVat:0});
+    var vatPlain=Math.round(a.taxable*VAT_RATE);
+    a.vat=vatPlain+a.inclVat;
+    a.taxGross=a.gross+vatPlain;
     return a;
   }
   var sd=useState(true);var stmtDetail=sd[0],setStmtDetail=sd[1];
@@ -883,13 +928,20 @@ function App(){
   },[]);
 
   // ── 彙總 ─────────────────────────────────────────────────────────
-  // 發票是一整批開一張，所以稅額用「應稅金額合計」算一次，不是逐筆進位再加
+  // 沒含稅的案子是一整批開一張發票，稅額用「應稅金額合計」算一次才不會逐筆進位；
+  // 含稅報價的案子稅額已經在案子上算好了，直接加。
   function sumIncome(list){
     var a=list.reduce(function(a,p){var c=calcIncome(p);
-      return {gross:a.gross+c.gross,taxable:a.taxable+(p.invoice?c.gross:0),
+      return {gross:a.gross+c.gross,
+              taxable:a.taxable+(p.invoice&&!c.incl?c.gross:0),
+              inclVat:a.inclVat+(c.incl?c.vat:0),
+              net:a.net+c.net,
+              vatCost:a.vatCost+c.vatCost,
               withhold:a.withhold+c.withhold,cost:a.cost+c.cost};
-    },{gross:0,taxable:0,withhold:0,cost:0});
-    a.vat=Math.round(a.taxable*VAT_RATE);
+    },{gross:0,taxable:0,inclVat:0,net:0,vatCost:0,withhold:0,cost:0});
+    var vatPlain=Math.round(a.taxable*VAT_RATE);
+    a.vat=vatPlain+a.inclVat;        // 銷項稅額
+    a.taxGross=a.gross+vatPlain;     // 含稅總額（含稅報價的 gross 已經含稅了）
     return a;
   }
   function sumExpense(list){
@@ -1089,7 +1141,7 @@ function App(){
   function openInvoiceFor(list){
     if(!list.length)return;
     var cls=clientsOf(list);
-    var amt=list.reduce(function(a,p){return a+calcIncome(p).gross;},0);
+    var amt=list.reduce(function(a,p){return a+calcIncome(p).net;},0);
     var hit=buyerBook().filter(function(b){
       return b.clients.some(function(c){return cls.indexOf(c)>=0;});})[0];
     setInvDlg({projs:list,editing:false,clients:cls,drafts:[{id:uid(),
@@ -1198,8 +1250,9 @@ function App(){
           // 項目
           h("div",{style:{borderTop:"1px solid "+D.ink}},
             picked.map(function(p,idx){
-              var bd=feeBreakdown(p).filter(function(b,i){return itemOn(p,i);});
-              var gAmt=pickedGross(p);
+              var bd=breakdownNet(p,
+                feeBreakdown(p).filter(function(b,i){return itemOn(p,i);}));
+              var gAmt=pickedNet(p);
               return h("div",{key:p.id,style:{padding:"11px 0 10px",
                   borderBottom:"1px solid "+D.line}},
                 h("div",{style:{display:"grid",gridTemplateColumns:SGC,gap:12,
@@ -1251,7 +1304,8 @@ function App(){
                   alignItems:"baseline",padding:"3px 0"}},
                 h("span",{style:{fontSize:12,color:D.sub}},"未稅銷售額"),
                 h("span",{className:"num",style:Object.assign({fontSize:15,
-                  fontWeight:500},NUM)},"$"+Math.round(t.gross).toLocaleString())
+                  fontWeight:500},NUM)},
+                  "$"+Math.round(t.taxGross-t.vat).toLocaleString())
               ),
               t.vat>0&&h("div",{style:{display:"flex",justifyContent:"space-between",
                   alignItems:"baseline",padding:"3px 0"}},
@@ -1266,7 +1320,7 @@ function App(){
                 h("span",{style:{fontSize:13.5,fontWeight:700}},
                   t.vat>0?"應付總額（含稅）":"應付總額"),
                 h("span",{className:"num",style:Object.assign({fontSize:29,fontWeight:700,
-                  color:D.goldDim,lineHeight:1.1},NUM)},money(t.gross+t.vat))
+                  color:D.goldDim,lineHeight:1.1},NUM)},money(t.taxGross))
               )
             )
           ),
@@ -1432,7 +1486,7 @@ function App(){
     var inc=sumIncome(mp),exp=sumExpense(me);
     var pl=plOf(month);
     var profit=pl.net;
-    var cashIn=inc.gross+inc.vat-inc.withhold;
+    var cashIn=inc.taxGross-inc.withhold;
 
     // 依客戶彙總收入
     var byClient={};
@@ -1501,7 +1555,7 @@ function App(){
         ),
         (function(){
           var cells=[
-            {label:"開立發票（含稅）",value:inc.gross+inc.vat,color:C.wrn,
+            {label:"開立發票（含稅）",value:inc.taxGross,color:C.wrn,
              hint:(pl.proxy>0?"含代開　":"")+"銷項稅額 "+NT(inc.vat)},
             {label:"被扣繳 10%",value:inc.withhold,color:C.txt2,hint:"年度結算可抵繳"},
             {label:"這個月該收的錢",value:cashIn,color:C.ok,
@@ -1704,11 +1758,13 @@ function App(){
       (p.costItems||[]).forEach(function(ci,i){
         var amt=Number(ci.amount)||0;
         if(amt===0)return;
+        var isVat=ci&&ci.id===VAT_ITEM_ID;
         fromProjects.push({
           id:"pc-"+p.id+"-"+i,fromProject:true,
-          name:ci.label||"案子成本",
+          name:isVat?"營業稅 5%（含稅報價）":(ci.label||"案子成本"),
           date:(p.month||"")+"-15",
-          amount:amt,account:"案子內成本",hasInvoice:false,invoiceNo:"",
+          amount:amt,account:isVat?"營業稅":"案子內成本",
+          hasInvoice:false,invoiceNo:"",
           project:p.name||"",unit:unitOfProject(p),note:""
         });
       });
@@ -1906,6 +1962,7 @@ function App(){
       rows.push({m:m,label:i+"月",inc:inc,exp:exp,profit:inc.gross-inc.cost-exp.net});
     }
     var yt=rows.reduce(function(a,r){return {gross:a.gross+r.inc.gross,vat:a.vat+r.inc.vat,
+      taxGross:(a.taxGross||0)+r.inc.taxGross,
       withhold:a.withhold+r.inc.withhold,cost:a.cost+r.inc.cost,
       exp:a.exp+r.exp.net,inputVat:a.inputVat+r.exp.inputVat,profit:a.profit+r.profit};},
       {gross:0,vat:0,withhold:0,cost:0,exp:0,inputVat:0,profit:0});
@@ -2075,7 +2132,7 @@ function App(){
       });
     var totFull=sumIncome(list);
     var totPick=sumPicked(list.filter(function(p){return !unsel[p.id];}));
-    var tot=cv?{gross:totPick.gross,vat:totPick.vat,
+    var tot=cv?{gross:totPick.gross,vat:totPick.vat,taxGross:totPick.taxGross,
                 withhold:totFull.withhold,cost:totFull.cost}:totFull;
     var cvAll=cv&&openClient==="all";
     var nowM=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
@@ -2089,12 +2146,16 @@ function App(){
     // 每個客戶各欠多少，做成一排可以點的標籤
     var byClientTot={};
     base.forEach(function(p){var c=calcIncome(p);var k=p.client||"—";
-      if(!byClientTot[k])byClientTot[k]={gross:0,taxable:0,vat:0,n:0};
+      if(!byClientTot[k])byClientTot[k]={gross:0,taxable:0,inclVat:0,vat:0,
+        taxGross:0,n:0};
       byClientTot[k].gross+=c.gross;
-      byClientTot[k].taxable+=(p.invoice?c.gross:0);
+      byClientTot[k].taxable+=(p.invoice&&!c.incl?c.gross:0);
+      byClientTot[k].inclVat+=(c.incl?c.vat:0);
       byClientTot[k].n++;});
     Object.keys(byClientTot).forEach(function(k){
-      byClientTot[k].vat=Math.round(byClientTot[k].taxable*VAT_RATE);});
+      var v=byClientTot[k],plain=Math.round(v.taxable*VAT_RATE);
+      v.vat=plain+v.inclVat;
+      v.taxGross=v.gross+plain;});
     var chipNames=Object.keys(byClientTot).sort(function(a,b){
       return byClientTot[b].gross-byClientTot[a].gross;});
 
@@ -2122,7 +2183,7 @@ function App(){
               h("div",{style:{fontSize:12,fontWeight:700,
                 color:on?"#a07818":C.txt2}},o[1]),
               v&&h("div",{className:"num",style:{fontSize:12.5,color:on?C.txt:C.txt3,
-                marginTop:1}},NT(v.gross+v.vat)+"　"+v.n+" 件")
+                marginTop:1}},NT(v.taxGross)+"　"+v.n+" 件")
             );
           })
       ),
@@ -2148,7 +2209,7 @@ function App(){
         // 開發票就在這裡，跟出明細同一排
         (function(){
           var pend=list.filter(needsInvoice);
-          var amt=pend.reduce(function(a,p){return a+calcIncome(p).gross;},0);
+          var amt=pend.reduce(function(a,p){return a+calcIncome(p).net;},0);
           return h("button",{disabled:!pend.length||invBusy,
             onClick:function(){openInvoiceFor(pend);},
             title:pend.length
@@ -2205,9 +2266,9 @@ function App(){
           hint:"字幕、外包等"}),
         !cv&&h(Stat,{label:"扣掉成本後",value:tot.gross-tot.cost,color:C.txt,
           hint:"未含稅"}),
-        h(Stat,{label:"含稅應收",value:tot.gross+tot.vat,color:C.wrn,
+        h(Stat,{label:"含稅應收",value:tot.taxGross,color:C.wrn,
           hint:"銷項稅額 "+NT(tot.vat)}),
-        !cv&&h(Stat,{label:"預計實收",value:tot.gross+tot.vat-tot.withhold,color:C.ok,
+        !cv&&h(Stat,{label:"預計實收",value:tot.taxGross-tot.withhold,color:C.ok,
           hint:"扣掉扣繳 "+NT(tot.withhold)})
       ),
       list.length===0
@@ -2251,7 +2312,15 @@ function App(){
               var c=calcIncome(p);
               var bdAll=cv?feeBreakdown(p):[];
               var gAmt=cv?pickedGross(p):c.gross;
-              var rowVat=cv?(p.invoice?Math.round(gAmt*VAT_RATE):0):c.vat;
+              // 含稅報價的案子，金額本身已經含稅，稅要倒推、總計就是金額本身
+              var rowVat=cv
+                ? (p.invoice
+                    ? (c.incl&&c.gross>0
+                        ? Math.round(gAmt*(c.vat/c.gross))
+                        : Math.round(gAmt*VAT_RATE))
+                    : 0)
+                : c.vat;
+              var rowTax=c.incl?gAmt:gAmt+rowVat;
               var age=ageOf(p);
               var bk=bucketOf(age);
               var overdue=age!==null&&age>30;
@@ -2306,14 +2375,18 @@ function App(){
                 ),
                 h("div",{className:"num",style:{textAlign:"right",fontSize:14,color:C.txt2}},
                   gAmt>0?NT(gAmt):"—"),
-                cv?null:h("div",{className:"num",style:{textAlign:"right",fontSize:13,
-                  color:c.cost>0?C.err:"#ccc6b8"}},c.cost>0?"− "+NT(c.cost):"—"),
+                cv?null:h("div",{style:{textAlign:"right"}},
+                  h("div",{className:"num",style:{fontSize:13,
+                    color:c.cost>0?C.err:"#ccc6b8"}},c.cost>0?"− "+NT(c.cost):"—"),
+                  c.vatCost>0&&h("div",{style:{fontSize:9.5,color:C.wrn,marginTop:1}},
+                    "含營業稅 "+NT(c.vatCost))
+                ),
                 cv?null:h("div",{className:"num",style:{textAlign:"right",fontSize:14,
                   color:C.txt}},c.gross>0?NT(c.gross-c.cost):"—"),
                 h("div",{className:"num",style:{textAlign:"right",fontSize:13,
                   color:rowVat>0?C.wrn:"#ccc6b8"}},rowVat>0?NT(rowVat):"—"),
                 h("div",{className:"num",style:{textAlign:"right",fontSize:14,fontWeight:600,
-                  color:gAmt>0?C.ok:C.txt3}},gAmt>0?NT(gAmt+rowVat):"—")
+                  color:gAmt>0?C.ok:C.txt3}},gAmt>0?NT(rowTax):"—")
               )
               );
             }),
@@ -2322,14 +2395,18 @@ function App(){
               h("div",{style:{gridColumn:cv?(cvAll?"1 / 5":"1 / 4"):"1 / 7",fontSize:10,fontWeight:700,color:C.txt3}},
                 "合計 "+list.length+" 件"),
               h("div",{className:"num",style:{textAlign:"right",fontSize:15,fontWeight:600}},NT(tot.gross)),
-              cv?null:h("div",{className:"num",style:{textAlign:"right",fontSize:14,fontWeight:600,
-                color:tot.cost>0?C.err:C.txt3}},tot.cost>0?"− "+NT(tot.cost):"—"),
+              cv?null:h("div",{style:{textAlign:"right"}},
+                h("div",{className:"num",style:{fontSize:14,fontWeight:600,
+                  color:tot.cost>0?C.err:C.txt3}},tot.cost>0?"− "+NT(tot.cost):"—"),
+                (totFull.vatCost||0)>0&&h("div",{style:{fontSize:9.5,color:C.wrn,
+                  marginTop:1}},"含營業稅 "+NT(totFull.vatCost))
+              ),
               cv?null:h("div",{className:"num",style:{textAlign:"right",fontSize:15,fontWeight:600}},
                 NT(tot.gross-tot.cost)),
               h("div",{className:"num",style:{textAlign:"right",fontSize:14,fontWeight:600,
                 color:tot.vat>0?C.wrn:C.txt3}},NT(tot.vat)),
               h("div",{className:"num",style:{textAlign:"right",fontSize:16,fontWeight:600,
-                color:C.ok}},NT(tot.gross+tot.vat))
+                color:C.ok}},NT(tot.taxGross))
             )
             )
           ),
@@ -2463,7 +2540,7 @@ function App(){
       : function(m){return m===m1||m===m2;};
 
     // ── 發票是獨立的一筆紀錄，可以涵蓋好幾支案子 ────────────────
-    function projTotal(p){return calcIncome(p).gross;}
+    function projTotal(p){return calcIncome(p).net;}
     function invNet(v){return Number(v.net)||0;}
 
     // 這一期的發票
@@ -3073,7 +3150,7 @@ function App(){
     })(),
     invDlg&&h(InvoiceModal,{projs:invDlg.projs,drafts:invDlg.drafts,editing:invDlg.editing,
       buyers:buyerBook(),clients:invDlg.clients||[],
-      totalOf:function(p){return calcIncome(p).gross;},
+      totalOf:function(p){return calcIncome(p).net;},
       onClose:function(){setInvDlg(null);},
       onPreview:function(ps,d){
         rememberBuyer(ps,d);
