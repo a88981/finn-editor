@@ -339,7 +339,7 @@ function calcP(p){
   var overFee=overMins*overRate;
   var rushFee=rushFeeOf(p,overFee);
   var tr=g+rc+overFee+rushFee,tax=p.taxCut?Math.round(tr*0.1):0;
-  var ec=(p.costItems||[]).reduce(function(s,x){return s+(Number(x.amount)||0);},0);
+  var ec=(p.costItems||[]).reduce(function(s,x){return s+(x.id===VAT_ITEM_ID?Math.round(tr*0.05):(Number(x.amount)||0));},0);
   return{total:tr,tax:tax,totalCost:tax+ec,net:tr-tax-ec};
 }
 
@@ -433,11 +433,20 @@ function FeeItemList(props){
     h("div",{style:{marginTop:6,paddingTop:6,borderTop:"0.5px solid #a8d8b8",fontSize:11,color:C.ok,fontWeight:700,textAlign:"right"}},"\u5c0f\u8a08 "+NT(tot))
   );
 }
+// 支出「含稅」：這個案子的報價含稅，要從收入總價扣 5% 營業稅當支出
+// 做法是在支出裡放一筆自動計算的「營業稅 5%」（id 固定 __vat），金額＝收入小計 × 5%
+// 這樣帳本、Notion 的「支出」照原本加總就會對，不用另外改
+var VAT_ITEM_ID="__vat";
+function hasVatItem(list){return(list||[]).some(function(x){return x.id===VAT_ITEM_ID;});}
+function vatItemOf(total){return{id:VAT_ITEM_ID,label:"\u71df\u696d\u7a05 5%",amount:String(Math.round((Number(total)||0)*0.05)),auto:true};}
 function CostItemList(props){
   var items=props.items,onChange=props.onChange;
   var tot=items.reduce(function(s,x){return s+(Number(x.amount)||0);},0);
   return h("div",null,
     items.map(function(item,i){
+      if(item.id===VAT_ITEM_ID)return h("div",{key:item.id,style:{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:11,color:C.err,padding:"4px 6px",marginBottom:4,background:"#fbe0e0",borderRadius:3}},
+        h("span",null,"\u71df\u696d\u7a05 5%\uff08\u542b\u7a05\uff09"),
+        h("span",{style:{fontWeight:700}},NT(Number(item.amount)||0)));
       return h("div",{key:item.id,style:{display:"grid",gridTemplateColumns:"1fr 72px 20px",gap:4,alignItems:"center",marginBottom:4}},
         h("input",{style:Object.assign({},INP,{fontSize:11,padding:"3px 6px"}),value:item.label||"",placeholder:"\u4f8b\uff1a\u5b57\u5e55\u5916\u5305",onChange:function(e){var n=items.slice();n[i]=Object.assign({},item,{label:e.target.value});onChange(n);}}),
         h("input",{type:"number",style:Object.assign({},INP,{fontSize:11,padding:"3px 6px",textAlign:"right",color:C.err}),value:item.amount||"",placeholder:"0",onChange:function(e){var n=items.slice();n[i]=Object.assign({},item,{amount:e.target.value});onChange(n);}}),
@@ -625,6 +634,10 @@ function Modal(props){
       n.type=t;
       // 長片、短影都預設開發票（可以有統編開發票了）
       n.invoice=true;
+      // 切到短影：標題前面自動加 Reels_（已經有 Reels 字樣就不加）；切回長片：拿掉自動加的 Reels_
+      var nm=String(n.name||"");
+      if(t==="\u77ed\u5f71"){if(!/reels/i.test(nm))n.name="Reels_"+nm;}
+      else if(/^Reels_/.test(nm))n.name=nm.slice(6);
       return n;
     });
   }
@@ -641,7 +654,15 @@ function Modal(props){
   // 開發票：只顯示含稅金額，不進入任何實際收入／總額計算
   var vat=form.invoice?Math.round(tr*VAT_RATE):0;
   var trVat=tr+vat;
-  var ec=(form.costItems||[]).reduce(function(s,x){return s+(Number(x.amount)||0);},0);
+  var costTax=hasVatItem(form.costItems);
+  // 收入改了，營業稅那筆的金額跟著更新（存進 Notion 的也是最新的）
+  var vatAmt=String(Math.round(tr*0.05));
+  useEffect(function(){
+    if(!costTax)return;
+    var cur=(form.costItems||[]).filter(function(x){return x.id===VAT_ITEM_ID;})[0];
+    if(cur&&cur.amount!==vatAmt)set("costItems",(form.costItems||[]).map(function(x){return x.id===VAT_ITEM_ID?vatItemOf(tr):x;}));
+  },[vatAmt,costTax]);
+  var ec=(form.costItems||[]).reduce(function(s,x){return s+(x.id===VAT_ITEM_ID?Math.round(tr*0.05):(Number(x.amount)||0));},0);
   var tc=tax+ec,net=tr-tc;
   var now=new Date();
   // 工作月份選單：這個月到明年同一個月（跨年也選得到）；舊案子原本的月份不在範圍內就補進去
@@ -777,7 +798,13 @@ function Modal(props){
             ),
             h("div",{style:{background:C.errBg,borderRadius:4,padding:"9px",border:"1px solid #f0a8a8"}},
               h("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}},
-                h("div",{style:{fontSize:10,color:C.err,fontWeight:700}},"\u652f\u51fa"),
+                h("div",{style:{display:"flex",alignItems:"center",gap:8}},
+                  h("div",{style:{fontSize:10,color:C.err,fontWeight:700}},"\u652f\u51fa"),
+                  h("label",{title:"\u5831\u50f9\u542b\u7a05\uff1a\u5f9e\u6536\u5165\u7e3d\u50f9\u6263 5% \u71df\u696d\u7a05\u7576\u652f\u51fa",style:{display:"flex",alignItems:"center",gap:3,cursor:"pointer",fontSize:10,color:costTax?C.err:"#e08080",background:costTax?"#fbe0e0":"#fdf2f2",borderRadius:4,padding:"2px 7px"}},
+                    h("input",{type:"checkbox",checked:costTax,onChange:function(e){var on=e.target.checked;var rest=(form.costItems||[]).filter(function(x){return x.id!==VAT_ITEM_ID;});set("costItems",on?[vatItemOf(tr)].concat(rest):rest);},style:{accentColor:C.err,margin:0}}),
+                    "\u542b\u7a05"
+                  )
+                ),
                 form.taxCut&&h("label",{title:"\u820a\u6848\u7684\u6263\u7a05\u7d00\u9304\uff0c\u53d6\u6d88\u52fe\u9078\u5f8c\u9019\u500b\u9078\u9805\u5c31\u6703\u6d88\u5931",style:{display:"flex",alignItems:"center",gap:4,cursor:"pointer",fontSize:10,color:form.taxCut?"#c05020":"#e08080",background:form.taxCut?"#ffe0d8":"#fff0ee",borderRadius:4,padding:"2px 8px"}},
                   h("input",{type:"checkbox",checked:!!form.taxCut,onChange:function(e){set("taxCut",e.target.checked);},style:{accentColor:"#c05020"}}),
                   "\u820a\u6848\u6263 10%",form.taxCut&&tr>0&&h("span",{style:{marginLeft:4,color:"#c05020",fontWeight:700}},"\u2212"+NT(tax))
