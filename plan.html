@@ -263,7 +263,7 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
 
 <script>
 var API="/api/notion";
-var PLAN_BUILD="V1.3";
+var PLAN_BUILD="V1.4";
 var WD_CH=["日","一","二","三","四","五","六"];
 var state={
   projects:[],
@@ -940,7 +940,7 @@ function airKey(p){
 }
 
 /* 還沒開工的狀態 */
-var WAIT_STATUS=["等待素材","待確認","初剪待執行"];
+var WAIT_STATUS=["等待素材","待確認","初剪待執行","待執行","待剪輯"];
 /* 已經在做 Final、或已結束的狀態，甘特圖不顯示 */
 var FINAL_STATUS_RE=/final|fcopy|定剪|完成|結案|已上片|已交件|已結束/i;
 function isWaiting(p){return WAIT_STATUS.indexOf(p.status)>=0;}
@@ -1009,6 +1009,8 @@ function basePick(p){
   return !hasSchedule(p)||isStale(p);
 }
 function willReplan(p){
+  /* 執行中的案不在排排程清單裡，一律不重排，只照原日期佔額度 */
+  if(isRunning(p))return false;
   if(Object.prototype.hasOwnProperty.call(PLAN_PREFS.pick,p.id))return !!PLAN_PREFS.pick[p.id];
   return basePick(p);
 }
@@ -1928,7 +1930,8 @@ function renderExport(){
   h+='<div class="modal" style="max-width:780px">';
   h+='<div class="modal-xwrap"><button class="modal-x" onclick="closeExport()" title="關閉（Esc）">✕</button></div>';
   h+='<div class="modal-title">📋 排排程</div>';
-  h+='<div class="modal-sub">待執行共 '+sp.all.length+' 案 · 這次要排 '+sp.open.length+' 案，'+sp.locked.length+' 案已排好只列入考量</div>';
+  var waitN=sp.all.filter(function(p){return !isRunning(p);}).length, runN=sp.all.length-waitN;
+  h+='<div class="modal-sub">待執行 '+waitN+' 案 · 這次要排 '+sp.open.length+' 案'+(runN?' · 執行中 '+runN+' 案照原日期列入考量':'')+'</div>';
 
   if(!sp.all.length){
     h+='<div class="imp-err">目前沒有狀態為「等待素材 / 待確認 / 初剪待執行」的案，沒東西可以排。</div>';
@@ -1966,7 +1969,9 @@ function renderExport(){
   h+='</div>';
   var shortN=sp.all.filter(isShort).length;
   h+='<div class="lock-sum">'+MODE_HINT[pm]+(shortN&&pm!=="all"?' 短影('+shortN+' 個)一律不預設勾選，要排再自己勾。':'')+'</div>';
-  sp.all.forEach(function(p){
+  var listP=sp.all.filter(function(p){return !isRunning(p);});
+  if(!listP.length)h+='<div class="pnote">目前沒有待執行的案。</div>';
+  listP.forEach(function(p){
     var on=willReplan(p), stale=isStale(p), has=hasSchedule(p);
     h+='<div class="lock-row'+(on?' on':'')+'">';
     h+='<input type="checkbox"'+(on?' checked':'')+' onchange="setPick(\''+p.id+'\',this.checked)">';
