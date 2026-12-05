@@ -714,6 +714,7 @@ function expensePageToEntry(page) {
     date: dt("日期"),
     amount: num("金額"),
     account: sel("科目") || "其他",
+    unit: sel("事業別") || "共同",      // 小玩／暖暖／占卜／共同
     hasInvoice: chk("有發票"),
     invoiceNo: txt("發票號碼"),
     project: txt("關聯案子"),
@@ -728,6 +729,7 @@ function expenseToProps(e) {
     "日期":     { date: e.date ? { start: e.date } : null },
     "金額":     { number: Number(e.amount) || 0 },
     "科目":     { select: e.account ? { name: e.account } : null },
+    "事業別":   { select: e.unit ? { name: e.unit } : null },
     "有發票":   { checkbox: !!e.hasInvoice },
     "發票號碼": { rich_text: richText(e.invoiceNo || "") },
     "關聯案子": { rich_text: richText(e.project || "") },
