@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-TW"><head>
-<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ帳本($ω$)⸝ ި ʕᦏ</title>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ帳本(•̀ω•́)⸝ ި ʕᦏ</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📒</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,7 +29,7 @@ var _R=React,useState=_R.useState,useEffect=_R.useEffect,h=_R.createElement;
 // 設定
 // ══════════════════════════════════════════════════════════════════
 var API="/api/notion";
-var TITLE="玩ㄉ帳本($ω$)⸝ ި ʕᦏ";                   // 畫面上的標題
+var TITLE="玩ㄉ帳本(•̀ω•́)⸝ ި ʕᦏ";                   // 畫面上的標題
 var STUDIO={name:"小玩工作室",vatNo:"00695271"};   // 正式抬頭與統編（報表、CSV 用）
 // 明細表最下面那行。留空字串就整行不顯示
 var STMT_NOTE="本明細依已交付之案件整理，如與貴司紀錄有出入請告知核對";
@@ -342,6 +342,269 @@ function Stat(props){
 // ══ 開立發票 ════════════════════════════════════════════════════════
 // 選的是「案子」，一組案子可以拆成好幾張發票，金額自己填。
 // 加起來跟案子總額不一樣就擋一次，問清楚再存。
+// ══ 電子發票匯入 ═══════════════════════════════════════════════════
+// 吃財政部「電子進項管家」下載的 CSV：
+// 發票日期,發票號碼,狀態,賣方統編,賣方名稱,明細,未稅,稅額,含稅,課稅別,發票用途
+// 明細欄位會有換行，所以要用正規的 CSV 解析，不能直接 split("\n")
+
+// 逐字元解析，處理引號內的逗號和換行
+function parseCSV(text){
+  var rows=[],row=[],cur="",inQ=false;
+  var t=String(text||"").replace(/^﻿/,"");
+  for(var i=0;i<t.length;i++){
+    var c=t[i];
+    if(inQ){
+      if(c==='"'){ if(t[i+1]==='"'){cur+='"';i++;} else inQ=false; }
+      else cur+=c;
+    } else {
+      if(c==='"')inQ=true;
+      else if(c===","){row.push(cur);cur="";}
+      else if(c==="\n"){row.push(cur);cur="";rows.push(row);row=[];}
+      else if(c==="\r"){}
+      else cur+=c;
+    }
+  }
+  if(cur!==""||row.length){row.push(cur);rows.push(row);}
+  return rows.filter(function(r){return r.some(function(x){return String(x).trim();});});
+}
+
+// 明細長這樣：「- 塔羅牌 * 1 - $1,390」，多項就多行
+function parseDetail(raw){
+  var lines=String(raw||"").split("\n").map(function(x){return x.trim();})
+    .filter(Boolean);
+  var names=lines.map(function(l){
+    var m=l.match(/^-?\s*(.+?)\s*\*\s*\d+\s*-\s*\$[\d,]+\s*$/);
+    return m?m[1].trim():l.replace(/^-\s*/,"").trim();
+  }).filter(Boolean);
+  if(!names.length)return {name:"",all:""};
+  return {
+    name:names.length===1?names[0]:names[0]+" 等 "+names.length+" 項",
+    all:names.join("、")
+  };
+}
+
+// 科目用關鍵字猜，猜錯在預覽裡改
+var IMPORT_RULES=[
+  {acct:"牌卡道具", unit:"占卜", re:/塔羅|牌卡|神諭|靈籤|占卜|水晶|蠟燭|tarot|oracle/i},
+  {acct:"手續費",   unit:"共同", re:/服務費|手續費|金流|匯費|運費/i},
+  {acct:"軟體訂閱", unit:"共同", re:/adobe|google|notion|dropbox|figma|openai|claude|訂閱|雲端|空間/i},
+  {acct:"設備器材", unit:"小玩", re:/硬碟|記憶卡|電腦|相機|鏡頭|螢幕|鍵盤|滑鼠|麥克風|耳機/i},
+  {acct:"水電網路", unit:"共同", re:/電費|水費|瓦斯|網路|中華電信|遠傳|台灣大哥大/i},
+  {acct:"交通差旅", unit:"共同", re:/計程車|高鐵|台鐵|捷運|停車|uber|加油|客運/i},
+  {acct:"餐費招待", unit:"共同", re:/餐|咖啡|飲料|食品|便當/i},
+  {acct:"進修課程", unit:"共同", re:/課程|講座|工作坊|教學|課/i},
+  {acct:"素材授權", unit:"小玩", re:/音樂|配樂|素材|字型|圖庫|artlist|epidemic/i},
+  {acct:"文具耗材", unit:"共同", re:/文具|紙|筆記本|卡片|card|信封/i}
+];
+function guessAccount(text){
+  for(var i=0;i<IMPORT_RULES.length;i++)
+    if(IMPORT_RULES[i].re.test(text||""))return IMPORT_RULES[i];
+  return {acct:"其他",unit:"共同"};
+}
+
+function ImportInvoiceModal(props){
+  var tx=useState("");var raw=tx[0],setRaw=tx[1];
+  var rs=useState(null);var rows=rs[0],setRows=rs[1];
+  var er=useState("");var err=er[0],setErr=er[1];
+  var bs=useState(false);var busy=bs[0],setBusy=bs[1];
+
+  function parse(text){
+    setErr("");
+    var table=parseCSV(text);
+    if(table.length<2){setErr("看不出資料。請把下載的 CSV 整個貼進來，或直接選檔案。");
+      setRows(null);return;}
+    var head=table[0].map(function(x){return String(x).trim();});
+    function col(name){return head.indexOf(name);}
+    var ci={date:col("發票日期"),no:col("發票號碼"),seller:col("賣方名稱"),
+            detail:col("明細"),net:col("未稅"),vat:col("稅額"),
+            gross:col("含稅"),kind:col("課稅別")};
+    if(ci.date<0||ci.no<0||ci.gross<0){
+      setErr("欄位對不上。這個解析是吃財政部「電子進項管家」下載的 CSV，"
+        +"需要有「發票日期」「發票號碼」「含稅」這幾欄。");
+      setRows(null);return;}
+    var out=[],seen={};
+    table.slice(1).forEach(function(r){
+      var no=String(r[ci.no]||"").trim();
+      var date=String(r[ci.date]||"").trim().replace(/\//g,"-");
+      if(!no||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+      if(seen[no])return;              // CSV 自己重複的也只留一筆
+      seen[no]=true;
+      var d=parseDetail(r[ci.detail]);
+      var seller=String(r[ci.seller]||"").trim();
+      var gross=Number(String(r[ci.gross]||"0").replace(/[^0-9.-]/g,""))||0;
+      var vat=Number(String(r[ci.vat]||"0").replace(/[^0-9.-]/g,""))||0;
+      var kind=String(r[ci.kind]||"").trim();
+      var g=guessAccount(d.all+" "+seller);
+      out.push({
+        no:no,date:date,seller:seller,
+        name:d.name||seller||"未命名支出",
+        detail:d.all,
+        amount:gross,vat:vat,kind:kind,
+        hasInvoice:vat>0,            // 免稅、零稅率沒有進項稅額可扣
+        account:g.acct,unit:g.unit,
+        dup:props.existingNos.indexOf(no)>=0,
+        on:props.existingNos.indexOf(no)<0
+      });
+    });
+    if(!out.length){setErr("解析不到任何一筆發票。");setRows(null);return;}
+    out.sort(function(a,b){return b.date.localeCompare(a.date);});
+    setRows(out);
+  }
+
+  function setRow(i,k,v){
+    setRows(function(ls){return ls.map(function(x,j){
+      if(j!==i)return x;var n=Object.assign({},x);n[k]=v;return n;});});
+  }
+
+  var picked=(rows||[]).filter(function(r){return r.on;});
+  var total=picked.reduce(function(a,r){return a+r.amount;},0);
+  var vatTotal=picked.reduce(function(a,r){return a+(r.hasInvoice?r.vat:0);},0);
+  var dupN=(rows||[]).filter(function(r){return r.dup;}).length;
+
+  var inp2=Object.assign({},INP,{fontSize:11.5,padding:"4px 6px",width:"auto"});
+  var GCI="26px 74px minmax(0,1.5fr) minmax(0,1fr) 78px 62px 104px 84px";
+
+  return h("div",{style:{position:"fixed",inset:0,background:"rgba(44,40,37,0.45)",
+      zIndex:99,display:"flex",alignItems:"center",justifyContent:"center",padding:16}},
+    h("div",{style:{background:C.bg,border:"1px solid "+C.brd,borderRadius:5,padding:20,
+        width:"100%",maxWidth:rows?1000:560,maxHeight:"92vh",overflowY:"auto",
+        boxShadow:"0 16px 48px rgba(0,0,0,0.18)"}},
+      h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",
+          marginBottom:6}},
+        h("div",{style:{fontSize:15,fontWeight:800}},"從電子發票匯入"),
+        h("button",{onClick:props.onClose,style:{background:"none",border:"none",
+          color:C.txt3,fontSize:20,cursor:"pointer"}},"×")
+      ),
+      h("div",{style:{fontSize:11.5,color:C.txt3,marginBottom:14,lineHeight:1.75}},
+        "財政部電子發票平台 →「電子進項管家」→ 下載 CSV，選檔案或把內容貼進來。"
+        +"發票號碼已經在帳本裡的會自動標出來、預設不勾，按幾次都不會重複。"),
+
+      !rows&&h("div",null,
+        h("input",{type:"file",accept:".csv,text/csv",
+          onChange:function(e){
+            var f=e.target.files&&e.target.files[0];if(!f)return;
+            var fr=new FileReader();
+            fr.onload=function(){setRaw(String(fr.result||""));parse(String(fr.result||""));};
+            fr.readAsText(f,"utf-8");
+          },
+          style:{fontSize:12,marginBottom:10,fontFamily:"inherit"}}),
+        h("textarea",{value:raw,onChange:function(e){setRaw(e.target.value);},
+          placeholder:'"發票日期","發票號碼","狀態","賣方統編","賣方名稱","明細",…',
+          style:Object.assign({},INP,{height:150,fontSize:11.5,
+            fontFamily:"ui-monospace,monospace",resize:"vertical"})}),
+        err&&h("div",{style:{marginTop:9,padding:"9px 12px",background:C.errBg,
+          border:"1px solid #e0c0c0",borderRadius:5,fontSize:11.5,
+          color:C.err,lineHeight:1.7}},err),
+        h("div",{style:{display:"flex",justifyContent:"flex-end",gap:8,marginTop:14}},
+          h("button",{onClick:props.onClose,
+            style:{background:C.card,border:"1px solid "+C.brd,borderRadius:4,
+              color:C.txt2,padding:"8px 16px",fontSize:12.5,cursor:"pointer",
+              fontFamily:"inherit"}},"取消"),
+          h("button",{disabled:!raw.trim(),onClick:function(){parse(raw);},
+            style:{background:raw.trim()?C.acc:"#e4dcc8",border:"none",borderRadius:4,
+              color:raw.trim()?"#3d2f08":"#a89a78",padding:"8px 20px",fontSize:12.5,
+              fontWeight:700,cursor:raw.trim()?"pointer":"default",
+              fontFamily:"inherit"}},"解析")
+        )
+      ),
+
+      rows&&h("div",null,
+        h("div",{style:{display:"flex",alignItems:"baseline",gap:10,marginBottom:9,
+            flexWrap:"wrap",fontSize:11.5}},
+          h("span",{style:{fontWeight:700,color:C.txt2}},"讀到 "+rows.length+" 筆"),
+          dupN>0&&h("span",{style:{color:"#b35f10"}},"其中 "+dupN+" 筆已經匯入過，預設不勾"),
+          h("div",{style:{flex:1}}),
+          h("button",{onClick:function(){
+              var allOn=rows.every(function(r){return r.on;});
+              setRows(rows.map(function(r){return Object.assign({},r,{on:!allOn});}));
+            },style:{background:"transparent",border:"none",color:C.txt3,fontSize:11.5,
+              cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}},
+            rows.every(function(r){return r.on;})?"全部取消":"全選"),
+          h("button",{onClick:function(){setRows(null);setErr("");},
+            style:{background:"transparent",border:"none",color:C.txt3,fontSize:11.5,
+              cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}},
+            "重貼")
+        ),
+        h("div",{style:{background:C.card,border:"1px solid "+C.brd,borderRadius:5,
+            overflow:"hidden",marginBottom:14}},
+          h("div",{style:{display:"grid",gridTemplateColumns:GCI,gap:8,
+              padding:"7px 12px",background:C.card2,borderBottom:"1px solid "+C.brd,
+              fontSize:10,fontWeight:700,color:C.txt3}},
+            h("div",null,""),h("div",null,"日期"),h("div",null,"項目"),
+            h("div",null,"賣方"),
+            h("div",{style:{textAlign:"right"}},"含稅"),
+            h("div",{style:{textAlign:"right"}},"稅額"),
+            h("div",null,"科目"),h("div",null,"事業別")
+          ),
+          rows.map(function(r,i){
+            return h("div",{key:r.no,style:{display:"grid",gridTemplateColumns:GCI,
+                gap:8,padding:"7px 12px",borderBottom:"0.5px solid "+C.brd,
+                fontSize:12,alignItems:"center",
+                background:r.dup?"#fbfaf6":(r.on?"transparent":"#fbfaf6"),
+                opacity:r.on?1:0.5}},
+              h("input",{type:"checkbox",checked:r.on,
+                onChange:function(e){setRow(i,"on",e.target.checked);},
+                style:{accentColor:C.acc,cursor:"pointer"}}),
+              h("div",{style:{fontSize:11,color:C.txt3}},r.date.slice(5)),
+              h("div",{style:{minWidth:0}},
+                h("input",{value:r.name,
+                  onChange:function(e){setRow(i,"name",e.target.value);},
+                  style:Object.assign({},inp2,{width:"100%"})}),
+                r.dup&&h("span",{style:{fontSize:9.5,color:"#b35f10",
+                  background:C.wrnBg,borderRadius:3,padding:"1px 5px",
+                  marginTop:2,display:"inline-block"}},"已匯入過 "+r.no)
+              ),
+              h("div",{style:{fontSize:10.5,color:C.txt3,whiteSpace:"nowrap",
+                overflow:"hidden",textOverflow:"ellipsis"}},r.seller),
+              h("div",{className:"num",style:{textAlign:"right",fontSize:13,
+                color:C.err}},NT(r.amount)),
+              h("div",{style:{textAlign:"right"}},
+                h("div",{className:"num",style:{fontSize:12,
+                  color:r.hasInvoice?C.wrn:C.txt3}},r.vat>0?NT(r.vat):"—"),
+                r.kind&&r.kind!=="應稅"&&h("div",{style:{fontSize:9,color:C.txt3}},r.kind)
+              ),
+              h("select",{value:r.account,
+                onChange:function(e){setRow(i,"account",e.target.value);},
+                style:Object.assign({},inp2,{width:"100%"})},
+                ACCOUNTS.map(function(a){
+                  return h("option",{key:a.name,value:a.name},a.name);})),
+              h("select",{value:r.unit,
+                onChange:function(e){setRow(i,"unit",e.target.value);},
+                style:Object.assign({},inp2,{width:"100%"})},
+                UNITS.filter(function(u){return u!=="代開";}).map(function(u){
+                  return h("option",{key:u,value:u},u);}))
+            );
+          })
+        ),
+        h("div",{style:{background:C.card2,border:"1px solid "+C.brd,borderRadius:5,
+            padding:"10px 13px",marginBottom:14,fontSize:12,display:"flex",
+            justifyContent:"space-between",flexWrap:"wrap",gap:8}},
+          h("span",{style:{color:C.txt2}},"要匯入 "+picked.length+" 筆"),
+          h("span",null,
+            h("span",{style:{color:C.txt3,marginRight:12}},
+              "可扣抵進項稅額 ",
+              h("span",{className:"num",style:{color:C.wrn}},NT(vatTotal))),
+            h("span",{style:{color:C.txt2}},"合計 ",
+              h("span",{className:"num",style:{fontWeight:700,color:C.err}},NT(total))))
+        ),
+        h("div",{style:{display:"flex",justifyContent:"flex-end",gap:8}},
+          h("button",{onClick:props.onClose,
+            style:{background:C.card,border:"1px solid "+C.brd,borderRadius:4,
+              color:C.txt2,padding:"8px 16px",fontSize:12.5,cursor:"pointer",
+              fontFamily:"inherit"}},"取消"),
+          h("button",{disabled:!picked.length||busy,
+            onClick:function(){setBusy(true);props.onImport(picked);},
+            style:{background:picked.length&&!busy?C.acc:"#e4dcc8",border:"none",
+              borderRadius:4,color:picked.length&&!busy?"#3d2f08":"#a89a78",
+              padding:"8px 20px",fontSize:12.5,fontWeight:700,
+              cursor:picked.length&&!busy?"pointer":"default",fontFamily:"inherit"}},
+            busy?"寫入中…":"匯入 "+picked.length+" 筆")
+        )
+      )
+    )
+  );
+}
+
 // ══ 從上個月帶入固定支出 ═══════════════════════════════════════════
 // 軟體訂閱、水電網路這種每個月一樣的，不用每次重打
 function CopyExpenseModal(props){
@@ -1065,6 +1328,29 @@ function App(){
       showT("帶入 "+saved.length+" 筆，記得補發票號碼");
     }).catch(function(e){console.error(e);setInvBusy(false);
       alert("帶入失敗，請重新整理確認存進去幾筆了");});
+  }
+
+  // 電子發票匯入：一次寫進好幾筆支出
+  var im=useState(false);var impOpen=im[0],setImpOpen=im[1];
+  function importExpenses(items){
+    setInvBusy(true);
+    var saved=[],chain=Promise.resolve();
+    items.forEach(function(r){
+      var e={id:uid(),name:r.name,date:r.date,amount:r.amount,
+        account:r.account,unit:r.unit,hasInvoice:!!r.hasInvoice,
+        invoiceNo:r.no,project:"",
+        note:r.seller+(r.detail&&r.detail!==r.name?"　"+r.detail:"")};
+      chain=chain.then(function(){return saveExpense(e);})
+        .then(function(res){
+          saved.push(Object.assign({},e,res&&res.notionId?{notionId:res.notionId}:{}));});
+    });
+    return chain.then(function(){
+      setExpenses(function(l){return l.concat(saved);});
+      setInvBusy(false);setImpOpen(false);
+      showT("匯入 "+saved.length+" 筆支出");
+    }).catch(function(e){console.error(e);setInvBusy(false);
+      setExpenses(function(l){return l.concat(saved);});
+      alert("匯入中斷，已經寫進去 "+saved.length+" 筆。重新整理後可以再匯一次，重複的會自動擋掉。");});
   }
 
   function onSaveExpense(f){
@@ -1887,6 +2173,11 @@ function App(){
           fontFamily:"inherit",fontWeight:700,fontSize:13}},"＋ 記一筆支出")
       ),
       h("div",{style:{display:"flex",justifyContent:"flex-end",marginBottom:10}},
+        h("button",{onClick:function(){setImpOpen(true);},
+          title:"吃財政部電子發票平台下載的 CSV",
+          style:{background:C.card,border:"1px solid "+C.brd2,color:C.txt2,
+            borderRadius:4,padding:"6px 13px",fontSize:12,cursor:"pointer",
+            fontFamily:"inherit",fontWeight:700,marginRight:7}},"從電子發票匯入"),
         h("button",{onClick:function(){setCopyDlg(thisMonth);},
           title:"把上個月的訂閱、水電這類固定支出複製過來",
           style:{background:C.card,border:"1px solid "+C.brd2,color:C.txt2,
@@ -3414,6 +3705,11 @@ function App(){
           )
         )
     ),
+    impOpen&&h(ImportInvoiceModal,{
+      existingNos:expenses.map(function(e){return (e.invoiceNo||"").trim();})
+        .filter(Boolean),
+      onClose:function(){setImpOpen(false);},
+      onImport:importExpenses}),
     copyDlg&&(function(){
       var to=copyDlg;
       var d=new Date(Number(to.slice(0,4)),Number(to.slice(5,7))-1,1);
