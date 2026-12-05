@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-TW"><head>
-<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ帳本(•̀ω•́)⸝ ި ʕᦏ</title>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ帳本($ω$)⸝ ި ʕᦏ</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📒</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,7 +29,7 @@ var _R=React,useState=_R.useState,useEffect=_R.useEffect,h=_R.createElement;
 // 設定
 // ══════════════════════════════════════════════════════════════════
 var API="/api/notion";
-var TITLE="玩ㄉ帳本(•̀ω•́)⸝ ި ʕᦏ";                   // 畫面上的標題
+var TITLE="玩ㄉ帳本($ω$)⸝ ި ʕᦏ";                   // 畫面上的標題
 var STUDIO={name:"小玩工作室",vatNo:"00695271"};   // 正式抬頭與統編（報表、CSV 用）
 // 明細表最下面那行。留空字串就整行不顯示
 var STMT_NOTE="本明細依已交付之案件整理，如與貴司紀錄有出入請告知核對";
@@ -273,6 +273,22 @@ function deleteInvoice(notionId){
     headers:{"Content-Type":"application/json"},body:JSON.stringify({notionId:notionId})})
     .then(function(r){return r.json();});
 }
+// ── 營業稅繳納紀錄 ────────────────────────────────────────────────
+// 一年六期而已，不另開資料庫，整包 JSON 存在 Notion 的 __vat_paid__ 那筆。
+// 格式：{ "2026-5": "2026-11-09", ... }
+function loadVatPaidRemote(){
+  if(isPreview())return Promise.resolve({});
+  return fetch(API+"?action=vat-get").then(function(r){return r.json();})
+    .then(function(d){return (d&&typeof d==="object"&&!d.error)?d:null;})
+    .catch(function(e){console.warn("營業稅紀錄讀取失敗",e);return null;});
+}
+function saveVatPaidRemote(map){
+  if(isPreview())return Promise.resolve({ok:true});
+  return fetch(API+"?action=vat-save",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(map)})
+    .then(function(r){return r.json();});
+}
+
 function loadExpenses(){
   if(isPreview())return Promise.resolve(DEMO_EXPENSES);
   return fetch(API+"?action=expense-list").then(function(r){return r.json();})
@@ -867,6 +883,34 @@ function App(){
   var ao=useState({});var acctOpen=ao[0],setAcctOpen=ao[1];   // 月檢視科目展開
   var wo=useState({});var whOpen=wo[0],setWhOpen=wo[1];       // 扣繳對帳展開
   var sh=useState({});var paidOpen=sh[0],setPaidOpen=sh[1];   // 已收款發票哪幾個月展開
+
+  // ── 營業稅哪幾期繳掉了 ────────────────────────────────────────
+  // key 是「年-期別」，值是繳款日。繳過的就不再算進「要留多少錢」。
+  function loadVatLocal(){
+    try{return JSON.parse(localStorage.getItem("finn-vat-paid")||"{}");}
+    catch(e){return {};}
+  }
+  var vp=useState(loadVatLocal());var vatPaid=vp[0],setVatPaid=vp[1];
+
+  function markVatPaid(year,i,date){
+    var k=year+"-"+i;
+    var next=Object.assign({},vatPaid);
+    if(date)next[k]=date;else delete next[k];
+    setVatPaid(next);
+    try{localStorage.setItem("finn-vat-paid",JSON.stringify(next));}catch(e){}
+    saveVatPaidRemote(next).then(function(r){
+      if(r&&r.error)throw new Error(r.error);
+    }).catch(function(e){
+      console.warn("營業稅紀錄寫入失敗",e);
+      showT("已在這台電腦記下，但沒存回 Notion");
+    });
+  }
+  // 單月 15 日前申報前兩個月，11–12 月那期跨到隔年 1/15
+  function vatDueDate(year,i){
+    var y=Number(year),m=i*2+1;
+    if(m>12){m-=12;y+=1;}
+    return y+"-"+String(m).padStart(2,"0")+"-15";
+  }
   var ey=useState(String(now.getFullYear()));var expYear=ey[0],setExpYear=ey[1];
   var ea=useState("all");var expAcct=ea[0],setExpAcct=ea[1];
   var eu=useState("all");var expUnit=eu[0],setExpUnit=eu[1];
@@ -924,10 +968,19 @@ function App(){
   function showT(m){setToast(m);setTimeout(function(){setToast("");},2000);}
 
   useEffect(function(){
-    Promise.all([loadProjects(),loadExpenses(),loadInvoices()]).then(function(r){
-      setProjects(r[0]||[]);setExpenses(r[1]||[]);setInvoices(r[2]||[]);
-      setLoading(false);
-    });
+    Promise.all([loadProjects(),loadExpenses(),loadInvoices(),loadVatPaidRemote()])
+      .then(function(r){
+        setProjects(r[0]||[]);setExpenses(r[1]||[]);setInvoices(r[2]||[]);
+        var remote=r[3],local=loadVatLocal();
+        if(remote&&Object.keys(remote).length){
+          setVatPaid(remote);
+          try{localStorage.setItem("finn-vat-paid",JSON.stringify(remote));}catch(e){}
+        } else if(remote&&Object.keys(local).length){
+          saveVatPaidRemote(local).catch(function(e){
+            console.warn("營業稅紀錄上傳失敗",e);});
+        }
+        setLoading(false);
+      });
   },[]);
 
   // ── 彙總 ─────────────────────────────────────────────────────────
@@ -2834,7 +2887,9 @@ function App(){
         if(!e.hasInvoice)return false;
         var m=monthOf(e.date);return m===a1||m===a2;})
         .reduce(function(a,e){return a+calcExpense(e).inputVat;},0);
-      return {i:i,label:(i*2-1)+"–"+(i*2)+" 月",n:inv.length,out:out,inp:inp,due:out-inp};
+      var paid=vatPaid[year+"-"+i]||"";
+      return {i:i,label:(i*2-1)+"–"+(i*2)+" 月",n:inv.length,out:out,inp:inp,
+              due:out-inp,paid:paid,deadline:vatDueDate(year,i)};
     });
 
     function exportSales(){
@@ -3014,36 +3069,73 @@ function App(){
             h("div",{className:"num",style:{fontSize:23,fontWeight:600,color:C.txt}},NT(pT.vat)),
             h("div",{style:{fontSize:10,color:C.txt3}},"支出裡有勾發票的")
           ),
-          h("div",{style:{borderLeft:"1px solid "+C.brd,paddingLeft:12}},
-            h("div",{style:{fontSize:10.5,color:C.txt3,marginBottom:2}},
-              pidx===0?(due>0?"全年加起來要繳":"全年留抵")
-                      :(due>0?"這一期大概要留這些錢":"本期留抵稅額")),
-            h("div",{className:"num",style:{fontSize:25,fontWeight:600,color:due>0?C.wrn:C.ok}},
-              NT(Math.abs(due))),
-            h("div",{style:{fontSize:10,color:C.txt3}},"銷項稅額減進項稅額")
-          )
+          (function(){
+            var thisPaid=pidx>0?(vatPaid[year+"-"+pidx]||""):"";
+            // 全年只算還沒繳的那幾期
+            var unpaid=periodRows.filter(function(r){return !r.paid&&r.due>0;})
+              .reduce(function(a,r){return a+r.due;},0);
+            var paidSum=periodRows.filter(function(r){return r.paid;})
+              .reduce(function(a,r){return a+Math.max(0,r.due);},0);
+            var val=pidx===0?unpaid:Math.abs(due);
+            var done=pidx>0&&!!thisPaid;
+            return h("div",{style:{borderLeft:"1px solid "+C.brd,paddingLeft:12}},
+              h("div",{style:{fontSize:10.5,color:C.txt3,marginBottom:2}},
+                pidx===0
+                  ? (unpaid>0?"還沒繳的稅":"都繳完了")
+                  : (done?"這一期已經繳了":(due>0?"這一期大概要留這些錢":"本期留抵稅額"))),
+              h("div",{className:"num",style:{fontSize:25,fontWeight:600,
+                color:done?C.ok:((pidx===0?unpaid>0:due>0)?C.wrn:C.ok)}},
+                NT(done?Math.max(0,due):val)),
+              h("div",{style:{fontSize:10,color:C.txt3}},
+                pidx===0
+                  ? (paidSum>0?"已繳 "+NT(paidSum)+"　未繳的才算在上面":"銷項稅額減進項稅額")
+                  : (done?"繳款日 "+thisPaid.slice(5).replace("-","/")
+                        :"申報期限 "+vatDueDate(year,pidx).slice(5).replace("-","/")))
+            );
+          })()
         ),
-        // 全年時列出各期，點一下切過去看
-        pidx===0&&h("div",{style:{marginTop:12,paddingTop:11,
+        // 各期一直留著，選了某一期也看得到其他期
+        h("div",{style:{marginTop:12,paddingTop:11,
             borderTop:"1px solid "+C.brd}},
           h("div",{style:{fontSize:10,color:C.txt3,fontWeight:700,marginBottom:7}},
-            "各期要繳多少"),
+            "\u5404\u671f\u8981\u7e73\u591a\u5c11\u3000\u9ede\u5361\u7247\u5207\u671f\u5225\uff0c\u7e73\u5b8c\u7684\u6309\u300c\u5df2\u7e73\u300d\u5c31\u4e0d\u6703\u518d\u7b97\u9032\u300c\u9084\u6c92\u7e73\u7684\u7a05\u300d"),
           h("div",{style:{display:"flex",gap:7,flexWrap:"wrap"}},
             periodRows.map(function(r){
               var nowP=Math.ceil((now.getMonth()+1)/2);
               var isNow=r.i===nowP&&year===String(now.getFullYear());
-              return h("button",{key:r.i,onClick:function(){setPidx(r.i);},
+              var on=pidx===r.i;   // 現在選的這一期
+              return h("div",{key:r.i,onClick:function(){setPidx(on?0:r.i);},
+                title:on?"\u518d\u9ede\u4e00\u6b21\u56de\u5230\u5168\u5e74":"",
                 style:{flex:"1 1 110px",textAlign:"left",cursor:"pointer",
-                  background:isNow?C.wrnBg:C.card2,
-                  border:"1px solid "+(isNow?"#e8d09a":C.brd),
+                  opacity:r.paid&&!on?0.55:1,
+                  background:on?"#fff":(r.paid?C.card2:(isNow?C.wrnBg:C.card2)),
+                  border:"1px solid "+(on?C.acc:(r.paid?C.brd:(isNow?"#e8d09a":C.brd))),
+                  boxShadow:on?"0 0 0 2px "+C.acc+"33":"none",
                   borderRadius:5,padding:"7px 10px",fontFamily:"inherit"}},
                 h("div",{style:{fontSize:10.5,color:C.txt3,marginBottom:2}},
-                  r.label+(isNow?"　本期":"")),
+                  r.label+(isNow?"\u3000\u672c\u671f":"")),
                 h("div",{className:"num",style:{fontSize:15,fontWeight:600,
-                  color:r.due>0?C.wrn:(r.n?C.ok:C.txt3)}},
-                  r.n||r.due?NT(Math.abs(r.due)):"—"),
-                h("div",{style:{fontSize:9.5,color:C.txt3,marginTop:1}},
-                  r.n?r.n+" 張發票":"還沒開票")
+                  textDecoration:r.paid?"line-through":"none",
+                  color:r.paid?C.txt3:(r.due>0?C.wrn:(r.n?C.ok:C.txt3))}},
+                  r.n||r.due?NT(Math.abs(r.due)):"\u2014"),
+                h("div",{style:{display:"flex",alignItems:"baseline",gap:6,
+                    marginTop:1,flexWrap:"wrap"}},
+                  h("span",{style:{fontSize:9.5,color:r.paid?C.ok:C.txt3}},
+                    r.paid
+                      ? "\u2713 "+r.paid.slice(5).replace("-","/")+" \u5df2\u7e73"
+                      : (r.n?r.n+" \u5f35\u767c\u7968":"\u9084\u6c92\u958b\u7968")),
+                  // 直接在卡片上標，不用先切過去
+                  r.due>0&&h("span",{onClick:function(ev){
+                      ev.stopPropagation();
+                      if(r.paid){markVatPaid(year,r.i,"");return;}
+                      var d=prompt("\u9019\u4e00\u671f\u7684\u7e73\u6b3e\u65e5\u662f\uff1f\uff08YYYY-MM-DD\uff09",todayISO());
+                      if(d&&/^\d{4}-\d{2}-\d{2}$/.test(d))markVatPaid(year,r.i,d);
+                      else if(d)alert("\u65e5\u671f\u683c\u5f0f\u8981\u50cf 2026-11-09");
+                    },
+                    style:{fontSize:9.5,color:C.txt3,cursor:"pointer",
+                      textDecoration:"underline"}},
+                    r.paid?"\u6539\u6210\u672a\u7e73":"\u6a19\u8a18\u5df2\u7e73")
+                )
               );
             })
           )
