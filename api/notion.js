@@ -162,7 +162,7 @@ export default async function handler(req, res) {
           color: p["顏色"]?.rich_text?.[0]?.plain_text || "",
           order: p["排序"]?.number ?? 0,
         };
-      }).filter(c => c.name);
+      }).filter(c => c.name && !/^__/.test(c.name));   // __cal_extras__ 這類是設定，不是客戶
       return res.status(200).json(clients);
     }
 
@@ -185,7 +185,10 @@ export default async function handler(req, res) {
       });
       const listData = await listRes.json();
       // 逐一封存舊的（sequential 避免 rate limit）
+      // ⚠ __cal_extras__、__vat_paid__ 是設定不是客戶，跳過，不然行事曆和繳稅紀錄會被一起洗掉
       for (const page of (listData.results || [])) {
+        const pname = page.properties?.["客戶名稱"]?.title?.[0]?.plain_text || "";
+        if (/^__/.test(pname)) continue;
         await fetch(`${NOTION_API}/pages/${page.id}`, {
           method: "PATCH", headers: notionHeaders,
           body: JSON.stringify({ archived: true }),
@@ -373,6 +376,57 @@ export default async function handler(req, res) {
       });
       const result = await r.json();
       if (result.object === "error") return res.status(400).json({ error: result.message });
+      return res.status(200).json({ ok: true });
+    }
+
+    // ── 營業稅繳納紀錄（帳本用）────────────────────────────────────
+    // 一年只有六期，不值得另開資料庫，沿用 __cal_extras__ 那招：
+    // 在「客戶」資料庫放一筆 __vat_paid__，整包 JSON 塞在「顏色」欄位。
+    // 格式：{ "2026-5": "2026-11-09", ... }  key 是「年度-期別序」
+    if (req.method === "GET" && action === "vat-get") {
+      const response = await fetch(`${NOTION_API}/databases/${CLIENTS_DB_ID}/query`, {
+        method: "POST", headers: notionHeaders,
+        body: JSON.stringify({ filter: { property: "客戶名稱", title: { equals: "__vat_paid__" } } }),
+      });
+      const data = await response.json();
+      if (data.object === "error") return res.status(400).json({ error: data.message });
+      const page = (data.results || [])[0];
+      if (!page) return res.status(200).json({});
+      try {
+        const fullText = (page.properties["顏色"]?.rich_text || [])
+          .map(b => b.plain_text || "").join("");
+        return res.status(200).json(JSON.parse(fullText || "{}"));
+      } catch (e) { return res.status(200).json({}); }
+    }
+
+    // 整包覆寫（帳本每次標記都把完整的 map 傳上來）
+    if (req.method === "POST" && action === "vat-save") {
+      const map = body || {};
+      const chunks = chunkJson(map);
+      const listRes = await fetch(`${NOTION_API}/databases/${CLIENTS_DB_ID}/query`, {
+        method: "POST", headers: notionHeaders,
+        body: JSON.stringify({ filter: { property: "客戶名稱", title: { equals: "__vat_paid__" } } }),
+      });
+      const listData = await listRes.json();
+      const existing = (listData.results || [])[0];
+      if (existing) {
+        await fetch(`${NOTION_API}/pages/${existing.id}`, {
+          method: "PATCH", headers: notionHeaders,
+          body: JSON.stringify({ properties: { "顏色": { rich_text: chunks } } }),
+        });
+      } else {
+        await fetch(`${NOTION_API}/pages`, {
+          method: "POST", headers: notionHeaders,
+          body: JSON.stringify({
+            parent: { database_id: CLIENTS_DB_ID },
+            properties: {
+              "客戶名稱": { title: [{ text: { content: "__vat_paid__" } }] },
+              "顏色": { rich_text: chunks },
+              "排序": { number: 9998 },
+            },
+          }),
+        });
+      }
       return res.status(200).json({ ok: true });
     }
 
