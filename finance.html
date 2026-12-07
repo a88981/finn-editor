@@ -247,7 +247,9 @@ function loadProjects(){
 }
 var DEMO_INVOICES=[
   {id:"iv1",no:"AB12345678",date:"2026-08-31",net:24600,buyerTitle:"阿滴英文有限公司",
-   buyerVat:"12345678",note:"剪輯費",projectIds:["d1"]},
+   buyerVat:"12345678",buyerMail:"acc@rayo.com.tw",note:"剪輯費",projectIds:["d1"]},
+  {id:"iv0",no:"AB12340000",date:"2026-07-05",net:18000,buyerTitle:"阿滴英文有限公司",
+   buyerVat:"12345678",buyerMail:"finance@rayo.com.tw",note:"剪輯費",projectIds:[]},
   {id:"iv2",no:"AB12345679",date:"2026-08-31",net:2500,buyerTitle:"阿滴英文有限公司",
    buyerVat:"12345678",note:"封面圖",projectIds:["d1"]},
   {id:"iv3",no:"CD22334455",date:"2026-08-10",net:17000,buyerTitle:"麥卡貝網路電視",
@@ -752,6 +754,7 @@ function InvoiceModal(props){
         no:(d.no||"").toUpperCase().trim(),
         buyerTitle:(d.buyerTitle||"").trim(),
         buyerVat:(d.buyerVat||"").trim(),
+        buyerMail:(d.buyerMail||"").trim(),
         projectIds:projIds.slice()});
     }),removed).then(function(){props.onClose();})
       .catch(function(){setBusy(false);});
@@ -862,6 +865,38 @@ function InvoiceModal(props){
                 placeholder:"公司或經紀公司名稱",
                 onChange:function(e){setRow(i,"buyerTitle",e.target.value);}}))
           ),
+          (function(){
+            // 同一家公司常有不同請款人，把這個抬頭用過的信箱都列出來
+            var cur=null;
+            (props.buyers||[]).forEach(function(b){
+              if(b.title===(d.buyerTitle||"").trim()
+                &&(b.vatNo||"")===(d.buyerVat||"").trim())cur=b;});
+            if(!cur)(props.buyers||[]).forEach(function(b){
+              if(!cur&&b.title===(d.buyerTitle||"").trim())cur=b;});
+            var mails=(cur&&cur.mails||[]).map(function(x){return x.addr;})
+              .filter(Boolean);
+            return h("div",{style:{marginTop:8}},
+              h("div",{style:lbl},"買方信箱（電子發票寄到這裡）"),
+              h("input",{type:"email",
+                style:Object.assign({},inp2,{fontFamily:"Inter,sans-serif"}),
+                value:d.buyerMail||"",placeholder:"accounting@example.com",
+                onChange:function(e){setRow(i,"buyerMail",e.target.value.trim());}}),
+              mails.length>0&&h("div",{style:{marginTop:6,display:"flex",gap:6,
+                  flexWrap:"wrap",alignItems:"baseline"}},
+                h("span",{style:{fontSize:10,color:C.txt3}},
+                  mails.length>1?"這家用過的信箱":"上次寄給"),
+                mails.map(function(addr,mi){
+                  var on=(d.buyerMail||"")===addr;
+                  return h("button",{key:mi,
+                    onClick:function(){setRow(i,"buyerMail",addr);},
+                    style:{background:on?C.acc+"26":C.card2,
+                      border:"1px solid "+(on?C.acc:C.brd),borderRadius:3,
+                      color:on?"#6b5410":C.txt2,fontSize:10.5,padding:"3px 8px",
+                      cursor:"pointer",fontFamily:"Inter,sans-serif"}},addr);
+                })
+              )
+            );
+          })(),
           h("div",{style:{marginTop:8}},
             h("div",{style:lbl},"這張開什麼（備註，會跟著發票一起留在 Notion）"),
             h("input",{style:inp2,value:d.note||"",placeholder:"例：剪輯費／封面圖",
@@ -874,8 +909,13 @@ function InvoiceModal(props){
                   picks.map(function(b,bi){
                     var on=(d.buyerTitle||"")===b.title&&(d.buyerVat||"")===(b.vatNo||"");
                     return h("button",{key:bi,onClick:function(){
-                        setRow(i,"buyerTitle",b.title);setRow(i,"buyerVat",b.vatNo||"");},
-                        title:b.vatNo?"統編 "+b.vatNo:"沒有統編",
+                        setRow(i,"buyerTitle",b.title);setRow(i,"buyerVat",b.vatNo||"");
+                        setRow(i,"buyerMail",
+                          (b.mails&&b.mails[0]&&b.mails[0].addr)||b.mail||"");},
+                        title:(b.vatNo?"統編 "+b.vatNo:"沒有統編")
+                          +((b.mails&&b.mails.length)
+                              ?"　"+b.mails.map(function(x){return x.addr;}).join("、")
+                              :""),
                         style:{background:on?C.acc+"26":C.card2,
                           border:"1px solid "+(on?C.acc:C.brd),borderRadius:3,
                           color:on?"#6b5410":C.txt2,fontSize:10.5,padding:"3px 8px",
@@ -1432,8 +1472,19 @@ function App(){
     if(!d||!(d.buyerTitle||"").trim())return;
     try{
       var m=savedBuyers();
+      var mail=(d.buyerMail||"").trim();
       clientsOf(ps).forEach(function(c){
-        m[c]={title:(d.buyerTitle||"").trim(),vatNo:(d.buyerVat||"").trim()};});
+        var old=m[c]||{};
+        // 同一家公司可能有不同請款人，信箱存成清單，最近用的排前面
+        var mails=(old.mails||[]).slice();
+        if(old.mail&&mails.indexOf(old.mail)<0)mails.push(old.mail);
+        if(mail){
+          mails=mails.filter(function(x){return x!==mail;});
+          mails.unshift(mail);
+        }
+        m[c]={title:(d.buyerTitle||"").trim(),vatNo:(d.buyerVat||"").trim(),
+              mails:mails.slice(0,8)};
+      });
       localStorage.setItem("finn-buyers",JSON.stringify(m));
     }catch(e){}
   }
@@ -1444,9 +1495,17 @@ function App(){
       var t=(v.buyerTitle||"").trim();
       if(!t)return;
       var k=t+"|"+(v.buyerVat||"");
-      if(!map[k]){map[k]={title:t,vatNo:v.buyerVat||"",n:0,clients:[],last:""};
+      if(!map[k]){map[k]={title:t,vatNo:v.buyerVat||"",mails:[],n:0,clients:[],last:""};
         out.push(map[k]);}
       var b=map[k];b.n++;
+      var mv=(v.buyerMail||"").trim();
+      if(mv){
+        var hitM=null;
+        b.mails.forEach(function(x){if(x.addr===mv)hitM=x;});
+        if(!hitM){hitM={addr:mv,n:0,last:""};b.mails.push(hitM);}
+        hitM.n++;
+        if((v.date||"")>hitM.last)hitM.last=v.date||"";
+      }
       if((v.date||"")>b.last)b.last=v.date||"";
       (v.projectIds||[]).forEach(function(id){
         projects.forEach(function(p){
@@ -1458,14 +1517,31 @@ function App(){
     Object.keys(sv).forEach(function(c){
       var b=sv[c];if(!b||!b.title)return;
       var k=b.title+"|"+(b.vatNo||"");
-      if(map[k]){if(map[k].clients.indexOf(c)<0)map[k].clients.push(c);return;}
-      map[k]={title:b.title,vatNo:b.vatNo||"",n:0,clients:[c],last:""};
+      var localMails=(b.mails||[]).slice();
+      if(b.mail&&localMails.indexOf(b.mail)<0)localMails.unshift(b.mail);
+      if(map[k]){
+        if(map[k].clients.indexOf(c)<0)map[k].clients.push(c);
+        localMails.forEach(function(addr){
+          var has=false;
+          map[k].mails.forEach(function(x){if(x.addr===addr)has=true;});
+          if(!has)map[k].mails.push({addr:addr,n:0,last:""});
+        });
+        return;}
+      map[k]={title:b.title,vatNo:b.vatNo||"",
+        mails:localMails.map(function(addr){return {addr:addr,n:0,last:""};}),
+        n:0,clients:[c],last:""};
       out.push(map[k]);
     });
     BUYERS.forEach(function(b){            // 手動寫死在 BUYERS 的也併進來
       if(!b.title)return;
       var k=b.title+"|"+(b.vatNo||"");
       if(!map[k])out.push({title:b.title,vatNo:b.vatNo||"",n:0,clients:[],last:""});
+    });
+    out.forEach(function(b){
+      // 最近開過的信箱排前面
+      b.mails.sort(function(x,y){
+        return (y.last||"").localeCompare(x.last||"")||y.n-x.n;});
+      b.mail=b.mails.length?b.mails[0].addr:"";
     });
     out.sort(function(x,y){return y.n-x.n||(y.last||"").localeCompare(x.last||"");});
     return out;
@@ -1488,7 +1564,7 @@ function App(){
       return b.clients.some(function(c){return cls.indexOf(c)>=0;});})[0];
     setInvDlg({projs:list,editing:false,clients:cls,drafts:[{id:uid(),
       date:todayISO(),no:"",buyerVat:hit?hit.vatNo:"",
-      buyerTitle:hit?hit.title:"",net:amt,note:"",
+      buyerTitle:hit?hit.title:"",buyerMail:hit?(hit.mail||""):"",net:amt,note:"",
       projectIds:list.map(function(p){return p.id;})}]});
   }
   // ── 請款明細：從開立發票視窗叫出來 ────────────────────────────
@@ -3185,17 +3261,18 @@ function App(){
 
     function exportSales(){
       var rows=[[STUDIO.name,"統編 "+STUDIO.vatNo,periodLabel+" 銷項","","","",""],
-                ["開票日","發票號碼","買方抬頭","買方統編","內容","涵蓋案子",
-                 "未稅金額","營業稅額","含稅合計"]];
+                ["開票日","發票號碼","買方抬頭","買方統編","買方信箱","內容",
+                 "涵蓋案子","未稅金額","營業稅額","含稅合計"]];
       periodInv.forEach(function(v){
         var ps=(v.projectIds||[]).map(projOf).filter(Boolean);
-        rows.push([v.date||"",v.no||"",v.buyerTitle||"",v.buyerVat||"",v.note||"",
+        rows.push([v.date||"",v.no||"",v.buyerTitle||"",v.buyerVat||"",
+          v.buyerMail||"",v.note||"",
           ps.length+" 支",invNet(v),v.vat,invNet(v)+v.vat]);
         ps.forEach(function(pp){
-          rows.push(["","","","","　"+(pp.client||"")+"｜"+(pp.name||""),
+          rows.push(["","","","","","　"+(pp.client||"")+"｜"+(pp.name||""),
             pp.month||"",projTotal(pp),"",""]);});
       });
-      rows.push(["合計","","","","","",sT.net,sT.vat,sT.net+sT.vat]);
+      rows.push(["合計","","","","","","",sT.net,sT.vat,sT.net+sT.vat]);
       downloadCSV("發票_"+(pidx===0?year+"全年":year+"_"+(pidx*2-1)+"-"+(pidx*2)+"月")
         +".csv",rows);
     }
@@ -3236,8 +3313,11 @@ function App(){
               whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},
               first.buyerTitle
                 ||h("span",{style:{color:C.txt3,fontWeight:400}},"未填抬頭")),
-            h("div",{style:{fontSize:10,color:C.txt3,marginTop:1}},
-              (first.buyerVat?"統編 "+first.buyerVat+"　":"")+g.projs.length+" 支案子")
+            h("div",{style:{fontSize:10,color:C.txt3,marginTop:1,
+              whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},
+              (first.buyerVat?"統編 "+first.buyerVat+"　":"")
+              +g.projs.length+" 支案子"
+              +(first.buyerMail?"　"+first.buyerMail:""))
           ),
           h("div",{style:{fontSize:11.5,color:C.txt2,whiteSpace:"nowrap",
             overflow:"hidden",textOverflow:"ellipsis"}},
