@@ -678,6 +678,7 @@ function invoicePageToEntry(page) {
     net: num("未稅金額"),
     buyerTitle: all("買方抬頭"),
     buyerVat: all("買方統編"),
+    buyerMail: all("買方信箱"),
     note: all("內容"),
     projectIds: all("關聯案子").split(",").map(s => s.trim()).filter(Boolean),
   };
@@ -693,6 +694,7 @@ function invoiceToProps(v) {
     "未稅金額": { number: Number(v.net) || 0 },
     "買方抬頭": { rich_text: richText(v.buyerTitle || "") },
     "買方統編": { rich_text: richText(v.buyerVat || "") },
+    "買方信箱": { rich_text: richText(v.buyerMail || "") },
     "內容":     { rich_text: richText(v.note || "") },
     "關聯案子": { rich_text: chunks.length ? chunks : richText("") },
   };
