@@ -584,7 +584,13 @@ input::placeholder { color: var(--text-dim); }
   <!-- Step 6: Extra add-ons -->
   <div class="card">
     <div class="card-label">STEP 03</div>
-    <div class="card-title"><span class="step-num">3</span>額外加價</div>
+    <div class="card-title" style="justify-content:space-between;">
+      <span><span class="step-num">3</span>額外加價</span>
+      <span class="mini-check active" id="float-show-check" onclick="toggleFloatShow()" title="取消勾選後，報價單上不會列出「額外費用」（沒超出的超時、毛片、機位費率）">
+        <span class="mini-box" id="check-float-show">✓</span>
+        <span class="mini-label">報價單列出額外費用</span>
+      </span>
+    </div>
     <div class="ad-row" id="extra-addons">
 
       <!-- 工商置入 -->
@@ -1011,6 +1017,7 @@ let state = {
   coverCopy: false,
   coverPending: false,
   hideSchedInImage: false,
+  hideFloat: false,
   gifts: { adplace: false, footage: false, multicam: false, cover: false },
   customExtras: [],
 };
@@ -1078,12 +1085,12 @@ function baseNotes(planKey, type, baseMins) {
   if (type === 'full') {
     return [
       '完整剪輯含剪輯、配樂、音效、ES 效果、效果字及 CC 中文字幕',
-      '基本費用以成品 ' + m + ' 分鐘內、單機拍攝、毛片 1 小時內為計價基準',
+      '基本範圍：成品 ' + m + ' 分鐘內、單機拍攝、毛片 1 小時內',
     ];
   }
   return [
     '純後製含配樂、音效、ES 效果、效果字及 CC 中文字幕',
-    '基本費用以成品 ' + m + ' 分鐘內為計價基準',
+    '基本範圍：成品 ' + m + ' 分鐘內',
   ];
 }
 
@@ -1360,6 +1367,14 @@ function toggleSchedule() {
   const open = body.style.display === 'none';
   body.style.display = open ? 'flex' : 'none';
   chev.textContent = open ? '▲' : '▼';
+}
+
+// 報價單是否列出「額外費用」（尚未發生的超時／毛片／機位費率）
+function toggleFloatShow() {
+  state.hideFloat = !state.hideFloat;
+  document.getElementById('float-show-check').classList.toggle('active', !state.hideFloat);
+  document.getElementById('check-float-show').textContent = state.hideFloat ? '' : '✓';
+  calculate();
 }
 
 function toggleSchedHideImage() {
@@ -1658,12 +1673,12 @@ function drawQuoteCard(q, mode) {
     const n = noteLinesOf(r).length;
     return n ? ROW_H + 4 + n * NOTE_GAP2 : ROW_H;
   };
-  const rowsH = drawRows.reduce(function (a, r) { return a + rowH(r); }, 0);
-
-
   const fRows = isSettle ? [] : (q.floatRows || []);
-  const FLOAT_ROW_H = 34;
-  const FLOAT_H = fRows.length ? (30 + 26 + fRows.length * FLOAT_ROW_H + 8) : 0;
+  const FLOAT_ROW_H = 30;
+  // 浮動加價項目改放在方案價正下方，比較顯眼
+  const FLOAT_IN_H = fRows.length ? (16 + 22 + 24 + fRows.length * FLOAT_ROW_H + 4 + 16) : 0;
+  const FLOAT_H = 0;
+  const rowsH = drawRows.reduce(function (a, r) { return a + rowH(r); }, 0) + FLOAT_IN_H;
 
   const H = HEAD_H + rowsH + 18 + TOTAL_H + FLOAT_H + PRICE_NOTES_H + SCHED_H + SCHED_NOTES_H + STAGE_H + URG_H + FOOT_H;
 
@@ -1823,6 +1838,46 @@ function drawQuoteCard(q, mode) {
       c.strokeStyle = LINE;
       line(c, PAD, rowTop, W - PAD, rowTop);
     }
+
+    if (i === 0 && fRows.length) {
+      // 灰底框：跟上下的實際收費分開，避免誤會下面的加急費也是「視狀況加計」
+      const boxTop = rowTop + 16;
+      const boxH = FLOAT_IN_H - 32;
+      c.fillStyle = 'rgba(196,112,138,0.055)';
+      roundRect(c, PAD - 16, boxTop, W - (PAD - 16) * 2, boxH, 4);
+      c.fill();
+      let fy = boxTop + 22 + 4;
+      c.textAlign = 'left';
+      c.fillStyle = ACCENT;
+      c.font = '700 14.5px ' + SANS;
+      c.fillText('額外費用', PAD, fy);
+      const hw = c.measureText('額外費用').width;
+      c.fillStyle = DIM;
+      c.font = '400 12.5px ' + SANS;
+      c.fillText('　超出基本範圍時加收，目前未計入總報價', PAD + hw, fy);
+      fy += 30;
+      fRows.forEach(function (fr) {
+        c.textAlign = 'left';
+        c.fillStyle = MID;
+        c.font = '500 14px ' + SANS;
+        c.fillText(fr.label, PAD, fy);
+        c.fillStyle = '#a8a8a8';
+        c.font = '400 13.5px ' + SANS;
+        c.fillText(clip(c, fr.sub, 300), PAD + 176, fy);
+        c.textAlign = 'right';
+        const parts = String(fr.rate).split(' / ');
+        let rx = W - PAD;
+        c.font = '400 12.5px ' + SANS;
+        const unit = parts[1] ? ' / ' + parts[1] : '';
+        c.fillText(unit, rx, fy);
+        rx -= c.measureText(unit).width;
+        c.font = '400 15px ' + MONO;
+        c.fillText(parts[0], rx, fy);
+        c.textAlign = 'left';
+        fy += FLOAT_ROW_H;
+      });
+      rowTop += FLOAT_IN_H;
+    }
   });
 
   y += rowsH + 18;
@@ -1914,7 +1969,7 @@ function drawQuoteCard(q, mode) {
   y += TOTAL_H;
 
   // 浮動加價項目：尚未確定，未計入總價
-  if (fRows.length) {
+  if (false && fRows.length) {
     y += 30;
     c.strokeStyle = LINE; c.lineWidth = 1;
     line(c, PAD, y - 8, W - PAD, y - 8);
@@ -2378,7 +2433,7 @@ function calculate() {
       } else {
         floatRows.push({
           label: '毛片超時',
-          sub: '超過 1 小時，未滿 1 小時以 1 小時計',
+          sub: '超過 1 小時，每小時加收（未滿以 1 小時計）',
           rate: 'NT$1,000 / 1 小時'
         });
       }
@@ -2524,10 +2579,10 @@ function calculate() {
     // 沒有實際超時時，報價單仍列出超時費率供客戶參考
     specLead: (state.plan && state.type && (state.plan !== 'D' || isReels))
       ? (isReels
-          ? '基本費用以成品 ' + baseMins + ' 分鐘內為計價基準，0.5 分鐘以 1 分鐘計算；超出部分依下列費率加計'
+          ? '基本範圍：成品 ' + baseMins + ' 分鐘內，0.5 分鐘以 1 分鐘計算；超出部分依下列費率加計'
           : state.type === 'full'
-          ? '基本費用以成品 ' + baseMins + ' 分鐘內、單機拍攝、毛片 1 小時內為計價基準；超出部分依下列費率加計'
-          : '基本費用以成品 ' + baseMins + ' 分鐘內為計價基準；超出部分依下列費率加計')
+          ? '基本範圍：成品 ' + baseMins + ' 分鐘內、單機拍攝、毛片 1 小時內；超出部分依下列費率加計'
+          : '基本範圍：成品 ' + baseMins + ' 分鐘內；超出部分依下列費率加計')
       : '',
     spec: (function () {
       if (!state.plan || !state.type || (state.plan === 'D' && !isReels)) return [];
@@ -2558,7 +2613,7 @@ function calculate() {
       return rows;
     })(),
     rateRows: [],
-    floatRows: floatRows,
+    floatRows: state.hideFloat ? [] : floatRows,
   };
 
   // Quote text
@@ -2566,7 +2621,7 @@ function calculate() {
   quote += typeLabel(state.plan, state.type) +
            (isReels ? '' : '（' + (state.projType === 'ad' ? '工商' : '非工商') + '）') + '　預估片長 ' + durLabel + '\n\n';
   quote += '基本報價：' + fmt(shownBase) + '\n';
-  if (overtime <= 0) quote += '超時費：' + fmt(OVERTIME_RATE) + ' / 1m（成片超過 ' + baseMins + 'm 後加收）\n';
+  if (overtime <= 0 && !state.hideFloat) quote += '超時費：' + fmt(OVERTIME_RATE) + ' / 1m（成片超過 ' + baseMins + 'm 後加收）\n';
   quote += '\n';
   // Extra items
   const extraLines = [];
@@ -2728,6 +2783,7 @@ function applyState(data) {
   state.coverCopy = false;
   state.showTax = true;
   state.hideSchedInImage = false;
+  if (state.hideFloat) toggleFloatShow();
   ['adplace','footage','multicam','cover'].forEach(function (k) {
     const cap = k === 'adplace' ? 'AdPlace' : k.charAt(0).toUpperCase() + k.slice(1);
     if (state['extra' + cap]) toggleExtra(k);
@@ -2753,6 +2809,7 @@ function applyState(data) {
   if (st.coverCopy && !state.coverCopy) toggleCoverCopy();
   if (st.showTax === false && state.showTax) toggleTax();
   if (st.hideSchedInImage && !state.hideSchedInImage) toggleSchedHideImage();
+  if (st.hideFloat && !state.hideFloat) toggleFloatShow();
   ['adplace','footage','multicam','cover'].forEach(function (k) {
     if (st.gifts && st.gifts[k] && !state.gifts[k]) toggleGift(k);
   });
