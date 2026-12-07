@@ -163,7 +163,9 @@ export default async function handler(req, res) {
           order: p["排序"]?.number ?? 0,
         };
       }).filter(c => c.name && !/^__/.test(c.name));   // __cal_extras__ 這類是設定，不是客戶
-      return res.status(200).json(clients);
+      // 同名只回一筆，畫面上就不會看到重複
+      const seen = {};
+      return res.status(200).json(clients.filter(c => seen[c.name] ? false : (seen[c.name] = true)));
     }
 
     // ── 刪除單一客戶 ──────────────────────────────────────────────
@@ -176,39 +178,66 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
-    // ── 儲存全部客戶設定（先刪再建）──────────────────────────────
+    // ── 儲存全部客戶設定（照名稱更新，不再先刪再建）──────────────
+    // 以前是「全部封存再重建」，連續操作時兩次存檔同時跑，就會各建一份 → 客戶重複
+    // 現在：已有的客戶直接更新顏色和排序，沒有的才新增，同名多出來的、已移除的才封存
+    // ⚠ __cal_extras__、__vat_paid__ 這類 __ 開頭的是設定不是客戶，一律不動
     if (req.method === "POST" && action === "save-clients") {
-      const { clients, colors } = body;
-      // 先查所有現有客戶
-      const listRes = await fetch(`${NOTION_API}/databases/${CLIENTS_DB_ID}/query`, {
-        method: "POST", headers: notionHeaders, body: JSON.stringify({}),
+      const { clients, colors } = body || {};
+      const want = (clients || []).filter(Boolean);
+      let pages = [], cursor, more = true;
+      while (more) {
+        const q = { page_size: 100 };
+        if (cursor) q.start_cursor = cursor;
+        const r = await fetch(`${NOTION_API}/databases/${CLIENTS_DB_ID}/query`, {
+          method: "POST", headers: notionHeaders, body: JSON.stringify(q),
+        });
+        const d = await r.json();
+        if (d.object === "error") return res.status(500).json({ error: d.message });
+        pages = pages.concat(d.results || []);
+        more = d.has_more; cursor = d.next_cursor;
+      }
+      const nameOf = pg => (pg.properties?.["客戶名稱"]?.title || []).map(b => b.plain_text || "").join("");
+      const byName = {};
+      pages.sort((a, b) => (a.created_time || "").localeCompare(b.created_time || ""));
+      for (const pg of pages) {
+        const n = nameOf(pg);
+        if (!n || /^__/.test(n)) continue;
+        (byName[n] = byName[n] || []).push(pg);
+      }
+      const archive = id => fetch(`${NOTION_API}/pages/${id}`, {
+        method: "PATCH", headers: notionHeaders, body: JSON.stringify({ archived: true }),
       });
-      const listData = await listRes.json();
-      // 逐一封存舊的（sequential 避免 rate limit）
-      // ⚠ __cal_extras__、__vat_paid__ 是設定不是客戶，跳過，不然行事曆和繳稅紀錄會被一起洗掉
-      for (const page of (listData.results || [])) {
-        const pname = page.properties?.["客戶名稱"]?.title?.[0]?.plain_text || "";
-        if (/^__/.test(pname)) continue;
-        await fetch(`${NOTION_API}/pages/${page.id}`, {
-          method: "PATCH", headers: notionHeaders,
-          body: JSON.stringify({ archived: true }),
-        });
+      // 逐一處理（sequential 避免 rate limit）
+      for (let i = 0; i < want.length; i++) {
+        const name = want[i];
+        const color = (colors && colors[name]) || "";
+        const props = {
+          "客戶名稱": { title: [{ text: { content: name } }] },
+          "顏色": { rich_text: [{ text: { content: color } }] },
+          "排序": { number: i },
+        };
+        const same = byName[name] || [];
+        if (same.length) {
+          const keep = same[0];
+          const curColor = (keep.properties?.["顏色"]?.rich_text || []).map(b => b.plain_text || "").join("");
+          const curOrder = keep.properties?.["排序"]?.number;
+          if (curColor !== color || curOrder !== i) {
+            await fetch(`${NOTION_API}/pages/${keep.id}`, {
+              method: "PATCH", headers: notionHeaders, body: JSON.stringify({ properties: props }),
+            });
+          }
+          for (const dup of same.slice(1)) await archive(dup.id);   // 同名重複的清掉
+          delete byName[name];
+        } else {
+          await fetch(`${NOTION_API}/pages`, {
+            method: "POST", headers: notionHeaders,
+            body: JSON.stringify({ parent: { database_id: CLIENTS_DB_ID }, properties: props }),
+          });
+        }
       }
-      // 新增新的
-      for (let i = 0; i < (clients || []).length; i++) {
-        const name = clients[i];
-        await fetch(`${NOTION_API}/pages`, {
-          method: "POST", headers: notionHeaders,
-          body: JSON.stringify({
-            parent: { database_id: CLIENTS_DB_ID },
-            properties: {
-              "客戶名稱": { title: [{ text: { content: name } }] },
-              "顏色": { rich_text: [{ text: { content: (colors && colors[name]) || "" } }] },
-              "排序": { number: i },
-            },
-          }),
-        });
-      }
+      // 清單裡已經移除的客戶
+      for (const n of Object.keys(byName)) for (const pg of byName[n]) await archive(pg.id);
       return res.status(200).json({ ok: true });
     }
 
