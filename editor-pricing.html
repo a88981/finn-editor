@@ -1616,7 +1616,7 @@ function drawQuoteCard(q, mode) {
   const isPostQ = q.planType === 'post';
   const urgRows = q.urgentFee > 0 ? [
     [isPostQ ? '純後製（10min）' : '一整支（10min）', isPostQ ? '標準製作期為 7–12 個工作天，少於 7 個工作天視為急件。' : '標準製作期為 10–14 個工作天，少於 10 個工作天視為急件。', ''],
-    ['工作天計算', '提供檔案隔天起算；不含週六、週日及國定假日。', ''],
+    ['工作天計算', '不含週六、週日及國定假日。', ''],
     ['加急費', '每縮短 1 個工作天，加收 NT$1,500（未稅）。', '']
   ] : [];
   const URG_LINE_H = 28;
@@ -2575,7 +2575,7 @@ function calculate() {
   if (rushFee > 0) extraLines.push('滿檔插單費（製作費用 ' + rushPct + '%，最低 $3,000）：+' + fmt(rushFee) + '\n　　' + rushFormula + '\n　　' + RUSH_NOTE);
   if (urgentFee > 0) extraLines.push('加急費（' + receiveVal.slice(5).replace('-', '/') + '–' + v1Val.slice(5).replace('-', '/') + '，總工作天 ' + deliveryDays + ' 天，少 ' + (urgentThreshold - deliveryDays) + ' 天）：+' + fmt(urgentFee) +
     '\n　　1. ' + (state.type === 'post' ? '純後製（10min）｜標準製作期為 7–12 個工作天，少於 7 個工作天視為急件。' : '一整支（10min）｜標準製作期為 10–14 個工作天，少於 10 個工作天視為急件。') +
-    '\n　　2. 工作天計算｜提供檔案隔天起算；不含週六、週日及國定假日。' +
+    '\n　　2. 工作天計算｜不含週六、週日及國定假日。' +
     '\n　　3. 加急費｜每縮短 1 個工作天，加收 NT$1,500（未稅）。');
   const giftLines = [];
   const pushExtra = (label, amt, isGift, note) => {
