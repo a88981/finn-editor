@@ -952,13 +952,12 @@ const TW_HOLIDAYS = new Set([
   '2027-09-28', '2027-10-11', '2027-10-25', '2027-12-24', '2027-12-31'
 ]);
 
-// 計算工作天：從拿到檔案的隔天算到 V1 交件當天，扣掉六日與國定假日
+// 計算工作天：從提供檔案當天算到 V1 交件當天（兩天都算），扣掉六日與國定假日
 function countWorkdays(fromVal, toVal) {
   const d = new Date(fromVal + 'T00:00:00Z');
   const end = new Date(toVal + 'T00:00:00Z');
   let work = 0, weekend = 0, holiday = 0;
-  if (isNaN(d) || isNaN(end) || end <= d) return { work: 0, weekend: 0, holiday: 0 };
-  d.setUTCDate(d.getUTCDate() + 1);
+  if (isNaN(d) || isNaN(end) || end < d) return { work: 0, weekend: 0, holiday: 0 };
   while (d <= end) {
     const day = d.getUTCDay();
     const key = d.toISOString().slice(0, 10);
