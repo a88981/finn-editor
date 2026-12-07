@@ -1084,9 +1084,9 @@ function baseNotes(planKey, type, baseMins) {
   const m = baseMins || 10;
   // 各方案的 ES 效果密度
   const ES_DENSITY = {
-    A: 'A 方案：每分鐘約 5–9 個 ES 效果（10 分鐘影片約 50–90 個）',
-    B: 'B 方案：每分鐘約 3–6 個 ES 效果（10 分鐘影片約 30–60 個）',
-    C: 'C 方案：每分鐘約 1–3 個 ES 效果（10 分鐘影片約 10–30 個）'
+    A: '每分鐘約 5–9 個 ES 效果（10 分鐘影片約 50–90 個）',
+    B: '每分鐘約 3–6 個 ES 效果（10 分鐘影片約 30–60 個）',
+    C: '每分鐘約 1–3 個 ES 效果（10 分鐘影片約 10–30 個）'
   };
   const es = ES_DENSITY[planKey] ? [ES_DENSITY[planKey]] : [];
   if (type === 'full') {
@@ -2415,7 +2415,7 @@ function calculate() {
   // Breakdown rows
   let rows = [];
   rows.push({
-    label: typeLabel(state.plan, state.type) + ' ' + baseMins + ' 分鐘' +
+    label: (['A','B','C'].indexOf(state.plan) >= 0 ? state.plan + ' 方案：' : '') + typeLabel(state.plan, state.type) + ' ' + baseMins + ' 分鐘' +
            (isReels ? '' : '（' + (state.projType === 'ad' ? '工商' : '非工商') + '）'),
     note: baseNotes(state.plan, state.type, baseMins).map(t => ({ align: 'left', segs: [{ t: t, c: 'user' }] })),
     amt: shownBase, cls: 'highlight'
@@ -2648,7 +2648,7 @@ function calculate() {
 
   // Quote text
   let quote = projName ? '【' + projName + '_報價】\n' : '【剪輯報價】\n';
-  quote += typeLabel(state.plan, state.type) +
+  quote += (['A','B','C'].indexOf(state.plan) >= 0 ? state.plan + ' 方案：' : '') + typeLabel(state.plan, state.type) +
            (isReels ? '' : '（' + (state.projType === 'ad' ? '工商' : '非工商') + '）') + '　預估片長 ' + durLabel + '\n\n';
   quote += '基本報價：' + fmt(shownBase) + '\n';
   if (overtime <= 0 && !state.hideFloat) quote += '超時費：' + fmt(OVERTIME_RATE) + ' / 1m（成片超過 ' + baseMins + 'm 後加收）\n';
