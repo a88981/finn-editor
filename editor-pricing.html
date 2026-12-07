@@ -1082,16 +1082,21 @@ function baseNotes(planKey, type, baseMins) {
   }
   if (planKey === 'D' || !type) return [];
   const m = baseMins || 10;
+  // 各方案的 ES 效果密度
+  const ES_DENSITY = {
+    A: 'A 方案：每分鐘約 5–9 個 ES 效果（10 分鐘影片約 50–90 個）',
+    B: 'B 方案：每分鐘約 3–6 個 ES 效果（10 分鐘影片約 30–60 個）',
+    C: 'C 方案：每分鐘約 1–3 個 ES 效果（10 分鐘影片約 10–30 個）'
+  };
+  const es = ES_DENSITY[planKey] ? [ES_DENSITY[planKey]] : [];
   if (type === 'full') {
     return [
-      '完整剪輯含剪輯、配樂、音效、ES 效果、效果字及 CC 中文字幕',
-      '基本範圍：成品 ' + m + ' 分鐘內、單機拍攝、毛片 1 小時內',
-    ];
+      '完整剪輯含剪輯、配樂、音效、ES 效果、效果字及 CC 中文字幕'
+    ].concat(es, ['基本範圍：成品 ' + m + ' 分鐘內、單機拍攝、毛片 1 小時內']);
   }
   return [
-    '純後製含配樂、音效、ES 效果、效果字及 CC 中文字幕',
-    '基本範圍：初剪 ' + m + ' 分鐘內',
-  ];
+    '純後製含配樂、音效、ES 效果、效果字及 CC 中文字幕'
+  ].concat(es, ['基本範圍：初剪 ' + m + ' 分鐘內']);
 }
 
 // 說明條款（放在圖卡下方）
