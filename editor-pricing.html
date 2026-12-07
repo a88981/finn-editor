@@ -717,6 +717,17 @@ input::placeholder { color: var(--text-dim); }
           oninput="renderCustomScheds(); calculate();"
           style="font-size:13px; padding:6px 10px; flex:1; min-width:140px;" />
       </div>
+      <!-- 貼上日程自動判斷 -->
+      <div style="border:1px dashed var(--border2); padding:10px 12px; display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:12px; color:var(--mid);">貼上日程，自動判斷填入下方日期</div>
+        <textarea id="sched-paste" rows="4" placeholder="例如：&#10;10/6 給檔案&#10;10/14 初剪，10/16 回饋&#10;10/25 V1，V1 回饋 10/28&#10;11/5 定剪上片"
+          style="font-size:13px; padding:8px 10px; resize:vertical; font-family:'Noto Sans TC',sans-serif; line-height:1.6;"></textarea>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button onclick="parseSchedPaste()" style="padding:7px 14px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; font-size:12px; font-family:'Noto Sans TC',sans-serif;">判斷並填入</button>
+          <button onclick="document.getElementById('sched-paste').value='';document.getElementById('sched-paste-result').innerHTML='';" style="padding:7px 12px; border:1px solid var(--border2); background:transparent; cursor:pointer; font-size:12px; color:var(--text-dim); font-family:'Noto Sans TC',sans-serif;">清除</button>
+        </div>
+        <div id="sched-paste-result" style="font-size:12px; line-height:1.8; color:var(--mid);"></div>
+      </div>
       <div style="height:1px; background:var(--line); margin:2px 0 4px;"></div>
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
         <label style="font-size:12px; color:var(--mid); width:110px; flex-shrink:0; font-weight:600; color:var(--ink);">提供檔案</label>
@@ -844,6 +855,89 @@ const PLANS = {
 const DEFAULT_PLANS = JSON.parse(JSON.stringify(PLANS));   // 供「還原預設價」使用
 const OVERTIME_RATES = { regular: 850, loyal: 800 };
 const URGENT_RATE = 1500;
+
+// ── 貼上日程 → 自動判斷填入 ─────────────────────────
+// 依關鍵字判斷每個日期屬於哪個階段；沒寫年份時，取離今天最近、合理的年份
+const SCHED_FIELDS = [
+  { id: 'sched-final',    label: 'FINAL',   kw: /final|定剪|定稿|完稿|最終|上片|完成|結案/i },
+  { id: 'sched-v2',       label: 'V2 交件',  kw: /v\s*2|第二版|二修/i },
+  { id: 'sched-v1',       label: 'V1 交件',  kw: /v\s*1|第一版|一修|精剪/i },
+  { id: 'sched-draft',    label: '初剪交件', kw: /初剪|順剪|粗剪|draft/i },
+  { id: 'sched-start',    label: '開始剪輯', kw: /開始|開剪|開工|著手/i },
+  { id: 'sched-receive',  label: '提供檔案', kw: /檔案|素材|毛片|交檔|給檔|收檔|拍攝|拍完|提供/i }
+];
+const FB_KW = /回饋|回覆|意見|修改|feedback|確認/i;
+const FB_MAP = { 'sched-draft': 'sched-draft-fb', 'sched-v1': 'sched-v1-fb', 'sched-v2': 'sched-v2-fb' };
+const FB_LABEL = { 'sched-draft-fb': '初剪回饋', 'sched-v1-fb': 'V1 回饋', 'sched-v2-fb': 'V2 回饋' };
+
+function guessYear(m, d) {
+  const now = new Date();
+  const y = now.getFullYear();
+  // 比今天早超過 2 個月的日期，視為明年
+  const cand = new Date(y, m - 1, d);
+  const diffDays = (cand - now) / 86400000;
+  return diffDays < -60 ? y + 1 : y;
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function parseSchedPaste() {
+  const text = document.getElementById('sched-paste').value;
+  const out = document.getElementById('sched-paste-result');
+  if (!text.trim()) { out.innerHTML = '請先貼上日程'; return; }
+  const dateRe = /(?:(\d{4})\s*[\/\.\-年]\s*)?(\d{1,2})\s*[\/\.\-月]\s*(\d{1,2})\s*[日號号]?/g;
+  // 依標點切成小段，每段配一個日期
+  const chunks = text.split(/[\n，,、；;。]+/).map(function (c) { return c.trim(); }).filter(Boolean);
+  const found = {};
+  const unknown = [];
+  let lastStage = null;
+  chunks.forEach(function (chunk) {
+    dateRe.lastIndex = 0;
+    const dates = [];
+    let mm;
+    while ((mm = dateRe.exec(chunk))) {
+      const m = parseInt(mm[2], 10), d = parseInt(mm[3], 10);
+      if (m < 1 || m > 12 || d < 1 || d > 31) continue;
+      const y = mm[1] ? parseInt(mm[1], 10) : guessYear(m, d);
+      dates.push(y + '-' + pad2(m) + '-' + pad2(d));
+    }
+    const words = chunk.replace(dateRe, ' ');
+    let stage = null;
+    for (let i = 0; i < SCHED_FIELDS.length; i++) {
+      if (SCHED_FIELDS[i].kw.test(words)) { stage = SCHED_FIELDS[i].id; break; }
+    }
+    const isFb = FB_KW.test(words);
+    let target = null;
+    if (isFb) {
+      const base = stage && FB_MAP[stage] ? stage : (lastStage && FB_MAP[lastStage] ? lastStage : null);
+      target = base ? FB_MAP[base] : null;
+    } else {
+      target = stage;
+    }
+    if (stage) lastStage = stage;
+    if (!dates.length) return;
+    if (target) found[target] = dates[0];
+    else unknown.push(chunk);
+  });
+
+  const ids = Object.keys(found);
+  if (!ids.length) {
+    out.innerHTML = '<span style="color:var(--red)">沒有判斷出日期，請確認格式（例如 10/6 給檔案）</span>';
+    return;
+  }
+  const order = ['sched-receive','sched-start','sched-draft','sched-draft-fb','sched-v1','sched-v1-fb','sched-v2','sched-v2-fb','sched-final'];
+  const lines = [];
+  order.forEach(function (id) {
+    if (!found[id]) return;
+    document.getElementById(id).value = found[id];
+    const f = SCHED_FIELDS.find(function (x) { return x.id === id; });
+    const label = f ? f.label : FB_LABEL[id];
+    lines.push('✓ ' + label + '：' + found[id].replace(/-/g, '/'));
+  });
+  if (unknown.length) lines.push('<span style="color:var(--red)">未判斷：' + unknown.join('｜') + '（請手動填入）</span>');
+  lines.push('<span style="color:var(--text-dim)">已填入下方欄位，請再看一眼是否正確</span>');
+  out.innerHTML = lines.join('<br>');
+  calculate();
+}
 
 // 台灣國定假日（政府行政機關辦公日曆表，只列落在平日的放假日與補假）
 // 之後年份公布時，照格式加進來即可
