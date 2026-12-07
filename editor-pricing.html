@@ -1090,7 +1090,7 @@ function baseNotes(planKey, type, baseMins) {
   }
   return [
     '純後製含配樂、音效、ES 效果、效果字及 CC 中文字幕',
-    '基本範圍：成品 ' + m + ' 分鐘內',
+    '基本範圍：初剪 ' + m + ' 分鐘內',
   ];
 }
 
@@ -2404,7 +2404,7 @@ function calculate() {
       rows.push({
         label: '超時費',
         sub: '超過 ' + baseMins + ' 分鐘，每分鐘 $' + OVERTIME_RATE.toLocaleString(),
-        note: [{ align: 'sub', kind: 'calc', segs: [P('此次成品長度 '), K(durLabel), P('，超出 '),
+        note: [{ align: 'sub', kind: 'calc', segs: [P(state.type === 'post' ? '此次初剪長度 ' : '此次成品長度 '), K(durLabel), P('，超出 '),
                  K(overMin + ' 分鐘'), P(' × $' + OVERTIME_RATE.toLocaleString())] }],
         amt: overtime, sign: '+'
       });
@@ -2582,7 +2582,7 @@ function calculate() {
           ? '基本範圍：成品 ' + baseMins + ' 分鐘內，0.5 分鐘以 1 分鐘計算；超出部分依下列費率加計'
           : state.type === 'full'
           ? '基本範圍：成品 ' + baseMins + ' 分鐘內、單機拍攝、毛片 1 小時內；超出部分依下列費率加計'
-          : '基本範圍：成品 ' + baseMins + ' 分鐘內；超出部分依下列費率加計')
+          : '基本範圍：初剪 ' + baseMins + ' 分鐘內；超出部分依下列費率加計')
       : '',
     spec: (function () {
       if (!state.plan || !state.type || (state.plan === 'D' && !isReels)) return [];
@@ -2625,7 +2625,7 @@ function calculate() {
   quote += '\n';
   // Extra items
   const extraLines = [];
-  if (overtime > 0) extraLines.push('成品超時 ' + overMins + ' 分鐘（每 1 分鐘 $' + OVERTIME_RATE.toLocaleString() + '）：+' + fmt(overtime));
+  if (overtime > 0) extraLines.push((state.type === 'post' ? '初剪超時 ' : '成品超時 ') + overMins + ' 分鐘（每 1 分鐘 $' + OVERTIME_RATE.toLocaleString() + '）：+' + fmt(overtime));
   if (rushFee > 0) extraLines.push('滿檔插單費（製作費用 ' + rushPct + '%，最低 $3,000）：+' + fmt(rushFee) + '\n　　' + rushFormula + '\n　　' + RUSH_NOTE);
   if (urgentFee > 0) extraLines.push('加急費（' + receiveVal.slice(5).replace('-', '/') + '–' + v1Val.slice(5).replace('-', '/') + '，總工作天 ' + deliveryDays + ' 天，少 ' + (urgentThreshold - deliveryDays) + ' 天）：+' + fmt(urgentFee) +
     '\n　　1. ' + (state.type === 'post' ? '純後製（10min）｜標準製作期為 7–12 個工作天，少於 7 個工作天視為急件。' : '一整支（10min）｜標準製作期為 10–14 個工作天，少於 10 個工作天視為急件。') +
