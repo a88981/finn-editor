@@ -19,6 +19,7 @@ input,select,textarea{font-family:inherit;outline:none;}
 .num{font-family:"Noto Serif TC",serif;font-weight:500;letter-spacing:0;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;}
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .row-hover:hover{background:#faf8f0;}
+
 </style></head><body>
 <div id="root"></div>
 <script>
@@ -56,6 +57,9 @@ var ACCOUNTS=[
   {name:"素材授權",   type:"成本", group:"外包與素材"},
   {name:"專案器材",   type:"成本", group:"專案直接支出"},
   {name:"專案交通",   type:"成本", group:"專案直接支出"},
+
+  {name:"商品製作",   type:"成本", group:"週邊商品"},
+  {name:"包材運費",   type:"成本", group:"週邊商品"},
 
   {name:"軟體訂閱",   type:"費用", group:"軟體與設備"},
   {name:"設備器材",   type:"費用", group:"軟體與設備"},
@@ -253,7 +257,10 @@ var DEMO_INVOICES=[
   {id:"iv2",no:"AB12345679",date:"2026-08-31",net:2500,buyerTitle:"阿滴英文有限公司",
    buyerVat:"12345678",note:"封面圖",projectIds:["d1"]},
   {id:"iv3",no:"CD22334455",date:"2026-08-10",net:17000,buyerTitle:"麥卡貝網路電視",
-   buyerVat:"87654321",note:"剪輯費",projectIds:["d5"]},
+   buyerVat:"87654321",buyerMail:"michelle@pressplaymedia.com.tw",
+   note:"",projectIds:["d5"]},
+  {id:"iv5",no:"HZ99887766",date:"2026-07-12",net:3600,buyerTitle:"個人",
+   buyerVat:"",buyerMail:"",note:"占卜諮詢",projectIds:[]},
   {id:"iv4",no:"CD22334460",date:"2026-07-28",net:13000,buyerTitle:"DoDoMen 有限公司",
    buyerVat:"24681357",note:"剪輯費",projectIds:["d4"]}
 ];
@@ -388,6 +395,8 @@ function parseDetail(raw){
 // 科目用關鍵字猜，猜錯在預覽裡改
 var IMPORT_RULES=[
   {acct:"牌卡道具", unit:"占卜", re:/塔羅|牌卡|神諭|靈籤|占卜|水晶|蠟燭|tarot|oracle/i},
+  {acct:"商品製作", unit:"暖暖", re:/印刷|打樣|製版|壓克力|徽章|吊飾|貼紙|胸章|週邊|周邊|客製|工廠/i},
+  {acct:"包材運費", unit:"暖暖", re:/紙箱|氣泡|包材|包裝|夾鏈|宅配|黑貓|超商店到店|寄件/i},
   {acct:"手續費",   unit:"共同", re:/服務費|手續費|金流|匯費|運費/i},
   {acct:"軟體訂閱", unit:"共同", re:/adobe|google|notion|dropbox|figma|openai|claude|訂閱|雲端|空間/i},
   {acct:"設備器材", unit:"小玩", re:/硬碟|記憶卡|電腦|相機|鏡頭|螢幕|鍵盤|滑鼠|麥克風|耳機/i},
@@ -1282,6 +1291,13 @@ function App(){
           saveVatPaidRemote(local).catch(function(e){
             console.warn("營業稅紀錄上傳失敗",e);});
         }
+        // 舊版 notion.js 不會回傳買方信箱，存了也會不見，直接講出來
+        var ivs=r[2]||[];
+        if(ivs.length&&ivs.every(function(v){return v.buyerMail===undefined;})){
+          setTimeout(function(){
+            showT("買方信箱沒存回 Notion：notion.js 還是舊版，或發票資料庫少了「買方信箱」欄位");
+          },1200);
+        }
         setLoading(false);
       });
   },[]);
@@ -1465,22 +1481,36 @@ function App(){
   // 買方抬頭／統編會自己記起來：從開過的發票學，常用的排前面
   // 還沒開票就先填好的抬頭統編，存在這台瀏覽器裡，下次同一個客戶自動帶出來
   function savedBuyers(){
-    try{return JSON.parse(localStorage.getItem("finn-buyers")||"{}");}
-    catch(e){return {};}
+    var raw={};
+    try{raw=JSON.parse(localStorage.getItem("finn-buyers")||"{}");}catch(e){}
+    // 相容舊格式：以前存的是單一 mail 字串，或純字串陣列
+    Object.keys(raw).forEach(function(c){
+      var b=raw[c]||{};
+      var out=[];
+      (b.mails||[]).forEach(function(x){
+        if(typeof x==="string")out.push({addr:x,at:""});
+        else if(x&&x.addr)out.push({addr:x.addr,at:x.at||""});
+      });
+      if(b.mail&&!out.some(function(x){return x.addr===b.mail;}))
+        out.unshift({addr:b.mail,at:""});
+      b.mails=out;
+      raw[c]=b;
+    });
+    return raw;
   }
   function rememberBuyer(ps,d){
     if(!d||!(d.buyerTitle||"").trim())return;
     try{
       var m=savedBuyers();
       var mail=(d.buyerMail||"").trim();
+      var now2=todayISO();
       clientsOf(ps).forEach(function(c){
         var old=m[c]||{};
-        // 同一家公司可能有不同請款人，信箱存成清單，最近用的排前面
+        // 同一家公司可能有不同請款人，信箱存成清單，附上填寫日期
         var mails=(old.mails||[]).slice();
-        if(old.mail&&mails.indexOf(old.mail)<0)mails.push(old.mail);
         if(mail){
-          mails=mails.filter(function(x){return x!==mail;});
-          mails.unshift(mail);
+          mails=mails.filter(function(x){return x.addr!==mail;});
+          mails.unshift({addr:mail,at:now2});
         }
         m[c]={title:(d.buyerTitle||"").trim(),vatNo:(d.buyerVat||"").trim(),
               mails:mails.slice(0,8)};
@@ -1518,17 +1548,19 @@ function App(){
       var b=sv[c];if(!b||!b.title)return;
       var k=b.title+"|"+(b.vatNo||"");
       var localMails=(b.mails||[]).slice();
-      if(b.mail&&localMails.indexOf(b.mail)<0)localMails.unshift(b.mail);
       if(map[k]){
         if(map[k].clients.indexOf(c)<0)map[k].clients.push(c);
-        localMails.forEach(function(addr){
-          var has=false;
-          map[k].mails.forEach(function(x){if(x.addr===addr)has=true;});
-          if(!has)map[k].mails.push({addr:addr,n:0,last:""});
+        localMails.forEach(function(lm){
+          var hit=null;
+          map[k].mails.forEach(function(x){if(x.addr===lm.addr)hit=x;});
+          // 本機填的日期如果比較新就蓋過去，剛存的才不會被舊發票壓下去
+          if(hit){if((lm.at||"")>(hit.last||""))hit.last=lm.at||"";}
+          else map[k].mails.push({addr:lm.addr,n:0,last:lm.at||""});
         });
         return;}
       map[k]={title:b.title,vatNo:b.vatNo||"",
-        mails:localMails.map(function(addr){return {addr:addr,n:0,last:""};}),
+        mails:localMails.map(function(lm){
+          return {addr:lm.addr,n:0,last:lm.at||""};}),
         n:0,clients:[c],last:""};
       out.push(map[k]);
     });
@@ -3280,7 +3312,8 @@ function App(){
     // 展開 / 開票日 / 發票號碼 / 買方 / 內容 / 未稅 / 稅額 / 含稅合計 / 操作
     // 展開 / 開票日 / 發票號碼 / 買方 / 內容 / 未稅 / 稅額 / 含稅合計 / 操作
     // fr 寫成 minmax(0,fr)，六位數的合計才不會把表格撐爆、折成兩行
-    var SGC2="24px 78px 100px minmax(0,1fr) minmax(0,0.75fr) 104px 86px 110px 58px";
+    // 展開 / 開票日 / 號碼 / 買方 / 內容 / 案子 / 未稅 / 稅額 / 含稅 / 操作
+    var SGC2="24px 72px 96px minmax(0,0.9fr) 76px minmax(0,1fr) 98px 80px 104px 30px";
     function renderGroup(g){
       var open=!!salesOpen[g.key];
       var multi=g.invs.length>1;
@@ -3290,16 +3323,24 @@ function App(){
         if(v.note&&notes.indexOf(v.note)<0)notes.push(v.note);});
       var bad=g.projs.length>0&&g.pSum!==g.net
         &&mismatches.indexOf(g)>=0;
+      // 本來就沒掛案子的（單開一張）跟「掛了但找不到」要分開看
+      var linkedN=0;
+      g.invs.forEach(function(v){linkedN+=(v.projectIds||[]).length;});
+      var lost=linkedN>0&&g.projs.length===0;
+      var hasDetail=multi||g.projs.length>0||lost;
       return h("div",{key:g.key},
         // 一組（拆單的話就是好幾張加起來）
         h("div",{className:"row-hover",
-            onClick:function(){setSalesOpen(function(o){
-              var n=Object.assign({},o);
-              if(n[g.key])delete n[g.key];else n[g.key]=true;return n;});},
+            onClick:function(){
+              if(!hasDetail)return;        // 沒東西可展開就不要展
+              setSalesOpen(function(o){
+                var n=Object.assign({},o);
+                if(n[g.key])delete n[g.key];else n[g.key]=true;return n;});},
             style:{display:"grid",gridTemplateColumns:SGC2,gap:8,padding:"10px 14px",
               borderBottom:"0.5px solid "+C.brd,fontSize:12.5,alignItems:"center",
               cursor:"pointer",background:open?"#fdfcf8":"transparent"}},
-          h("div",{style:{fontSize:11,color:C.txt3,textAlign:"center"}},open?"▾":"▸"),
+          h("div",{style:{fontSize:11,color:C.txt3,textAlign:"center"}},
+            hasDetail?(open?"▾":"▸"):""),
           h("div",{style:{fontSize:11.5,color:C.txt2}},
             first.date
               ? first.date.slice(5)+(sameDate?"":" 等")
@@ -3308,20 +3349,35 @@ function App(){
             color:multi?C.txt2:(first.no?C.txt:C.err),
             fontWeight:multi?700:400}},
             multi?g.invs.length+" 張．拆單":(first.no||"缺號碼")),
-          h("div",{style:{minWidth:0}},
+          h("div",{className:"cell-edit",
+              onClick:function(ev){ev.stopPropagation();openInvoiceEdit(first);},
+              title:"點一下編輯這張發票",
+              style:{minWidth:0}},
             h("div",{style:{fontSize:12.5,fontWeight:700,color:C.txt,
               whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},
               first.buyerTitle
                 ||h("span",{style:{color:C.txt3,fontWeight:400}},"未填抬頭")),
-            h("div",{style:{fontSize:10,color:C.txt3,marginTop:1,
+            h("div",{title:first.buyerMail||"",
+              style:{fontSize:10,color:C.txt3,marginTop:1,
               whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},
-              (first.buyerVat?"統編 "+first.buyerVat+"　":"")
-              +g.projs.length+" 支案子"
+              (first.buyerVat?"統編 "+first.buyerVat:"")
               +(first.buyerMail?"　"+first.buyerMail:""))
           ),
-          h("div",{style:{fontSize:11.5,color:C.txt2,whiteSpace:"nowrap",
-            overflow:"hidden",textOverflow:"ellipsis"}},
+          h("div",{title:notes.join("＋"),
+            style:{fontSize:11.5,color:notes.length?C.txt2:C.txt3,
+              whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},
             notes.length?notes.join("＋"):"—"),
+          (function(){
+            var names=g.projs.map(function(p){return p.name||"未命名";});
+            return h("div",{className:"cell-edit",
+              onClick:function(ev){ev.stopPropagation();openInvoiceEdit(first);},
+              title:(names.length?names.join("\n")+"\n\n":"")+"點一下編輯這張發票",
+              style:{fontSize:11.5,color:names.length?C.txt2:C.txt3,
+                whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},
+              names.length===0?"—"
+                :(names.length<=2?names.join("、")
+                   :names[0]+" 等 "+names.length+" 支"));
+          })(),
           h("div",{className:"num",style:{textAlign:"right",fontSize:14,
             fontWeight:600,color:bad?C.err:C.txt}},NT(g.net)),
           h("div",{className:"num",style:{textAlign:"right",fontSize:14,
@@ -3329,18 +3385,14 @@ function App(){
           h("div",{className:"num",style:{textAlign:"right",fontSize:14,
             fontWeight:600}},NT(g.net+g.vat)),
           h("div",{style:{display:"flex",gap:6,justifyContent:"flex-end"}},
-            h("span",{onClick:function(ev){ev.stopPropagation();
-                openInvoiceEdit(first);},
-              style:{fontSize:11,color:C.txt2,cursor:"pointer",
-                textDecoration:"underline"}},"編輯"),
             multi?null:h("span",{onClick:function(ev){ev.stopPropagation();
                 removeInvoiceRec(first);},
               title:"刪掉這筆紀錄",
-              style:{fontSize:13,color:C.txt3,cursor:"pointer"}},"×")
+              style:{fontSize:14,color:C.txt3,cursor:"pointer"}},"×")
           )
         ),
         // 展開：拆單的話先列每一張，再列涵蓋的案子
-        open&&h("div",{style:{background:"#fdfcf8",
+        open&&hasDetail&&h("div",{style:{background:"#fdfcf8",
             borderBottom:"0.5px solid "+C.brd,padding:"8px 14px 9px 46px"}},
           multi&&h("div",{style:{marginBottom:9}},
             h("div",{style:{fontSize:10,color:C.txt3,fontWeight:700,marginBottom:4}},
@@ -3369,11 +3421,14 @@ function App(){
               );
             })
           ),
-          h("div",{style:{fontSize:10,color:C.txt3,fontWeight:700,marginBottom:4}},
+          (g.projs.length>0||lost)&&h("div",{style:{fontSize:10,color:C.txt3,
+            fontWeight:700,marginBottom:4}},
             multi?"這組發票涵蓋的案子":"這張發票涵蓋的案子"),
-          g.projs.length===0
+          lost
             ? h("div",{style:{fontSize:11.5,color:C.err}},
-                "找不到對應的案子（可能案子被刪了或換了名字）")
+                "掛了 "+linkedN+" 支案子但找不到（可能案子被刪了或換了名字）")
+            : g.projs.length===0
+            ? null
             : g.projs.map(function(pp){
                 return h("div",{key:pp.id,style:{display:"flex",gap:9,
                     alignItems:"baseline",padding:"3px 0",fontSize:12}},
@@ -3547,6 +3602,8 @@ function App(){
             gap:10,flexWrap:"wrap"}},
           h("span",{style:{fontSize:11,fontWeight:700,color:C.txt2}},
             "已開立的發票　"+shownN+" 張"),
+          h("span",{style:{fontSize:10.5,color:C.txt3}},
+            "點買方或案子可以編輯，點其他地方展開"),
           paidN>0&&h("span",{style:{fontSize:10.5,color:C.txt3}},
             "已收款 "+paidN+" 張收在下面"),
           h("div",{style:{flex:1}}),
@@ -3560,7 +3617,9 @@ function App(){
                   padding:"8px 14px",borderBottom:"1px solid "+C.brd,background:"#fdfcf8"}},
                 h("div",{style:thStyle},""),
                 h("div",{style:thStyle},"開票日"),h("div",{style:thStyle},"發票號碼"),
-                h("div",{style:thStyle},"買方"),h("div",{style:thStyle},"內容"),
+                h("div",{style:thStyle},"買方"),
+                h("div",{style:thStyle},"內容"),
+                h("div",{style:thStyle},"案子"),
                 h("div",{style:Object.assign({textAlign:"right"},thStyle)},"未稅"),
                 h("div",{style:Object.assign({textAlign:"right"},thStyle)},"稅額"),
                 h("div",{style:Object.assign({textAlign:"right"},thStyle)},"含稅合計"),
@@ -3576,7 +3635,7 @@ function App(){
                   gridTemplateColumns:SGC2,gap:8,padding:"9px 14px",
                   background:"#fdfcf8",borderBottom:"1px solid "+C.brd,
                   fontSize:12.5,alignItems:"center"}},
-                h("div",{style:{gridColumn:"1 / 6",fontSize:10,fontWeight:700,
+                h("div",{style:{gridColumn:"1 / 7",fontSize:10,fontWeight:700,
                   color:C.txt3}},"待收款小計　"+shownN+" 張"),
                 h("div",{className:"num",style:{textAlign:"right",fontSize:14,
                   whiteSpace:"nowrap"}},NT(shownT.net)),
@@ -3601,7 +3660,7 @@ function App(){
                         background:open?"#fdfcf8":"#fbfaf6"}},
                     h("div",{style:{fontSize:11,color:C.txt3,textAlign:"center"}},
                       open?"\u25be":"\u25b8"),
-                    h("div",{style:{gridColumn:"2 / 6",fontSize:12,color:C.txt3,
+                    h("div",{style:{gridColumn:"2 / 7",fontSize:12,color:C.txt3,
                       whiteSpace:"nowrap",overflow:"hidden",
                       textOverflow:"ellipsis"}},
                       h("span",{style:{color:C.txt2,fontWeight:700}},
@@ -3623,7 +3682,7 @@ function App(){
 
               h("div",{style:{display:"grid",gridTemplateColumns:SGC2,gap:8,
                   padding:"10px 14px",background:C.card2,fontSize:12.5,alignItems:"center"}},
-                h("div",{style:{gridColumn:"1 / 6",fontSize:10,fontWeight:700,color:C.txt3}},
+                h("div",{style:{gridColumn:"1 / 7",fontSize:10,fontWeight:700,color:C.txt3}},
                   (pidx===0?"全年合計":"本期合計")+"　"+periodInv.length+" 張"),
                 h("div",{className:"num",style:{textAlign:"right",fontSize:15,
                   fontWeight:600,whiteSpace:"nowrap"}},NT(sT.net)),
