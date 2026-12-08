@@ -3313,7 +3313,7 @@ function App(){
     // 展開 / 開票日 / 發票號碼 / 買方 / 內容 / 未稅 / 稅額 / 含稅合計 / 操作
     // fr 寫成 minmax(0,fr)，六位數的合計才不會把表格撐爆、折成兩行
     // 展開 / 開票日 / 號碼 / 買方 / 內容 / 案子 / 未稅 / 稅額 / 含稅 / 操作
-    var SGC2="24px 72px 96px minmax(0,0.9fr) 76px minmax(0,1fr) 98px 80px 104px 30px";
+    var SGC2="24px 66px 92px minmax(0,0.9fr) 72px minmax(0,1.15fr) 80px 64px 86px 26px";
     function renderGroup(g){
       var open=!!salesOpen[g.key];
       var multi=g.invs.length>1;
@@ -3368,22 +3368,34 @@ function App(){
               whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},
             notes.length?notes.join("＋"):"—"),
           (function(){
-            var names=g.projs.map(function(p){return p.name||"未命名";});
+            // 一個案子一行，前面掛客戶名
+            var lines=g.projs.map(function(p){
+              return {cli:String(p.client||"").replace(/[^一-鿿A-Za-z0-9 ]/g,"").trim(),
+                      name:p.name||"未命名"};
+            });
             return h("div",{className:"cell-edit",
               onClick:function(ev){ev.stopPropagation();openInvoiceEdit(first);},
-              title:(names.length?names.join("\n")+"\n\n":"")+"點一下編輯這張發票",
-              style:{fontSize:11.5,color:names.length?C.txt2:C.txt3,
-                whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}},
-              names.length===0?"—"
-                :(names.length<=2?names.join("、")
-                   :names[0]+" 等 "+names.length+" 支"));
+              title:(lines.length
+                      ?lines.map(function(x){return (x.cli?x.cli+"｜":"")+x.name;}).join("\n")+"\n\n"
+                      :"")+"點一下編輯這張發票",
+              style:{fontSize:11.5,color:C.txt2,minWidth:0,
+                display:"flex",flexDirection:"column",gap:2}},
+              lines.length===0
+                ?h("div",{style:{color:C.txt3}},"—")
+                :lines.map(function(x,i){
+                    return h("div",{key:i,style:{display:"flex",gap:5,minWidth:0,
+                        alignItems:"baseline",lineHeight:1.3}},
+                      x.cli?h("span",{style:{fontSize:10,color:C.txt3,flex:"0 0 auto"}},x.cli):null,
+                      h("span",{style:{minWidth:0,overflow:"hidden",
+                        textOverflow:"ellipsis",whiteSpace:"nowrap"}},x.name));
+                  }));
           })(),
-          h("div",{className:"num",style:{textAlign:"right",fontSize:14,
-            fontWeight:600,color:bad?C.err:C.txt}},NT(g.net)),
-          h("div",{className:"num",style:{textAlign:"right",fontSize:14,
-            color:C.wrn,fontWeight:600}},NT(g.vat)),
-          h("div",{className:"num",style:{textAlign:"right",fontSize:14,
-            fontWeight:600}},NT(g.net+g.vat)),
+          h("div",{className:"num",style:{textAlign:"right",fontSize:12.5,
+            fontWeight:600,whiteSpace:"nowrap",color:bad?C.err:C.txt}},NT(g.net)),
+          h("div",{className:"num",style:{textAlign:"right",fontSize:12.5,
+            color:C.wrn,fontWeight:600,whiteSpace:"nowrap"}},NT(g.vat)),
+          h("div",{className:"num",style:{textAlign:"right",fontSize:12.5,
+            fontWeight:600,whiteSpace:"nowrap"}},NT(g.net+g.vat)),
           h("div",{style:{display:"flex",gap:6,justifyContent:"flex-end"}},
             multi?null:h("span",{onClick:function(ev){ev.stopPropagation();
                 removeInvoiceRec(first);},
@@ -3637,11 +3649,11 @@ function App(){
                   fontSize:12.5,alignItems:"center"}},
                 h("div",{style:{gridColumn:"1 / 7",fontSize:10,fontWeight:700,
                   color:C.txt3}},"待收款小計　"+shownN+" 張"),
-                h("div",{className:"num",style:{textAlign:"right",fontSize:14,
+                h("div",{className:"num",style:{textAlign:"right",fontSize:12.5,
                   whiteSpace:"nowrap"}},NT(shownT.net)),
-                h("div",{className:"num",style:{textAlign:"right",fontSize:14,
+                h("div",{className:"num",style:{textAlign:"right",fontSize:12.5,
                   color:C.wrn,whiteSpace:"nowrap"}},NT(shownT.vat)),
-                h("div",{className:"num",style:{textAlign:"right",fontSize:14,
+                h("div",{className:"num",style:{textAlign:"right",fontSize:12.5,
                   whiteSpace:"nowrap"}},NT(shownT.net+shownT.vat)),
                 h("div",null,"")
               ),
@@ -3668,11 +3680,11 @@ function App(){
                           :pm.m.slice(0,4)+" / "+pm.m.slice(5)+" \u6708"),
                       h("span",{style:{marginLeft:8}},"\u5df2\u6536\u6b3e "+pm.n+" \u5f35")
                     ),
-                    h("div",{className:"num",style:{textAlign:"right",fontSize:13,
+                    h("div",{className:"num",style:{textAlign:"right",fontSize:12,
                       color:C.txt3,whiteSpace:"nowrap"}},NT(pm.net)),
-                    h("div",{className:"num",style:{textAlign:"right",fontSize:13,
+                    h("div",{className:"num",style:{textAlign:"right",fontSize:12,
                       color:C.txt3,whiteSpace:"nowrap"}},NT(pm.vat)),
-                    h("div",{className:"num",style:{textAlign:"right",fontSize:13,
+                    h("div",{className:"num",style:{textAlign:"right",fontSize:12,
                       color:C.txt3,whiteSpace:"nowrap"}},NT(pm.net+pm.vat)),
                     h("div",null,"")
                   ),
@@ -3684,11 +3696,11 @@ function App(){
                   padding:"10px 14px",background:C.card2,fontSize:12.5,alignItems:"center"}},
                 h("div",{style:{gridColumn:"1 / 7",fontSize:10,fontWeight:700,color:C.txt3}},
                   (pidx===0?"全年合計":"本期合計")+"　"+periodInv.length+" 張"),
-                h("div",{className:"num",style:{textAlign:"right",fontSize:15,
+                h("div",{className:"num",style:{textAlign:"right",fontSize:13.5,
                   fontWeight:600,whiteSpace:"nowrap"}},NT(sT.net)),
-                h("div",{className:"num",style:{textAlign:"right",fontSize:15,
+                h("div",{className:"num",style:{textAlign:"right",fontSize:13.5,
                   fontWeight:600,color:C.wrn,whiteSpace:"nowrap"}},NT(sT.vat)),
-                h("div",{className:"num",style:{textAlign:"right",fontSize:15,
+                h("div",{className:"num",style:{textAlign:"right",fontSize:13.5,
                   fontWeight:600,whiteSpace:"nowrap"}},NT(sT.net+sT.vat)),
                 h("div",null,"")
               )
