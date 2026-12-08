@@ -7,56 +7,61 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏱</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Noto+Serif+TC:wght@300;400;500;600&family=Noto+Sans+TC:wght@300;400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --yellow:#E8B340;--yellow-mid:#B8862A;--yellow-soft:#F5E6B8;--yellow-pale:#FFF8DC;--yellow-lightest:#FFFBEC;
-  --ink:#1A1F2E;--ink-soft:#5A6275;--ink-light:#9BA1B0;
-  --paper:#FAFAF7;--line:#E5E7ED;--line-soft:#F0F2F6;
-  --green:#5a8a3a;--red:#A32D2D;
+  /* 剪輯助理 V44 同一套 */
+  --yellow:#f2b824;--yellow-mid:#8a6200;--yellow-soft:#fce99a;--yellow-pale:#fff1c4;--yellow-lightest:#fff9ea;
+  --gold-label:#e0a614;
+  --ink:#333333;--ink-soft:#6b6b6b;--ink-light:#a6a6a6;
+  --paper:#ffffff;--page:#fafafa;--fill:#f6f6f6;
+  --line:#ececec;--line-soft:#f4f4f4;
+  --green:#4f9a68;--red:#c25454;--amber:#e08a1e;
+  --r-card:16px;--r-box:12px;--r-in:10px;--r-pill:999px;
+  --shadow:0 1px 3px rgba(0,0,0,0.05);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{font-size:110%}
-html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter',sans-serif;font-weight:400;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh}
-.viewport{padding:32px 16px 60px;display:flex;justify-content:center}
-.a4{width:100%;max-width:680px;background:var(--paper);padding:32px 40px 28px;position:relative;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 20px 60px rgba(180,140,40,0.10),0 8px 20px rgba(180,140,40,0.05);display:flex;flex-direction:column}
+html{font-size:100%}
+html,body{background:var(--page);color:var(--ink);font-family:'Noto Sans TC','Montserrat',sans-serif;font-weight:400;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh}
+.viewport{padding:26px 16px 60px;display:flex;justify-content:center}
+.a4{width:100%;max-width:700px;background:transparent;padding:0;position:relative;box-shadow:none;display:flex;flex-direction:column}
 
-.corner-l{position:absolute;top:22px;left:36px;font-family:'Inter',sans-serif;font-size:10px;color:var(--ink-light);letter-spacing:0.3em;text-transform:uppercase;font-weight:500}
-.corner-r{position:absolute;top:22px;right:64px;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:13px;color:var(--ink-light)}
+.corner-l{position:absolute;top:22px;left:36px;font-family:'Montserrat',sans-serif;font-size:10px;color:var(--ink-light);letter-spacing:0.3em;text-transform:uppercase;font-weight:500}
+.corner-r{position:absolute;top:22px;right:64px;font-family:'Montserrat',sans-serif;font-size:13px;color:var(--ink-light)}
 
 /* Settings gear menu */
-.gear-btn{position:absolute;top:20px;right:30px;width:22px;height:22px;border:none;background:transparent;cursor:pointer;color:var(--ink-light);font-size:13px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;border-radius:3px}
+.gear-btn{position:absolute;top:20px;right:30px;width:22px;height:22px;border:none;background:transparent;cursor:pointer;color:var(--ink-light);font-size:13px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;border-radius:var(--r-pill)}
 .gear-btn:hover{background:var(--yellow-lightest);color:var(--yellow-mid)}
-.gear-menu{position:absolute;top:50px;right:36px;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,0.08);z-index:50;min-width:160px;padding:4px 0}
+.gear-menu{position:absolute;top:50px;right:36px;background:#fff;border:1px solid var(--line);border-radius:var(--r-card);box-shadow:0 4px 16px rgba(0,0,0,0.08);z-index:50;min-width:160px;padding:4px 0}
 .gear-item{display:block;width:100%;padding:9px 16px;background:transparent;border:none;text-align:left;font-family:'Noto Sans TC',sans-serif;font-size:13px;color:var(--ink);cursor:pointer}
 .gear-item:hover{background:var(--yellow-lightest);color:var(--yellow-mid)}
-.gear-item .en{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:11px;color:var(--ink-light);margin-left:6px}
+.gear-item .en{font-family:'Montserrat',sans-serif;font-size:11px;color:var(--ink-light);margin-left:6px}
 .gear-divider{height:1px;background:var(--line);margin:4px 0}
 
 /* 上下班打卡條 */
-.clock-bar{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:4px;padding:13px 16px;margin-bottom:14px;gap:14px}
+.clock-bar{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:var(--r-card);padding:13px 16px;margin-bottom:14px;gap:14px}
 .clock-bar.working{border-left:3px solid var(--green)}
-.clock-bar.on-break{border-left:3px solid #d8903a;background:#fff7e8}
+.clock-bar.on-break{border-left:3px solid #e08a1e;background:#fff6e3}
 .clock-info{flex:1;min-width:0}
-.clock-status{font-family:Inter,sans-serif;font-size:9.5px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-light);font-weight:500;margin-bottom:3px}
+.clock-status{font-family:'Montserrat',sans-serif;font-size:9.5px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-light);font-weight:500;margin-bottom:3px}
 .clock-status.live{color:var(--green)}
-.clock-status.break{color:#d8903a}
-.clock-time{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:500;color:var(--ink-soft);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:0.02em}
-.clock-time.idle{color:var(--ink-light);font-size:16px;font-style:italic;font-weight:400}
-.clock-time.break-time{color:#d8903a;font-size:22px}
-.clock-btn{padding:8px 18px;font-size:10px;font-weight:500;letter-spacing:0.18em;text-transform:uppercase;border-radius:3px;border:none;cursor:pointer;font-family:Inter,sans-serif;white-space:nowrap}
+.clock-status.break{color:#e08a1e}
+.clock-time{font-family:'Montserrat',sans-serif;font-size:18px;font-weight:500;color:var(--ink-soft);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:0.02em}
+.clock-time.idle{color:var(--ink-light);font-size:16px;font-weight:400}
+.clock-time.break-time{color:#e08a1e;font-size:22px}
+.clock-btn{padding:8px 18px;font-size:10px;font-weight:500;letter-spacing:0.18em;text-transform:uppercase;border-radius:var(--r-pill);border:none;cursor:pointer;font-family:'Montserrat',sans-serif;white-space:nowrap}
 .clock-btn.in{background:var(--yellow);color:#fff}
 .clock-btn.in:hover{background:var(--yellow-mid)}
 .clock-btn.out{background:#fff;color:var(--red);border:1px solid var(--red)}
-.clock-btn.out:hover{background:#fcebeb}
+.clock-btn.out:hover{background:#fdeeee}
 .clock-btns{display:flex;flex-direction:column;gap:5px}
-.clock-btn-mini{padding:5px 11px;font-size:9.5px;font-weight:500;letter-spacing:0.18em;text-transform:uppercase;border-radius:3px;border:1px solid;background:#fff;cursor:pointer;font-family:Inter,sans-serif;white-space:nowrap}
-.clock-btn-mini.break{border-color:#d8903a;color:#d8903a}
-.clock-btn-mini.break:hover{background:#fff7e8}
+.clock-btn-mini{padding:5px 11px;font-size:9.5px;font-weight:500;letter-spacing:0.18em;text-transform:uppercase;border-radius:var(--r-pill);border:1px solid;background:#fff;cursor:pointer;font-family:'Montserrat',sans-serif;white-space:nowrap}
+.clock-btn-mini.break{border-color:#e08a1e;color:#e08a1e}
+.clock-btn-mini.break:hover{background:#fff6e3}
 .clock-btn-mini.resume{border-color:var(--yellow);background:var(--yellow);color:#fff}
 .clock-btn-mini.resume:hover{background:var(--yellow-mid);border-color:var(--yellow-mid)}
 .clock-btn-mini.out{border-color:var(--red);color:var(--red)}
-.clock-btn-mini.out:hover{background:#fcebeb}
+.clock-btn-mini.out:hover{background:#fdeeee}
 .clock-btn-mini.out.armed{background:var(--red);color:#fff;border-color:var(--red)}
 
 /* 待辦 · 今日時間軸下面,兩組並排切換 */
@@ -65,55 +70,55 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
 .punch-toggle{display:none}
 .punch-body{display:block}
 
-.sync-bar{display:flex;align-items:center;gap:8px;padding:0 2px;margin:-5px 0 13px;font-family:'Cormorant Garamond','Noto Sans TC',serif;font-style:italic;font-size:11px;color:var(--ink-light)}
+.sync-bar{display:flex;align-items:center;gap:8px;padding:0 2px;margin:-5px 0 13px;font-family:'Montserrat','Noto Sans TC',sans-serif;font-size:11px;color:var(--ink-light)}
 .sync-bar .dot{width:6px;height:6px;border-radius:50%;background:var(--ink-light);flex:0 0 auto}
 .sync-bar.on .dot{background:var(--green)}
 .sync-bar.busy .dot{background:var(--yellow)}
 .sync-bar.err .dot{background:var(--red)}
 .sync-bar.err{color:var(--red)}
-.sync-bar .lk{margin-left:auto;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;font-style:italic;font-size:11px;color:var(--ink-light);text-decoration:underline;text-decoration-style:dotted}
+.sync-bar .lk{margin-left:auto;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;font-size:11px;color:var(--ink-light);text-decoration:underline;text-decoration-style:dotted}
 .sync-bar .lk:hover{color:var(--yellow-mid)}
 .todo-next{margin-bottom:16px}
 .todo-next-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:7px;border-bottom:1px solid var(--line);margin-bottom:8px}
-.todo-next-head .t1{font-family:'Noto Serif TC',serif;font-size:14px;font-weight:500;color:var(--ink)}
-.todo-next-head .t1 .en{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:13px;color:var(--ink-light);font-weight:300;margin-left:5px}
-.todo-next-head .hold{font-family:'Cormorant Garamond','Noto Sans TC',serif;font-style:italic;font-size:11.5px;color:var(--ink-light);white-space:nowrap}
+.todo-next-head .t1{font-family:'Noto Sans TC',sans-serif;font-size:14px;font-weight:500;color:var(--ink)}
+.todo-next-head .t1 .en{font-family:'Montserrat',sans-serif;font-size:13px;color:var(--ink-light);font-weight:300;margin-left:5px}
+.todo-next-head .hold{font-family:'Montserrat','Noto Sans TC',sans-serif;font-size:11.5px;color:var(--ink-light);white-space:nowrap}
 .todo-nx{display:grid;grid-template-columns:20px 62px 1fr;gap:9px;align-items:center;padding:2px 0}
-.todo-nx .no{font-family:'Cormorant Garamond',serif;font-size:14px;font-style:italic;color:var(--ink-light);text-align:center;line-height:1}
+.todo-nx .no{font-family:'Montserrat',sans-serif;font-size:14px;color:var(--ink-light);text-align:center;line-height:1}
 .todo-nx.first .no{color:var(--yellow-mid);font-weight:500;font-size:16px}
 .todo-nx.first.od .no{color:var(--red)}
 .todo-nx .t{font-family:'Noto Sans TC',sans-serif;font-size:12px;color:var(--ink-light);letter-spacing:0.02em;text-align:right;white-space:nowrap}
 .todo-nx.od .t{color:var(--red);font-weight:500}
 .todo-nx.now .t{color:var(--ink);font-weight:500}
-.todo-nx .b{display:flex;align-items:baseline;gap:9px;background:var(--yellow-lightest);border-left:2px solid var(--yellow);padding:7px 10px;border-radius:0 3px 3px 0;min-width:0}
+.todo-nx .b{display:flex;align-items:baseline;gap:9px;background:var(--yellow-lightest);border-left:2px solid var(--yellow);padding:7px 10px;border-radius:0 var(--r-box) var(--r-box) 0;min-width:0}
 .todo-nx.first .b{border-left-width:3px}
-.todo-nx.od .b{background:#fcecec;border-left-color:var(--red)}
+.todo-nx.od .b{background:#fdeeee;border-left-color:var(--red)}
 .todo-nx.now .b{border-left-color:var(--yellow-mid)}
-.todo-nx .b .sg{flex:0 0 auto;min-width:38px;font-family:Inter,'Noto Sans TC',sans-serif;font-size:10px;letter-spacing:0.05em;text-transform:uppercase;color:var(--yellow-mid);font-weight:500}
+.todo-nx .b .sg{flex:0 0 auto;min-width:38px;font-family:'Montserrat','Noto Sans TC',sans-serif;font-size:10px;letter-spacing:0.05em;text-transform:uppercase;color:var(--yellow-mid);font-weight:500}
 .todo-nx.od .b .sg{color:var(--red)}
-.todo-nx .b .n{font-family:'Noto Serif TC',serif;font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.todo-nx .b .n{font-family:'Noto Sans TC',sans-serif;font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .todo-nx.blk .no{color:var(--ink-light);font-size:12px}
-.todo-nx.blk .b{background:#f4f4f0;border-left-color:var(--line)}
+.todo-nx.blk .b{background:#f6f6f6;border-left-color:var(--line)}
 .todo-nx.blk .b .sg{color:var(--ink-light)}
 .todo-nx.blk .b .n{color:var(--ink-soft)}
 .todo-nx.blk .t{color:var(--ink-light);font-weight:400}
-.todo-nx .b .pr,.todo-ln .b .pr{flex:0 0 auto;margin-left:7px;font-family:Inter,'Noto Sans TC',sans-serif;font-size:9px;letter-spacing:0.06em;color:var(--yellow-mid);background:var(--yellow-pale);border-radius:2px;padding:1px 5px;white-space:nowrap}
+.todo-nx .b .pr,.todo-ln .b .pr{flex:0 0 auto;margin-left:7px;font-family:'Montserrat','Noto Sans TC',sans-serif;font-size:9px;letter-spacing:0.06em;color:var(--yellow-mid);background:var(--yellow-pale);border-radius:var(--r-pill);padding:1px 5px;white-space:nowrap}
 .todo-nx .b .pr.urgent,.todo-ln .b .pr.urgent{color:#fff;background:var(--red)}
-.todo-nx.blk .b .pr{color:var(--ink-light);background:#e9e9e4}
-.todo-nx .b .cl,.todo-ln .b .cl{flex:0 0 auto;font-family:Inter,'Noto Sans TC',sans-serif;font-size:10px;color:var(--ink-light);letter-spacing:0.04em;margin-left:6px;white-space:nowrap}
-.todo-nx.blk .b .cl{color:#a9aab4}
-.todo-nx .bk{margin-left:auto;padding-left:8px;white-space:nowrap;font-family:'Cormorant Garamond','Noto Serif TC',serif;font-style:italic;font-size:11px;color:var(--ink-light)}
-.todo-nx.blk.od .t{color:#a86b6b}
-.todo-nx-none{font-family:'Cormorant Garamond','Noto Sans TC',serif;font-style:italic;font-size:12px;color:var(--ink-light);padding:4px 0 2px}
+.todo-nx.blk .b .pr{color:var(--ink-light);background:#f0f0f0}
+.todo-nx .b .cl,.todo-ln .b .cl{flex:0 0 auto;font-family:'Montserrat','Noto Sans TC',sans-serif;font-size:10px;color:var(--ink-light);letter-spacing:0.04em;margin-left:6px;white-space:nowrap}
+.todo-nx.blk .b .cl{color:#a6a6a6}
+.todo-nx .bk{margin-left:auto;padding-left:8px;white-space:nowrap;font-family:'Montserrat','Noto Sans TC',sans-serif;font-size:11px;color:var(--ink-light)}
+.todo-nx.blk.od .t{color:#bf8a8a}
+.todo-nx-none{font-family:'Montserrat','Noto Sans TC',sans-serif;font-size:12px;color:var(--ink-light);padding:4px 0 2px}
 .todo-tabs{display:flex;border-bottom:1px solid var(--line)}
-.todo-tabbtn{position:relative;display:inline-flex;align-items:center;gap:7px;padding:8px 16px 9px;background:transparent;border:none;cursor:pointer;font-family:'Noto Serif TC',serif;font-size:13px;color:var(--ink-light);line-height:1.2}
+.todo-tabbtn{position:relative;display:inline-flex;align-items:center;gap:7px;padding:8px 16px 9px;background:transparent;border:none;cursor:pointer;font-family:'Noto Sans TC',sans-serif;font-size:13px;color:var(--ink-light);line-height:1.2}
 .todo-tabbtn:first-child{padding-left:2px}
 .todo-tabbtn:hover{color:var(--ink-soft)}
 .todo-tabs.none .todo-tabbtn{color:var(--ink-soft)}
 .todo-tabs.none .todo-tabbtn .ic{filter:grayscale(0.4) opacity(0.8)}
 .todo-tabbtn .ic{font-size:13px;line-height:1;filter:grayscale(1) opacity(0.5)}
-.todo-tabbtn .cn{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:13px;color:var(--ink-light)}
-.todo-tabbtn .ar{font-family:Inter,sans-serif;font-size:9px;color:var(--ink-light)}
+.todo-tabbtn .cn{font-family:'Montserrat',sans-serif;font-size:13px;color:var(--ink-light)}
+.todo-tabbtn .ar{font-family:'Montserrat',sans-serif;font-size:9px;color:var(--ink-light)}
 /* 選起來的那個:換色 + 下面一條 */
 .todo-tabbtn.on{color:var(--ink);font-weight:500}
 .todo-tabbtn.on .ic{filter:none}
@@ -127,249 +132,249 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
 .todo-ln .t{font-family:'Noto Sans TC',sans-serif;font-size:12px;color:var(--ink-light);letter-spacing:0.02em;text-align:right;white-space:nowrap}
 .todo-ln.od .t{color:var(--red);font-weight:500}
 .todo-ln.now .t{color:var(--ink);font-weight:500}
-.todo-ln .b{display:flex;align-items:baseline;gap:9px;background:var(--yellow-lightest);border-left:2px solid var(--yellow);padding:7px 10px;border-radius:0 3px 3px 0;min-width:0}
-.todo-ln.od .b{background:#fcecec;border-left-color:var(--red)}
+.todo-ln .b{display:flex;align-items:baseline;gap:9px;background:var(--yellow-lightest);border-left:2px solid var(--yellow);padding:7px 10px;border-radius:0 var(--r-box) var(--r-box) 0;min-width:0}
+.todo-ln.od .b{background:#fdeeee;border-left-color:var(--red)}
 .todo-ln.now .b{border-left-color:var(--yellow-mid)}
-.todo-ln .b .sg{flex:0 0 auto;min-width:38px;font-family:Inter,'Noto Sans TC',sans-serif;font-size:10px;letter-spacing:0.05em;text-transform:uppercase;color:var(--yellow-mid);font-weight:500}
+.todo-ln .b .sg{flex:0 0 auto;min-width:38px;font-family:'Montserrat','Noto Sans TC',sans-serif;font-size:10px;letter-spacing:0.05em;text-transform:uppercase;color:var(--yellow-mid);font-weight:500}
 .todo-ln.od .b .sg{color:var(--red)}
-.todo-ln .b .n{font-family:'Noto Serif TC',serif;font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.todo-ln .b .w{margin-left:auto;padding-left:8px;white-space:nowrap;font-family:'Cormorant Garamond','Noto Serif TC',serif;font-style:italic;font-size:11.5px;color:var(--ink-light)}
+.todo-ln .b .n{font-family:'Noto Sans TC',sans-serif;font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.todo-ln .b .w{margin-left:auto;padding-left:8px;white-space:nowrap;font-family:'Montserrat','Noto Sans TC',sans-serif;font-size:11.5px;color:var(--ink-light)}
 /* 扁扁的待交件提醒列(舊版單行,已改用上面的 todo-box)*/
-.todo-tiny{background:var(--yellow-lightest);border:1px solid var(--yellow-pale);border-radius:3px;padding:6px 10px;margin-bottom:12px;font-size:11px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.todo-tiny-label{font-family:Inter,sans-serif;font-size:9px;letter-spacing:0.18em;color:var(--ink-light);text-transform:uppercase;font-weight:500;white-space:nowrap}
+.todo-tiny{background:var(--yellow-lightest);border:1px solid var(--yellow-pale);border-radius:var(--r-pill);padding:6px 10px;margin-bottom:12px;font-size:11px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.todo-tiny-label{font-family:'Montserrat',sans-serif;font-size:9px;letter-spacing:0.18em;color:var(--ink-light);text-transform:uppercase;font-weight:500;white-space:nowrap}
 .todo-tiny-item{display:inline-flex;align-items:center;gap:5px;font-size:11px}
 .todo-tiny-item .due{font-family:'Noto Sans TC',sans-serif;font-size:11.5px;font-weight:500;color:var(--ink-soft);letter-spacing:0.02em}
 .todo-tiny-item.overdue .due{color:#7a1818;font-weight:600}
 .todo-tiny-item.urgent .due{color:var(--red);font-weight:600}
-.todo-tiny-item.soon .due{color:#d8903a;font-weight:500}
-.todo-tiny-item.later .due{color:#b8862a;font-weight:500}
-.todo-tiny-item .nam{font-family:'Noto Serif TC',serif;color:var(--ink);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.todo-tiny-item .stage-mini{font-size:9px;color:var(--yellow-mid);background:#fff;padding:1px 4px;border-radius:2px;font-family:Inter,sans-serif;letter-spacing:0.08em;font-weight:500}
+.todo-tiny-item.soon .due{color:#e08a1e;font-weight:500}
+.todo-tiny-item.later .due{color:#8a6200;font-weight:500}
+.todo-tiny-item .nam{font-family:'Noto Sans TC',sans-serif;color:var(--ink);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.todo-tiny-item .stage-mini{font-size:9px;color:var(--yellow-mid);background:#fff;padding:1px 4px;border-radius:var(--r-pill);font-family:'Montserrat',sans-serif;letter-spacing:0.08em;font-weight:500}
 .todo-tiny .dot{color:var(--ink-light);font-size:10px}
-.todo-tiny .more{color:var(--ink-light);font-style:italic;font-family:'Cormorant Garamond',serif;font-size:11px}
+.todo-tiny .more{color:var(--ink-light);font-family:'Montserrat',sans-serif;font-size:11px}
 
 .header{margin:24px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.eyebrow{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:0.35em;color:var(--yellow-mid);text-transform:uppercase;font-weight:500;margin-bottom:8px}
+.eyebrow{font-family:'Montserrat',sans-serif;font-size:10px;letter-spacing:0.35em;color:var(--yellow-mid);text-transform:uppercase;font-weight:500;margin-bottom:8px}
 .title-row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
-.title{font-family:'Noto Serif TC',serif;font-size:22px;font-weight:500;letter-spacing:-0.01em}
-.title-sub{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:16px;color:var(--ink-light);font-weight:300;padding-bottom:3px}
+.title{font-family:'Noto Sans TC',sans-serif;font-size:22px;font-weight:500;letter-spacing:-0.01em}
+.title-sub{font-family:'Montserrat',sans-serif;font-size:16px;color:var(--ink-light);font-weight:300;padding-bottom:3px}
 
 .tabs{display:flex;margin-bottom:16px;border-bottom:1px solid var(--line)}
-.tab{flex:1;padding:9px 12px;background:transparent;border:none;color:var(--ink-light);font-family:'Inter',sans-serif;font-size:10px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;cursor:pointer;position:relative}
+.tab{flex:1;padding:9px 12px;background:transparent;border:none;color:var(--ink-light);font-family:'Montserrat',sans-serif;font-size:10px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;cursor:pointer;position:relative}
 .tab:hover{color:var(--ink-soft)}
 .tab.active{color:var(--yellow-mid)}
 .tab.active::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--yellow)}
 
-.punch-card{background:#fff;border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:14px;position:relative}
-.punch-card.disabled{background:#f5f5f0;opacity:0.85}
-.punch-card.disabled .fc:disabled,.punch-card.disabled .btn-start:disabled{background:#ebebe6;color:var(--ink-light);cursor:not-allowed;border-color:#e0e0d8}
-.punch-warning{background:#fff3e0;border:1px solid #e8b340;border-radius:3px;padding:6px 10px;margin-bottom:10px;font-family:'Noto Sans TC',sans-serif;font-size:11.5px;color:var(--ink-soft);text-align:center;letter-spacing:0.04em}
-.punch-head{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-light);font-weight:500;margin-bottom:9px}
+.punch-card{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);padding:14px 16px;margin-bottom:14px;position:relative}
+.punch-card.disabled{background:#f6f6f6;opacity:0.85}
+.punch-card.disabled .fc:disabled,.punch-card.disabled .btn-start:disabled{background:#f0f0f0;color:var(--ink-light);cursor:not-allowed;border-color:#e4e4e4}
+.punch-warning{background:#fff6e3;border:1px solid #f2b824;border-radius:var(--r-pill);padding:6px 10px;margin-bottom:10px;font-family:'Noto Sans TC',sans-serif;font-size:11.5px;color:var(--ink-soft);text-align:center;letter-spacing:0.04em}
+.punch-head{font-family:'Montserrat',sans-serif;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-light);font-weight:500;margin-bottom:9px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:9px}
 .row3{display:grid;grid-template-columns:1fr 130px 80px;gap:10px;align-items:flex-end}
-.flabel{font-family:'Inter',sans-serif;font-size:9.5px;letter-spacing:0.15em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin-bottom:4px}
-.fc{width:100%;padding:7px 9px;font-size:13px;border:1px solid var(--line);border-radius:3px;background:#fff;font-family:inherit;color:var(--ink)}
+.flabel{font-family:'Montserrat',sans-serif;font-size:9.5px;letter-spacing:0.15em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin-bottom:4px}
+.fc{width:100%;padding:7px 9px;font-size:13px;border:1px solid var(--line);border-radius:var(--r-pill);background:#fff;font-family:inherit;color:var(--ink)}
 .fc:focus{outline:none;border-color:var(--yellow)}
-.btn-start{padding:8px 14px;font-size:10px;font-weight:500;letter-spacing:0.18em;text-transform:uppercase;border-radius:3px;border:none;background:var(--yellow);color:#fff;cursor:pointer;font-family:'Inter',sans-serif}
+.btn-start{padding:8px 14px;font-size:10px;font-weight:500;letter-spacing:0.18em;text-transform:uppercase;border-radius:var(--r-pill);border:none;background:var(--yellow);color:#fff;cursor:pointer;font-family:'Montserrat',sans-serif}
 .btn-start:hover{background:var(--yellow-mid)}
 
 .active-section{margin-bottom:18px}
-.active-card{background:#fff;border-left:3px solid var(--green);border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0 3px 3px 0;padding:11px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.active-card{background:#fff;border-left:3px solid var(--green);border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0 var(--r-box) var(--r-box) 0;padding:11px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ac-info{flex:1;min-width:0}
-.ac-time{font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--green);font-variant-numeric:tabular-nums;line-height:1;margin-bottom:3px;letter-spacing:0.03em}
-.ac-proj{font-size:13.5px;font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Noto Serif TC',serif}
-.ac-proj .ac-client{font-size:10.5px;color:var(--ink-light);font-family:Inter,sans-serif;letter-spacing:0.04em;font-weight:400;margin-left:4px}
-.ac-meta{font-size:10.5px;color:var(--ink-light);margin-top:2px;font-family:'Cormorant Garamond',serif;font-style:italic}
-.ac-meta .stage{display:inline-block;font-family:'Inter',sans-serif;font-style:normal;font-size:9.5px;letter-spacing:0.12em;padding:1px 5px;border-radius:2px;background:var(--yellow-pale);color:var(--yellow-mid);font-weight:500;margin-right:6px;text-transform:uppercase}
+.ac-time{font-family:'Montserrat',sans-serif;font-size:18px;color:var(--green);font-variant-numeric:tabular-nums;line-height:1;margin-bottom:3px;letter-spacing:0.03em}
+.ac-proj{font-size:13.5px;font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Noto Sans TC',sans-serif}
+.ac-proj .ac-client{font-size:10.5px;color:var(--ink-light);font-family:'Montserrat',sans-serif;letter-spacing:0.04em;font-weight:400;margin-left:4px}
+.ac-meta{font-size:10.5px;color:var(--ink-light);margin-top:2px;font-family:'Montserrat',sans-serif}
+.ac-meta .stage{display:inline-block;font-family:'Montserrat',sans-serif;font-style:normal;font-size:9.5px;letter-spacing:0.12em;padding:1px 5px;border-radius:var(--r-pill);background:var(--yellow-pale);color:var(--yellow-mid);font-weight:500;margin-right:6px;text-transform:uppercase}
 .ac-meta .stage.editable{cursor:pointer;border:1px dashed transparent}
 .ac-meta .stage.editable:hover{background:var(--yellow-soft);border-color:var(--yellow-mid)}
-.ac-stage-sel{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:0.08em;color:var(--yellow-mid);background:#fff;border:1px solid var(--yellow);border-radius:2px;padding:1px 4px;margin-right:6px;cursor:pointer;font-weight:500}
+.ac-stage-sel{font-family:'Montserrat',sans-serif;font-size:10px;letter-spacing:0.08em;color:var(--yellow-mid);background:#fff;border:1px solid var(--yellow);border-radius:var(--r-pill);padding:1px 4px;margin-right:6px;cursor:pointer;font-weight:500}
 .ac-stage-sel:focus{outline:none;border-color:var(--yellow-mid)}
 .ac-meta .note{cursor:pointer;border-bottom:1px dashed transparent;padding-bottom:1px}
 .ac-meta .note:hover{border-bottom-color:var(--yellow-mid);color:var(--ink-soft)}
 .ac-meta .note.empty{color:var(--ink-light);opacity:0.75}
 .ac-meta .note.rest{margin-left:10px;color:var(--ink-light);opacity:0.8}
 .ac-meta .note.rest:hover{color:var(--yellow-mid);opacity:1}
-.ac-note-input{font-family:'Noto Sans TC',sans-serif;font-style:normal;font-size:11.5px;color:var(--ink);background:#fff;border:1px solid var(--yellow);border-radius:2px;padding:2px 6px;min-width:150px;max-width:100%}
+.ac-note-input{font-family:'Noto Sans TC',sans-serif;font-style:normal;font-size:11.5px;color:var(--ink);background:#fff;border:1px solid var(--yellow);border-radius:var(--r-pill);padding:2px 6px;min-width:150px;max-width:100%}
 .ac-note-input:focus{outline:none;border-color:var(--yellow-mid)}
-.ac-time-start{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:500;color:var(--green);letter-spacing:0.04em;line-height:1;margin-bottom:5px;font-variant-numeric:tabular-nums}
+.ac-time-start{font-family:'Montserrat',sans-serif;font-size:20px;font-weight:500;color:var(--green);letter-spacing:0.04em;line-height:1;margin-bottom:5px;font-variant-numeric:tabular-nums}
 .ac-time-start.paused{color:var(--red)}
-.ac-time-start .ac-start-label{font-family:Inter,sans-serif;font-size:9px;letter-spacing:0.25em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin-left:4px}
-.ac-time-start .ac-elapsed{font-family:'Cormorant Garamond',serif;font-size:15px;font-style:italic;color:var(--yellow-mid);font-weight:500;margin-left:6px;font-variant-numeric:tabular-nums;letter-spacing:0.02em}
+.ac-time-start .ac-start-label{font-family:'Montserrat',sans-serif;font-size:9px;letter-spacing:0.25em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin-left:4px}
+.ac-time-start .ac-elapsed{font-family:'Montserrat',sans-serif;font-size:15px;color:var(--yellow-mid);font-weight:500;margin-left:6px;font-variant-numeric:tabular-nums;letter-spacing:0.02em}
 .ac-time-start.paused .ac-elapsed{color:var(--ink-light)}
-.active-card.paused{border-left-color:var(--red);background:#fcecec}
+.active-card.paused{border-left-color:var(--red);background:#fdeeee}
 /* 暫停紀錄 */
-.ac-pauselog{margin-top:5px;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:11px;color:var(--ink-light);line-height:1.6}
-.ac-pauselog .pl-label{font-family:Inter,sans-serif;font-style:normal;font-size:8.5px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-light);margin-right:6px}
-.ac-pauselog .seg{font-variant-numeric:tabular-nums;color:#b07a2a;margin-right:9px;white-space:nowrap}
+.ac-pauselog{margin-top:5px;font-family:'Montserrat',sans-serif;font-size:11px;color:var(--ink-light);line-height:1.6}
+.ac-pauselog .pl-label{font-family:'Montserrat',sans-serif;font-style:normal;font-size:8.5px;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-light);margin-right:6px}
+.ac-pauselog .seg{font-variant-numeric:tabular-nums;color:#8a6200;margin-right:9px;white-space:nowrap}
 .ac-pauselog .seg.open{color:var(--red);font-weight:500}
-.ac-pauselog .seg .auto{font-family:Inter,sans-serif;font-style:normal;font-size:8.5px;letter-spacing:0.1em;color:var(--ink-light);margin-left:2px}
-.seg-total{font-family:Inter,sans-serif;font-style:normal;font-size:9px;letter-spacing:0.12em;color:var(--ink-light);white-space:nowrap}
+.ac-pauselog .seg .auto{font-family:'Montserrat',sans-serif;font-style:normal;font-size:8.5px;letter-spacing:0.1em;color:var(--ink-light);margin-left:2px}
+.seg-total{font-family:'Montserrat',sans-serif;font-style:normal;font-size:9px;letter-spacing:0.12em;color:var(--ink-light);white-space:nowrap}
 .ac-btns{display:flex;flex-direction:column;gap:5px}
-.ac-btn-mini{padding:5px 11px;font-size:9.5px;font-weight:500;letter-spacing:0.18em;text-transform:uppercase;border-radius:3px;border:1px solid;background:#fff;cursor:pointer;font-family:Inter,sans-serif;white-space:nowrap}
-.ac-btn-mini.pause{border-color:#d8903a;color:#d8903a}
+.ac-btn-mini{padding:5px 11px;font-size:9.5px;font-weight:500;letter-spacing:0.18em;text-transform:uppercase;border-radius:var(--r-pill);border:1px solid;background:#fff;cursor:pointer;font-family:'Montserrat',sans-serif;white-space:nowrap}
+.ac-btn-mini.pause{border-color:#e08a1e;color:#e08a1e}
 .ac-btn-mini.pause:hover{background:var(--yellow-lightest)}
 .ac-btn-mini.resume{border-color:var(--yellow);background:var(--yellow);color:#fff}
 .ac-btn-mini.resume:hover{background:var(--yellow-mid);border-color:var(--yellow-mid)}
-.ac-btn-mini:disabled{background:#e8e8e2!important;color:#a8a8a0!important;border-color:#d0d0c8!important;cursor:not-allowed;opacity:0.7}
+.ac-btn-mini:disabled{background:#f6f6f6!important;color:#b4b4b4!important;border-color:#dcdcdc!important;cursor:not-allowed;opacity:0.7}
 .ac-btn-mini.stop{border-color:var(--red);color:var(--red)}
-.ac-btn-mini.stop:hover{background:#fcebeb}
-.ac-stop{padding:6px 13px;font-size:10px;font-weight:500;letter-spacing:0.18em;text-transform:uppercase;border-radius:3px;border:1px solid var(--red);background:#fff;color:var(--red);cursor:pointer;font-family:'Inter',sans-serif}
-.ac-stop:hover{background:#fcebeb}
+.ac-btn-mini.stop:hover{background:#fdeeee}
+.ac-stop{padding:6px 13px;font-size:10px;font-weight:500;letter-spacing:0.18em;text-transform:uppercase;border-radius:var(--r-pill);border:1px solid var(--red);background:#fff;color:var(--red);cursor:pointer;font-family:'Montserrat',sans-serif}
+.ac-stop:hover{background:#fdeeee}
 
 .section-head{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-.section-title{font-family:'Noto Serif TC',serif;font-size:14px;font-weight:500}
-.section-en{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:13px;color:var(--ink-light);font-weight:300}
-.total{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:500;color:var(--yellow-mid)}
+.section-title{font-family:'Noto Sans TC',sans-serif;font-size:14px;font-weight:500}
+.section-en{font-family:'Montserrat',sans-serif;font-size:13px;color:var(--ink-light);font-weight:300}
+.total{font-family:'Montserrat',sans-serif;font-size:18px;font-weight:500;color:var(--yellow-mid)}
 
-.summary{background:var(--yellow-lightest);border:1px solid var(--yellow-soft);border-radius:4px;padding:13px 16px;margin:14px 0 6px;display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.summary{background:var(--yellow-lightest);border:1px solid var(--yellow-soft);border-radius:var(--r-card);padding:13px 16px;margin:14px 0 6px;display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
 .summary-block{text-align:center}
-.summary-label{font-family:'Inter',sans-serif;font-size:9.5px;letter-spacing:0.2em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin-bottom:4px}
-.summary-value{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1}
+.summary-label{font-family:'Montserrat',sans-serif;font-size:9.5px;letter-spacing:0.2em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin-bottom:4px}
+.summary-value{font-family:'Montserrat',sans-serif;font-size:20px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1}
 .summary-value.work{color:var(--yellow-mid)}
-.summary-value.rest{color:var(--ink-light);font-style:italic}
+.summary-value.rest{color:var(--ink-light)}
 .summary-value.span{color:var(--ink-soft)}
-.summary-range{font-family:'Cormorant Garamond','Noto Serif TC',serif;font-style:italic;font-size:11px;color:var(--ink-light);margin-top:2px;letter-spacing:0.02em}
+.summary-range{font-family:'Montserrat','Noto Sans TC',sans-serif;font-size:11px;color:var(--ink-light);margin-top:2px;letter-spacing:0.02em}
 
 .entry{display:grid;grid-template-columns:95px 1fr 55px 70px 22px;gap:10px;padding:9px 4px;border-bottom:1px dashed var(--line);font-size:12.5px;align-items:center;cursor:pointer}
 .entry:hover{background:var(--yellow-lightest)}
 .entry:last-child{border-bottom:none}
-.entry .time{font-family:'Cormorant Garamond',serif;font-size:12.5px;color:var(--ink-soft);letter-spacing:0.02em;font-variant-numeric:tabular-nums}
-.entry .proj{font-weight:400;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Noto Serif TC',serif}
-.entry .stage{font-size:9.5px;color:var(--yellow-mid);text-align:center;background:var(--yellow-pale);padding:2px 5px;border-radius:2px;font-family:'Inter',sans-serif;letter-spacing:0.1em;font-weight:500;text-transform:uppercase}
-.entry .dur{text-align:right;font-family:'Cormorant Garamond',serif;font-size:15px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.entry .time{font-family:'Montserrat',sans-serif;font-size:12.5px;color:var(--ink-soft);letter-spacing:0.02em;font-variant-numeric:tabular-nums}
+.entry .proj{font-weight:400;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Noto Sans TC',sans-serif}
+.entry .stage{font-size:9.5px;color:var(--yellow-mid);text-align:center;background:var(--yellow-pale);padding:2px 5px;border-radius:var(--r-pill);font-family:'Montserrat',sans-serif;letter-spacing:0.1em;font-weight:500;text-transform:uppercase}
+.entry .dur{text-align:right;font-family:'Montserrat',sans-serif;font-size:15px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
 .entry .del{text-align:center;color:var(--ink-light);font-size:14px;line-height:1}
 .entry .del:hover{color:var(--red)}
-.empty{text-align:center;padding:36px 0;color:var(--ink-light);font-size:12px;font-family:'Cormorant Garamond',serif;font-style:italic}
+.empty{text-align:center;padding:36px 0;color:var(--ink-light);font-size:12px;font-family:'Montserrat',sans-serif}
 
 .report-block{margin-top:16px}
 .report-month-head{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.report-month-label{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:500;color:var(--yellow-mid);letter-spacing:0.03em}
-.report-month-total{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:500;color:var(--ink-soft)}
+.report-month-label{font-family:'Montserrat',sans-serif;font-size:18px;font-weight:500;color:var(--yellow-mid);letter-spacing:0.03em}
+.report-month-total{font-family:'Montserrat',sans-serif;font-size:16px;font-weight:500;color:var(--ink-soft)}
 .report-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px;table-layout:auto}
-.report-table th{padding:7px 6px;text-align:center;font-family:'Inter',sans-serif;font-size:9.5px;font-weight:500;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink-light);border-bottom:1px solid var(--line);white-space:nowrap}
+.report-table th{padding:7px 6px;text-align:center;font-family:'Montserrat',sans-serif;font-size:9.5px;font-weight:500;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink-light);border-bottom:1px solid var(--line);white-space:nowrap}
 .report-table th:first-child{text-align:left;width:30%}
-.report-table td{padding:7px 6px;text-align:center;font-family:'Cormorant Garamond',serif;font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums;border-bottom:1px dashed var(--line);white-space:nowrap}
-.report-table td:first-child{font-family:'Noto Serif TC',serif;color:var(--ink);font-size:12.5px;text-align:left;font-weight:400;white-space:normal}
+.report-table td{padding:7px 6px;text-align:center;font-family:'Montserrat',sans-serif;font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums;border-bottom:1px dashed var(--line);white-space:nowrap}
+.report-table td:first-child{font-family:'Noto Sans TC',sans-serif;color:var(--ink);font-size:12.5px;text-align:left;font-weight:400;white-space:normal}
 .report-table td.zero{color:var(--ink-light)}
 .report-table td.proj-total{color:var(--yellow-mid);font-weight:500}
-.report-table td .client{font-size:10.5px;color:var(--ink-light);font-family:Inter,sans-serif;letter-spacing:0.04em;margin-left:4px}
-.report-table td.rate{font-family:'Cormorant Garamond',serif;font-size:13px;color:var(--yellow-mid);font-style:italic;font-variant-numeric:tabular-nums}
+.report-table td .client{font-size:10.5px;color:var(--ink-light);font-family:'Montserrat',sans-serif;letter-spacing:0.04em;margin-left:4px}
+.report-table td.rate{font-family:'Montserrat',sans-serif;font-size:13px;color:var(--yellow-mid);font-variant-numeric:tabular-nums}
 .report-table td.rate .nt{font-size:10px;color:var(--ink-light);margin-right:1px;font-style:normal;letter-spacing:0}
 .report-table td.rate .low{color:var(--red);font-style:normal;font-weight:500}
-.bar-row2 .nam .client{font-size:10.5px;color:var(--ink-light);font-family:Inter,sans-serif;letter-spacing:0.04em;margin-left:4px}
+.bar-row2 .nam .client{font-size:10.5px;color:var(--ink-light);font-family:'Montserrat',sans-serif;letter-spacing:0.04em;margin-left:4px}
 
 /* Expand 按鈕 */
-.expand-btn{background:transparent;border:1px solid var(--line);color:var(--ink-soft);padding:6px 16px;font-family:'Noto Sans TC',sans-serif;font-size:11.5px;border-radius:3px;cursor:pointer;letter-spacing:0.04em}
+.expand-btn{background:transparent;border:1px solid var(--line);color:var(--ink-soft);padding:6px 16px;font-family:'Noto Sans TC',sans-serif;font-size:11.5px;border-radius:var(--r-pill);cursor:pointer;letter-spacing:0.04em}
 .expand-btn:hover{background:var(--yellow-lightest);border-color:var(--yellow);color:var(--yellow-mid)}
 
 /* 日曆 */
 .month-nav{display:flex;justify-content:space-between;align-items:center;margin:6px 0 12px}
-.month-nav .month-label{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:500;color:var(--yellow-mid);letter-spacing:0.04em}
-.nav-btn{background:transparent;border:1px solid var(--line);width:28px;height:28px;border-radius:3px;color:var(--ink-soft);cursor:pointer;font-family:Inter,sans-serif;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0}
+.month-nav .month-label{font-family:'Montserrat',sans-serif;font-size:18px;font-weight:500;color:var(--yellow-mid);letter-spacing:0.04em}
+.nav-btn{background:transparent;border:1px solid var(--line);width:28px;height:28px;border-radius:var(--r-pill);color:var(--ink-soft);cursor:pointer;font-family:'Montserrat',sans-serif;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0}
 .nav-btn:hover{background:var(--yellow-lightest);border-color:var(--yellow);color:var(--yellow-mid)}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:0 0 14px}
-.cal-head{font-family:Inter,sans-serif;font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-light);text-align:center;padding:4px 0;font-weight:500}
-.cal-day{aspect-ratio:1.6/1;border:0.5px solid transparent;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:13px;color:var(--ink-light);position:relative;line-height:1}
-.cal-day.has-data .h{font-family:Inter,sans-serif;font-size:8.5px;letter-spacing:0.02em;color:var(--yellow-mid);font-weight:500;margin-top:5px}
+.cal-head{font-family:'Montserrat',sans-serif;font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-light);text-align:center;padding:4px 0;font-weight:500}
+.cal-day{aspect-ratio:1.6/1;border:0.5px solid transparent;border-radius:var(--r-pill);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Montserrat',sans-serif;font-size:13px;color:var(--ink-light);position:relative;line-height:1}
+.cal-day.has-data .h{font-family:'Montserrat',sans-serif;font-size:8.5px;letter-spacing:0.02em;color:var(--yellow-mid);font-weight:500;margin-top:5px}
 .cal-day.blank{border:none}
 .cal-day.has-data{background:var(--yellow-lightest);color:var(--ink);border-color:var(--yellow-pale);font-weight:500}
-.cal-day.empty-day{color:#c8c8c0}
+.cal-day.empty-day{color:#cfcfcf}
 .cal-day.today{outline:1px solid var(--yellow-mid);outline-offset:-2px}
 .cal-day.selected{background:var(--yellow);color:#fff;border-color:var(--yellow-mid)}
 .cal-day.selected .h{color:#fff}
 
 /* 日詳細卡片 */
-.day-detail{background:#fff;border:1px solid var(--line);border-radius:4px;padding:11px 14px;margin-top:8px}
+.day-detail{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);padding:11px 14px;margin-top:8px}
 .day-d-head{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:10px}
-.day-d-title{font-family:'Noto Serif TC',serif;font-size:14px;font-weight:500}
-.day-d-tot{font-family:'Cormorant Garamond',serif;font-size:14px;color:var(--yellow-mid);font-weight:500}
-.day-d-shift{font-family:'Noto Serif TC',serif;font-size:13px;color:var(--ink-soft);margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--line);letter-spacing:0.02em}
-.day-d-shift .lbl{font-family:Inter,sans-serif;font-size:10px;letter-spacing:0.15em;color:var(--ink-light);font-weight:500;text-transform:uppercase;margin-right:4px}
-.day-d-shift .tm{font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:500}
+.day-d-title{font-family:'Noto Sans TC',sans-serif;font-size:14px;font-weight:500}
+.day-d-tot{font-family:'Montserrat',sans-serif;font-size:14px;color:var(--yellow-mid);font-weight:500}
+.day-d-shift{font-family:'Noto Sans TC',sans-serif;font-size:13px;color:var(--ink-soft);margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--line);letter-spacing:0.02em}
+.day-d-shift .lbl{font-family:'Montserrat',sans-serif;font-size:10px;letter-spacing:0.15em;color:var(--ink-light);font-weight:500;text-transform:uppercase;margin-right:4px}
+.day-d-shift .tm{font-family:'Montserrat',sans-serif;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:500}
 
 /* 今日報表 · 時間軸 */
 .tl{display:grid;grid-template-columns:46px 1fr;gap:8px;padding:2px 0;font-size:11.5px;align-items:flex-start}
-.tl .t{font-family:'Cormorant Garamond',serif;color:var(--ink-soft);font-size:11.5px;font-variant-numeric:tabular-nums;padding-top:4px}
-.tl .b{display:flex;justify-content:space-between;align-items:center;background:var(--yellow-lightest);border-left:2px solid var(--yellow);padding:4px 8px;border-radius:0 3px 3px 0;gap:8px}
+.tl .t{font-family:'Montserrat',sans-serif;color:var(--ink-soft);font-size:11.5px;font-variant-numeric:tabular-nums;padding-top:4px}
+.tl .b{display:flex;justify-content:space-between;align-items:center;background:var(--yellow-lightest);border-left:2px solid var(--yellow);padding:4px 8px;border-radius:0 var(--r-box) var(--r-box) 0;gap:8px}
 .tl .b.rest{background:transparent;border-left:2px dashed var(--line)}
-.tl .b .nam{font-family:'Noto Serif TC',serif;font-weight:500;font-size:12.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;overflow:hidden}
-.tl .b .nam .cli{font-size:10px;color:var(--ink-light);font-family:Inter,sans-serif;font-weight:400;letter-spacing:0.04em}
-.tl .b .nam .stg{font-size:9.5px;color:var(--yellow-mid);background:#fff;padding:1px 5px;border-radius:2px;font-family:Inter,sans-serif;letter-spacing:0.1em;font-weight:500;text-transform:uppercase}
-.tl .b .dur{font-family:'Cormorant Garamond',serif;font-size:12px;color:var(--ink-soft);white-space:nowrap}
-.tl .b.rest .dur{font-style:italic;color:var(--ink-light)}
-.tl .b.rest .nam{font-style:italic;color:var(--ink-light);font-weight:400}
+.tl .b .nam{font-family:'Noto Sans TC',sans-serif;font-weight:500;font-size:12.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;overflow:hidden}
+.tl .b .nam .cli{font-size:10px;color:var(--ink-light);font-family:'Montserrat',sans-serif;font-weight:400;letter-spacing:0.04em}
+.tl .b .nam .stg{font-size:9.5px;color:var(--yellow-mid);background:#fff;padding:1px 5px;border-radius:var(--r-pill);font-family:'Montserrat',sans-serif;letter-spacing:0.1em;font-weight:500;text-transform:uppercase}
+.tl .b .dur{font-family:'Montserrat',sans-serif;font-size:12px;color:var(--ink-soft);white-space:nowrap}
+.tl .b.rest .dur{color:var(--ink-light)}
+.tl .b.rest .nam{color:var(--ink-light);font-weight:400}
 .tl-pause{display:grid;grid-template-columns:46px 1fr;gap:8px;padding:1px 0 3px}
-.tl-pause .pz{grid-column:2;padding-left:10px;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:10.5px;color:var(--ink-light);font-variant-numeric:tabular-nums}
-.tl-pause .pz .pl-label{font-family:Inter,sans-serif;font-style:normal;font-size:8.5px;letter-spacing:0.18em;text-transform:uppercase;margin-right:5px}
-.tl-pause .pz .seg{margin-right:9px;white-space:nowrap;color:#b07a2a}
-.pause-box{background:var(--yellow-lightest);border:1px solid var(--yellow-pale);border-radius:3px;padding:9px 10px;margin-bottom:12px}
-.pz-seg{border:1px solid var(--yellow-pale);background:#fff;border-radius:3px;padding:8px 9px;margin-bottom:7px}
+.tl-pause .pz{grid-column:2;padding-left:10px;font-family:'Montserrat',sans-serif;font-size:10.5px;color:var(--ink-light);font-variant-numeric:tabular-nums}
+.tl-pause .pz .pl-label{font-family:'Montserrat',sans-serif;font-style:normal;font-size:8.5px;letter-spacing:0.18em;text-transform:uppercase;margin-right:5px}
+.tl-pause .pz .seg{margin-right:9px;white-space:nowrap;color:#8a6200}
+.pause-box{background:var(--yellow-lightest);border:1px solid var(--yellow-pale);border-radius:var(--r-pill);padding:9px 10px;margin-bottom:12px}
+.pz-seg{border:1px solid var(--yellow-pale);background:#fff;border-radius:var(--r-pill);padding:8px 9px;margin-bottom:7px}
 .pz-seg-top{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}
-.pz-seg-top .lb{font-family:Inter,sans-serif;font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--ink-light)}
-.pz-seg-top .xd{font-family:'Cormorant Garamond','Noto Sans TC',serif;font-style:italic;font-size:10.5px;color:var(--yellow-mid)}
-.pz-seg-top .dur{margin-left:auto;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:12px;color:#b07a2a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pz-seg-top .lb{font-family:'Montserrat',sans-serif;font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--ink-light)}
+.pz-seg-top .xd{font-family:'Montserrat','Noto Sans TC',sans-serif;font-size:10.5px;color:var(--yellow-mid)}
+.pz-seg-top .dur{margin-left:auto;font-family:'Montserrat',sans-serif;font-size:12px;color:#8a6200;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pz-seg-top .del{border:none;background:transparent;color:var(--ink-light);font-size:16px;cursor:pointer;padding:0 0 0 6px;line-height:1}
 .pz-seg-top .del:hover{color:var(--red)}
 .pz-ab{display:grid;grid-template-columns:32px 1fr;gap:7px;align-items:center;margin-bottom:5px}
 .pz-ab:last-child{margin-bottom:0}
 .pz-ab .k{font-family:'Noto Sans TC',sans-serif;font-size:11px;color:var(--ink-light)}
 .pz-ab .fc{padding:6px;font-size:12.5px}
-.pz-add{background:transparent;border:1px dashed var(--yellow);color:var(--yellow-mid);border-radius:3px;padding:6px 10px;width:100%;cursor:pointer;font-family:'Noto Sans TC',sans-serif;font-size:12px}
+.pz-add{background:transparent;border:1px dashed var(--yellow);color:var(--yellow-mid);border-radius:var(--r-pill);padding:6px 10px;width:100%;cursor:pointer;font-family:'Noto Sans TC',sans-serif;font-size:12px}
 .pz-add:hover{background:#fff}
-.pz-none{font-family:'Cormorant Garamond','Noto Sans TC',serif;font-style:italic;font-size:11.5px;color:var(--ink-light);margin-bottom:7px}
-.pz-sum{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:11.5px;color:var(--ink-soft);text-align:right;margin-top:4px}
-.pause-box .seg{font-variant-numeric:tabular-nums;color:#b07a2a;margin-right:9px;white-space:nowrap}
-.pause-box .seg .auto{font-family:Inter,sans-serif;font-style:normal;font-size:8.5px;letter-spacing:0.1em;color:var(--ink-light);margin-left:2px}
+.pz-none{font-family:'Montserrat','Noto Sans TC',sans-serif;font-size:11.5px;color:var(--ink-light);margin-bottom:7px}
+.pz-sum{font-family:'Montserrat',sans-serif;font-size:11.5px;color:var(--ink-soft);text-align:right;margin-top:4px}
+.pause-box .seg{font-variant-numeric:tabular-nums;color:#8a6200;margin-right:9px;white-space:nowrap}
+.pause-box .seg .auto{font-family:'Montserrat',sans-serif;font-style:normal;font-size:8.5px;letter-spacing:0.1em;color:var(--ink-light);margin-left:2px}
 
 /* 今日報表 · 按案拆 */
 .proj-block{margin-bottom:14px}
 .proj-block:last-child{margin-bottom:0}
 .pb-head{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:5px;border-bottom:0.5px solid var(--line);margin-bottom:5px}
-.pb-name{font-family:'Noto Serif TC',serif;font-size:13px;font-weight:500}
-.pb-client{font-size:10.5px;color:var(--ink-light);font-family:Inter,sans-serif;letter-spacing:0.04em;margin-left:4px;font-weight:400}
-.pb-tot{font-family:'Cormorant Garamond',serif;font-size:14px;font-weight:500;color:var(--yellow-mid)}
+.pb-name{font-family:'Noto Sans TC',sans-serif;font-size:13px;font-weight:500}
+.pb-client{font-size:10.5px;color:var(--ink-light);font-family:'Montserrat',sans-serif;letter-spacing:0.04em;margin-left:4px;font-weight:400}
+.pb-tot{font-family:'Montserrat',sans-serif;font-size:14px;font-weight:500;color:var(--yellow-mid)}
 .pb-stage{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:12px;gap:8px}
-.pb-stage .s{font-family:Inter,sans-serif;font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--yellow-mid);background:var(--yellow-pale);padding:2px 6px;border-radius:2px;font-weight:500;white-space:nowrap}
-.pb-stage .d{font-family:'Cormorant Garamond',serif;font-size:12.5px;color:var(--ink-soft);white-space:nowrap}
-.pb-stage .note{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:11px;color:var(--ink-light);flex:1;margin:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pb-stage .s{font-family:'Montserrat',sans-serif;font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--yellow-mid);background:var(--yellow-pale);padding:2px 6px;border-radius:var(--r-pill);font-weight:500;white-space:nowrap}
+.pb-stage .d{font-family:'Montserrat',sans-serif;font-size:12.5px;color:var(--ink-soft);white-space:nowrap}
+.pb-stage .note{font-family:'Montserrat',sans-serif;font-size:11px;color:var(--ink-light);flex:1;margin:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .report-table tfoot td{background:var(--yellow-lightest);font-weight:500;color:var(--ink);border-top:1px solid var(--line);border-bottom:none}
-.report-table tfoot td:first-child{color:var(--ink-soft);font-family:'Inter',sans-serif;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;font-weight:500}
+.report-table tfoot td:first-child{color:var(--ink-soft);font-family:'Montserrat',sans-serif;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;font-weight:500}
 
 .bar-row2{display:grid;grid-template-columns:1.4fr 2fr 60px 60px;gap:10px;padding:5px 0;font-size:12.5px;align-items:center}
-.bar-row2 .nam{font-family:'Noto Serif TC',serif;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar-row2 .bar-wrap{height:6px;background:#f0ece0;border-radius:3px;overflow:hidden}
-.bar-row2 .bar{height:100%;border-radius:3px}
-.bar-row2 .dur{text-align:right;font-family:'Cormorant Garamond',serif;font-size:13px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
-.bar-row2 .rate{text-align:right;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:12px;color:var(--yellow-mid);font-variant-numeric:tabular-nums}
+.bar-row2 .nam{font-family:'Noto Sans TC',sans-serif;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-row2 .bar-wrap{height:6px;background:#efefef;border-radius:var(--r-pill);overflow:hidden}
+.bar-row2 .bar{height:100%;border-radius:var(--r-pill)}
+.bar-row2 .dur{text-align:right;font-family:'Montserrat',sans-serif;font-size:13px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.bar-row2 .rate{text-align:right;font-family:'Montserrat',sans-serif;font-size:12px;color:var(--yellow-mid);font-variant-numeric:tabular-nums}
 .bar-row2 .rate.low{color:var(--red);font-style:normal;font-weight:500}
 .bar-row2 .rate .nt{font-size:9.5px;color:var(--ink-light);margin-right:1px;font-style:normal}
 .bar-row2 .rate.zero{color:var(--ink-light);font-style:normal}
 
 .import-note{background:var(--yellow-lightest);border-left:3px solid var(--yellow);padding:11px 16px;margin-top:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-.import-note-text{font-family:'Noto Serif TC',serif;font-size:12px;color:var(--ink);letter-spacing:0.06em}
-.import-note-text .italic{font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--ink-soft)}
-.import-btn{padding:5px 12px;font-size:10px;font-weight:500;border:1px solid var(--yellow);background:#fff;color:var(--yellow-mid);border-radius:3px;cursor:pointer;font-family:'Inter',sans-serif;letter-spacing:0.18em;text-transform:uppercase}
+.import-note-text{font-family:'Noto Sans TC',sans-serif;font-size:12px;color:var(--ink);letter-spacing:0.06em}
+.import-note-text .italic{font-family:'Montserrat',sans-serif;color:var(--ink-soft)}
+.import-btn{padding:5px 12px;font-size:10px;font-weight:500;border:1px solid var(--yellow);background:#fff;color:var(--yellow-mid);border-radius:var(--r-pill);cursor:pointer;font-family:'Montserrat',sans-serif;letter-spacing:0.18em;text-transform:uppercase}
 
 .modal-overlay{position:fixed;inset:0;background:rgba(40,35,25,0.4);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
-.modal{background:var(--paper);border-radius:4px;width:100%;max-width:440px;padding:26px 30px;border:1px solid var(--line);max-height:90vh;overflow-y:auto;box-shadow:0 8px 30px rgba(0,0,0,0.15)}
-.modal-title{font-family:'Noto Serif TC',serif;font-size:16px;font-weight:500;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.modal{background:var(--paper);border-radius:var(--r-card);width:100%;max-width:440px;padding:26px 30px;border:1px solid var(--line);max-height:90vh;overflow-y:auto;box-shadow:0 8px 30px rgba(0,0,0,0.15)}
+.modal-title{font-family:'Noto Sans TC',sans-serif;font-size:16px;font-weight:500;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .modal .field{margin-bottom:12px}
 .modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
-.btn-sub{padding:7px 16px;font-size:10px;font-weight:500;border-radius:3px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);cursor:pointer;font-family:'Inter',sans-serif;letter-spacing:0.2em;text-transform:uppercase}
+.btn-sub{padding:7px 16px;font-size:10px;font-weight:500;border-radius:var(--r-pill);border:1px solid var(--line);background:#fff;color:var(--ink-soft);cursor:pointer;font-family:'Montserrat',sans-serif;letter-spacing:0.2em;text-transform:uppercase}
 .btn-sub.primary{background:var(--yellow);color:#fff;border-color:var(--yellow)}
 .btn-sub.danger{background:#fff;color:var(--red);border-color:var(--red)}
 .btn-sub.danger.armed{background:var(--red);color:#fff;border-color:var(--red)}
-.del-warn{font-family:'Noto Sans TC',sans-serif;font-size:11px;line-height:1.7;color:var(--red);background:#fcecec;border:1px solid #f0c9c9;border-radius:3px;padding:8px 10px;margin:10px 0 2px}
+.del-warn{font-family:'Noto Sans TC',sans-serif;font-size:11px;line-height:1.7;color:var(--red);background:#fdeeee;border:1px solid #f3d6d6;border-radius:var(--r-pill);padding:8px 10px;margin:10px 0 2px}
 .del-warn b{font-weight:500}
-.del-warn .sub{display:block;color:var(--ink-soft);font-family:'Cormorant Garamond',serif;font-style:italic;font-size:11px;margin-top:3px}
-.undo-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:900;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:4px;padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,0.22);font-family:'Noto Sans TC',sans-serif;font-size:11.5px;max-width:92vw}
+.del-warn .sub{display:block;color:var(--ink-soft);font-family:'Montserrat',sans-serif;font-size:11px;margin-top:3px}
+.undo-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:900;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:var(--r-card);padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,0.22);font-family:'Noto Sans TC',sans-serif;font-size:11.5px;max-width:92vw}
 .undo-bar .u-txt{line-height:1.5}
-.undo-bar .u-sub{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:10.5px;opacity:0.65;margin-top:2px}
-.undo-bar button{background:none;border:1px solid rgba(255,255,255,0.5);color:#fff;border-radius:3px;padding:4px 10px;font-family:'Noto Sans TC',sans-serif;font-size:11px;cursor:pointer;white-space:nowrap}
+.undo-bar .u-sub{display:block;font-family:'Montserrat',sans-serif;font-size:10.5px;opacity:0.65;margin-top:2px}
+.undo-bar button{background:none;border:1px solid rgba(255,255,255,0.5);color:#fff;border-radius:var(--r-pill);padding:4px 10px;font-family:'Noto Sans TC',sans-serif;font-size:11px;cursor:pointer;white-space:nowrap}
 .undo-bar button:hover{background:rgba(255,255,255,0.14)}
 .btn-sub.reopen{background:#fff;color:var(--green);border-color:var(--green)}
-.btn-sub.reopen:hover{background:#f0f7ea}
+.btn-sub.reopen:hover{background:#e8f5ec}
 
 @media (max-width:520px){
   .a4{padding:24px 22px 24px}
@@ -381,10 +386,10 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
 
 /* ── 手機 ───────────────────────────────── */
 .dup-bar{display:flex;align-items:center;gap:10px;margin:8px 0 2px;padding:7px 12px;
-  border:1px solid #E3C98A;background:#FDF6E3;border-radius:3px;
-  font-size:11.5px;color:#8A6D2F;letter-spacing:.02em}
+  border:1px solid #f3dfa4;background:#fff8e6;border-radius:var(--r-pill);
+  font-size:11.5px;color:#8a6200;letter-spacing:.02em}
 .dup-bar .lk{margin-left:auto;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;
-  font-size:11.5px;color:#8A6D2F;text-decoration:underline;text-decoration-style:dotted;white-space:nowrap}
+  font-size:11.5px;color:#8a6200;text-decoration:underline;text-decoration-style:dotted;white-space:nowrap}
 .dup-bar .lk:hover{color:var(--yellow-mid)}
 @media (max-width:560px){
   .viewport{padding:14px 0 50px}
@@ -395,8 +400,8 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
   .pa-wrap .punch-card{order:2}
 
   /* 新增工作預設收成一顆按鈕 */
-  .punch-toggle{display:block;width:100%;min-height:46px;background:#fff;border:1px solid var(--line);border-radius:4px;
-    font-family:'Noto Serif TC',serif;font-size:14px;color:var(--ink-soft);cursor:pointer;letter-spacing:0.04em}
+  .punch-toggle{display:block;width:100%;min-height:46px;background:#fff;border:1px solid var(--line);border-radius:var(--r-card);
+    font-family:'Noto Sans TC',sans-serif;font-size:14px;color:var(--ink-soft);cursor:pointer;letter-spacing:0.04em}
   .punch-toggle:active{background:var(--yellow-lightest)}
   .punch-card{padding:0;border:none;background:transparent}
   .punch-card.collapsed .punch-body{display:none}
@@ -439,6 +444,147 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
   .pz-ab .fc{font-size:14px;padding:9px 6px}
   .pz-seg-top .del{font-size:22px;padding:0 2px 0 10px}
   .pz-add{min-height:42px;font-size:13px}
+}
+
+/* ══════════════════════════════════════════════════════
+   V2 外觀層 — 卡片、膠囊、標題列
+   ══════════════════════════════════════════════════════ */
+
+/* ── 標題列:黃色小標 + 中文大標同一排 ── */
+.corner-l,.corner-r{display:none}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  margin:0 0 14px;padding:2px 2px 0;border:none}
+.hdr-l{display:flex;align-items:baseline;gap:11px;min-width:0}
+.hdr-l .eyebrow{font-family:'Montserrat',sans-serif;font-size:11px;font-weight:600;letter-spacing:0.14em;
+  text-transform:uppercase;color:var(--gold-label);margin:0;white-space:nowrap}
+.hdr-l .title{font-family:'Noto Sans TC',sans-serif;font-size:20px;font-weight:700;color:var(--ink);
+  letterspacing:0.02em;letter-spacing:0.02em;line-height:1.3}
+.hdr-r{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.hdr-r .hdr-date{font-family:'Montserrat',sans-serif;font-size:11.5px;color:var(--ink-light);letter-spacing:0.02em}
+.hdr-r .hdr-wd{font-family:'Montserrat',sans-serif;font-size:11px;color:var(--ink-light);
+  background:var(--fill);border-radius:var(--r-pill);padding:3px 9px;letter-spacing:0.06em}
+
+/* ── 齒輪:灰色線條圖示 ── */
+.gear-btn{position:static;width:30px;height:30px;border-radius:var(--r-pill);background:#fff;
+  color:var(--ink-soft);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.gear-btn svg{display:block}
+.gear-btn:hover{background:var(--yellow-pale);color:var(--yellow-mid)}
+.gear-btn.on{background:var(--yellow-pale);color:var(--yellow-mid)}
+.gear-menu{top:56px;right:4px;border:none;border-radius:var(--r-box);box-shadow:0 8px 24px rgba(0,0,0,0.10)}
+.gear-item{border-radius:0}
+.gear-item .en{font-family:'Montserrat',sans-serif;font-size:10.5px}
+
+/* ── 上方選單:白色膠囊外框,選中淺黃膠囊 ── */
+.tabs{background:#fff;border:none;border-radius:var(--r-pill);padding:4px;gap:2px;margin-bottom:16px}
+.tab{flex:1;border-radius:var(--r-pill);padding:8px 10px;font-family:'Noto Sans TC',sans-serif;
+  font-size:12.5px;font-weight:500;letter-spacing:0.04em;text-transform:none;color:var(--ink-soft)}
+.tab:hover{color:var(--ink)}
+.tab.active{background:var(--yellow-pale);color:var(--yellow-mid);font-weight:700}
+.tab.active::after{display:none}
+
+/* ── 白卡片:不加外框 ── */
+.clock-bar,.punch-card,.active-card,.day-detail,.modal,.summary,.import-note,
+.pause-box,.pz-seg,.dup-bar,.todo-tiny{border:none;box-shadow:var(--shadow)}
+.clock-bar,.punch-card,.active-card,.day-detail{background:#fff;border-radius:var(--r-card);padding:15px 17px}
+.clock-bar{margin-bottom:12px}
+.clock-bar.working,.clock-bar.on-break{border-left:none}
+.clock-bar.working{box-shadow:var(--shadow)}
+.clock-bar.on-break{background:#fff6e3;box-shadow:var(--shadow)}
+.active-card{border-radius:var(--r-card);box-shadow:var(--shadow)}
+.active-card.paused{background:#fdeeee;box-shadow:var(--shadow)}
+.punch-card.disabled{background:var(--fill);box-shadow:none}
+.summary{background:#fff;border-radius:var(--r-card);padding:15px 17px}
+.modal{background:#fff;border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,0.18)}
+.modal-overlay{background:rgba(0,0,0,0.28)}
+.import-note{background:#fff;border-left:none;border-radius:var(--r-card);padding:13px 17px;
+  box-shadow:var(--shadow)}
+.pause-box{background:var(--fill);border-radius:var(--r-box);box-shadow:none}
+.pz-seg{background:#fff;border-radius:var(--r-box);box-shadow:none}
+.dup-bar{background:#fff8e6;border-radius:var(--r-box)}
+.day-detail{margin-top:10px}
+
+/* ── 淡灰底:輸入框、小標籤 ── */
+.fc{border:1px solid var(--line);border-radius:var(--r-in);background:var(--fill);padding:9px 11px}
+.fc:focus{background:#fff;border-color:var(--yellow)}
+.pz-ab .fc{border-radius:var(--r-in)}
+.ac-note-input,.ac-stage-sel{border-radius:var(--r-pill)}
+.ac-stage-sel{padding:2px 8px}
+
+/* ── 按鈕一律膠囊 ── */
+.clock-btn,.clock-btn-mini,.btn-start,.ac-btn-mini,.ac-stop,.btn-sub,
+.expand-btn,.import-btn,.nav-btn,.pz-add,.undo-bar button{border-radius:var(--r-pill)}
+.clock-btn,.clock-btn-mini,.btn-start,.ac-btn-mini,.ac-stop,.btn-sub,.import-btn{
+  font-family:'Noto Sans TC',sans-serif;letter-spacing:0.08em}
+.clock-btn-mini,.ac-btn-mini{padding:7px 15px;font-size:11px}
+.clock-btn{padding:9px 20px;font-size:11.5px}
+.btn-start{background:var(--yellow);color:#fff;padding:0 18px;height:42px;align-self:flex-end;
+  font-size:11px;letter-spacing:0.14em;display:flex;align-items:center;justify-content:center;gap:4px}
+.btn-start:hover{background:#dba617}
+.clock-btn.in{background:var(--yellow);color:#fff}
+.clock-btn.in:hover{background:#dba617}
+.btn-sub.primary{background:var(--yellow);color:#fff;border-color:var(--yellow)}
+.btn-sub{border:1px solid var(--line);background:#fff}
+.expand-btn,.nav-btn{background:#fff;border:none;box-shadow:var(--shadow)}
+.expand-btn:hover,.nav-btn:hover{background:var(--yellow-pale);color:var(--yellow-mid)}
+.pz-add{border:1px dashed #e4cf8e;background:#fff}
+.undo-bar{border-radius:var(--r-box)}
+
+/* ── 小標籤:膠囊 ── */
+.entry .stage,.tl .b .nam .stg,.ac-meta .stage,.pb-stage .s,
+.todo-tiny-item .stage-mini,.todo-nx .b .pr,.todo-ln .b .pr{
+  border-radius:var(--r-pill);padding:2px 8px;letter-spacing:0.04em;text-transform:none;
+  font-family:'Noto Sans TC',sans-serif;font-size:10px}
+.entry .stage,.ac-meta .stage,.pb-stage .s{background:var(--yellow-pale);color:var(--yellow-mid)}
+.tl .b .nam .stg{background:var(--yellow-pale);color:var(--yellow-mid)}
+.todo-nx .b .pr,.todo-ln .b .pr{background:var(--yellow-pale);color:var(--yellow-mid)}
+
+/* ── 時間軸/待辦列:左側色條改成圓角 ── */
+.tl .b,.todo-nx .b,.todo-ln .b{border-left:none;border-radius:var(--r-box);padding:8px 12px;
+  background:var(--yellow-lightest);box-shadow:none}
+.tl .b.rest{background:var(--fill);box-shadow:none}
+.todo-nx.od .b,.todo-ln.od .b{background:#fdeeee;box-shadow:none}
+.todo-nx.blk .b{background:var(--fill);box-shadow:none}
+.todo-nx.first .b{background:var(--yellow-pale);box-shadow:none}
+
+/* ── 階段分色(先做這個 + 兩組待辦),同追蹤器 ── */
+.todo-nx:not(.blk) .b .sg.sg-cut1,.todo-ln:not(.blk) .b .sg.sg-cut1{color:#D89A3A;font-weight:600}
+.todo-nx:not(.blk) .b .sg.sg-v1,.todo-ln:not(.blk) .b .sg.sg-v1{color:#C9A227;font-weight:600}
+.todo-nx:not(.blk) .b .sg.sg-biz,.todo-ln:not(.blk) .b .sg.sg-biz{color:#B8860B;font-weight:600}
+.todo-nx:not(.blk) .b .sg.sg-final,.todo-ln:not(.blk) .b .sg.sg-final{color:#7A6432;font-weight:600}
+
+/* ── 分頁切換(待辦兩組)── */
+.todo-tabbtn .cn,.todo-tabbtn .ar{font-family:'Montserrat',sans-serif}
+.todo-tabbtn{font-family:'Noto Sans TC',sans-serif;font-size:13px}
+
+/* ── 區塊標題 ── */
+.section-title,.day-d-title,.pb-name,.modal-title,.todo-next-head .t1{
+  font-family:'Noto Sans TC',sans-serif;font-weight:600}
+.section-en,.todo-next-head .t1 .en{font-family:'Montserrat',sans-serif;font-size:11.5px;letter-spacing:0.04em}
+.total,.summary-value,.day-d-tot,.pb-tot,.report-month-label,.report-month-total,
+.clock-time,.ac-time,.ac-time-start,.month-nav .month-label,.entry .dur{
+  font-family:'Montserrat',sans-serif;font-weight:600}
+.cal-day,.cal-day.has-data .h,.tl .t,.entry .time,.report-table td{font-family:'Montserrat',sans-serif}
+.cal-day{border-radius:10px}
+.cal-day.selected{background:var(--yellow);color:#fff}
+.cal-day.has-data{background:var(--yellow-lightest);border-color:transparent}
+.cal-day.today{outline-color:var(--yellow)}
+
+/* ── 外層大區塊不再包框 ── */
+.todo-sec,.active-section,.report-block{border:none}
+.bar-row2 .bar-wrap{background:var(--fill)}
+
+@media (max-width:560px){
+  .viewport{padding:12px 10px 50px}
+  .a4{padding:0}
+  .hdr{gap:8px;margin-bottom:12px}
+  .hdr-l .title{font-size:18px}
+  .tabs{margin-bottom:12px}
+  .punch-toggle{border:none;border-radius:var(--r-card);box-shadow:var(--shadow);
+    font-family:'Noto Sans TC',sans-serif}
+  .punch-card:not(.collapsed){border:none;border-radius:var(--r-card);box-shadow:var(--shadow);padding:14px}
+  .punch-card.collapsed{box-shadow:none;background:transparent;padding:0}
+  .punch-card:not(.collapsed) .punch-toggle{border-color:transparent;color:var(--yellow-mid);
+    background:var(--yellow-pale);box-shadow:none}
 }
 </style>
 </head>
@@ -859,7 +1005,7 @@ function todoSectionHtml(){
     h+='  <div class="todo-nx '+cls+'">';
     h+='    <span class="no">'+(i+1)+'</span>';
     h+='    <span class="t">'+lbl+'</span>';
-    h+='    <div class="b"><span class="sg">'+escAttr(t.stage)+'</span>';
+    h+='    <div class="b"><span class="sg sg-'+(t.stageKey||'')+'">'+escAttr(t.stage)+'</span>';
     h+='      <span class="n">'+escAttr(t.name||'(無名)')+'</span>'+(t.client?'<span class="cl">\u00b7'+escAttr(t.client)+'</span>':'')+(t.prioLabel?'<span class="pr'+(t.prio===0?' urgent':'')+'">'+escAttr(t.prioLabel)+'</span>':'')+'</div>';
     h+='  </div>';
   });
@@ -870,7 +1016,7 @@ function todoSectionHtml(){
     h+='  <div class="todo-nx '+cls+'">';
     h+='    <span class="no">·</span>';
     h+='    <span class="t">'+lbl+'</span>';
-    h+='    <div class="b"><span class="sg">'+escAttr(t.stage)+'</span>';
+    h+='    <div class="b"><span class="sg sg-'+(t.stageKey||'')+'">'+escAttr(t.stage)+'</span>';
     h+='      <span class="n">'+escAttr(t.name||'(無名)')+'</span>'+(t.client?'<span class="cl">\u00b7'+escAttr(t.client)+'</span>':'')+(t.prioLabel?'<span class="pr'+(t.prio===0?' urgent':'')+'">'+escAttr(t.prioLabel)+'</span>':'')+'';
     h+='      <span class="bk">'+escAttr(t.block)+'</span></div>';
     h+='  </div>';
@@ -893,7 +1039,7 @@ function todoSectionHtml(){
       var lbl=t.days<0?'\u903E\u671F'+Math.abs(t.days)+'\u5929':(t.days===0?'\u4ECA\u5929':(t.days===1?'\u660E\u5929':t.days+'\u5929'));
       h+='  <div class="todo-ln '+cls+'">';
       h+='    <span class="t">'+lbl+'</span>';
-      h+='    <div class="b"><span class="sg">'+escAttr(t.stage)+'</span>';
+      h+='    <div class="b"><span class="sg sg-'+(t.stageKey||'')+'">'+escAttr(t.stage)+'</span>';
       h+='      <span class="n">'+escAttr(t.name||'(\u7121\u540D)')+'</span>'+(t.client?'<span class="cl">\u00b7'+escAttr(t.client)+'</span>':'')+(t.prioLabel?'<span class="pr'+(t.prio===0?' urgent':'')+'">'+escAttr(t.prioLabel)+'</span>':'')+'';
       h+='      '+(t.block?'<span class="w">'+escAttr(t.block)+'</span>':'')+'</div>';
       h+='  </div>';
@@ -1493,7 +1639,7 @@ function saveActivePause(){
 }
 function pauseEditorHtml(f){
   var sp=modalSpan();
-  var h='<div class="flabel" style="margin-top:2px">暫停紀錄 · Pause Log <span style="color:var(--ink-light);font-family:Cormorant Garamond,serif;font-style:italic;font-size:10px;text-transform:none;letter-spacing:0">改時間會自動重算工時</span></div>';
+  var h='<div class="flabel" style="margin-top:2px">暫停紀錄 · Pause Log <span style="color:var(--ink-light);font-family:Montserrat,sans-serif;font-size:10px;text-transform:none;letter-spacing:0">改時間會自動重算工時</span></div>';
   h+='<div class="pause-box">';
   var list=f.pauses||[];
   if(list.length===0){
@@ -1510,7 +1656,7 @@ function pauseEditorHtml(f){
       h+='    <button class="del" onclick="delModalPause('+i+')" title="刪掉這段">×</button></div>';
       h+='  <div class="pz-ab"><span class="k">開始</span><input type="datetime-local" id="pz-from-'+i+'" class="fc" value="'+(p.from?dtLocal(p.from):'')+'" oninput="setModalPause('+i+',\'from\',this.value,false)" onblur="setModalPause('+i+',\'from\',this.value,true)"></div>';
       if(!p.to&&state.modal==='acpause'){
-        h+='  <div class="pz-ab"><span class="k">結束</span><input type="text" class="fc" value="還在休息中" disabled style="color:var(--red);font-style:italic"></div>';
+        h+='  <div class="pz-ab"><span class="k">結束</span><input type="text" class="fc" value="還在休息中" disabled style="color:var(--red)"></div>';
       } else {
         h+='  <div class="pz-ab"><span class="k">結束</span><input type="datetime-local" id="pz-to-'+i+'" class="fc" value="'+(p.to?dtLocal(p.to):'')+'" oninput="setModalPause('+i+',\'to\',this.value,false)" onblur="setModalPause('+i+',\'to\',this.value,true)"></div>';
       }
@@ -1682,9 +1828,9 @@ function importJSON(input){
 
 function render(){
   var html='';
-  html+='<div class="corner-l">Time Tracker</div>';
-  html+='<div class="corner-r">'+fmtDateEN(Date.now())+'</div>';
-  html+='<button class="gear-btn" onclick="event.stopPropagation();state.gearMenu=!state.gearMenu;render();" title="設定">⚙</button>';
+
+
+
   if(state.gearMenu){
     html+='<div class="gear-menu" onclick="event.stopPropagation()">';
     html+='  <button class="gear-item" onclick="state.gearMenu=false;refreshProjects();syncFromCloud();">重新整理<span class="en">Refresh</span></button>';
@@ -1700,9 +1846,13 @@ function render(){
     html+='  <input type="file" id="imp-file" accept=".json" style="display:none" onchange="importJSON(this)">';
     html+='</div>';
   }
-  html+='<header class="header">';
-  html+='  <div class="eyebrow">Daily Time Log · 2026</div>';
-  html+='  <div class="title-row"><h1 class="title">📖 工作日誌</h1><span class="title-sub">'+dayOfWeekEN()+'</span></div>';
+  html+='<header class="hdr">';
+  html+='  <div class="hdr-l"><span class="eyebrow">Time Tracker</span><h1 class="title">📖 工作日誌</h1></div>';
+  html+='  <div class="hdr-r">';
+  html+='    <span class="hdr-date">'+fmtDateEN(Date.now())+'</span>';
+  html+='    <span class="hdr-wd">'+dayOfWeekEN()+'</span>';
+  html+='    <button class="gear-btn'+(state.gearMenu?' on':'')+'" onclick="event.stopPropagation();state.gearMenu=!state.gearMenu;render();" title="設定"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.63.67 1.1 1.31 1.1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>';
+  html+='  </div>';
   html+='</header>';
   html+='<div class="tabs">';
   ['today','report','daily'].forEach(function(v){var lab={today:'⏱ Today',report:'📊 Report',daily:'📅 日誌'}[v];html+='<button class="tab '+(state.view===v?'active':'')+'" onclick="state.view=\''+v+'\';render();">'+lab+'</button>';});
@@ -2036,14 +2186,14 @@ function render(){
         html+='  <div class="report-month-head"><span class="report-month-label">'+ym.replace('-','/')+'</span><span class="report-month-total">'+fmtDur(monthTotal)+'</span></div>';
         // 兩個 KPI 數字
         html+='  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 14px">';
-        html+='    <div style="text-align:center;padding:8px 4px"><div style="font-family:Inter,sans-serif;font-size:9px;letter-spacing:0.2em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin-bottom:3px">總工時</div><div style="font-family:\'Cormorant Garamond\',serif;font-size:22px;font-weight:500;color:var(--yellow-mid);line-height:1">'+fmtDur(monthTotal)+'</div></div>';
-        html+='    <div style="text-align:center;padding:8px 4px"><div style="font-family:Inter,sans-serif;font-size:9px;letter-spacing:0.2em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin-bottom:3px">工作天</div><div style="font-family:\'Cormorant Garamond\',serif;font-size:22px;font-weight:500;color:var(--ink-soft);line-height:1">'+dayCount+'</div></div>';
+        html+='    <div style="text-align:center;padding:8px 4px"><div style="font-family:Montserrat,sans-serif;font-size:9px;letter-spacing:0.2em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin-bottom:3px">總工時</div><div style="font-family:\'Montserrat\',sans-serif;font-size:22px;font-weight:500;color:var(--yellow-mid);line-height:1">'+fmtDur(monthTotal)+'</div></div>';
+        html+='    <div style="text-align:center;padding:8px 4px"><div style="font-family:Montserrat,sans-serif;font-size:9px;letter-spacing:0.2em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin-bottom:3px">工作天</div><div style="font-family:\'Montserrat\',sans-serif;font-size:22px;font-weight:500;color:var(--ink-soft);line-height:1">'+dayCount+'</div></div>';
         html+='  </div>';
         // 專案工時
         if(projRows.length>0){
-          html+='<div style="font-family:Inter,sans-serif;font-size:10px;letter-spacing:0.2em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin:10px 0 6px;padding-top:6px;border-top:1px dashed var(--line)">專案工時 · '+fmtDur(projTotal)+'</div>';
+          html+='<div style="font-family:Montserrat,sans-serif;font-size:10px;letter-spacing:0.2em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin:10px 0 6px;padding-top:6px;border-top:1px dashed var(--line)">專案工時 · '+fmtDur(projTotal)+'</div>';
           var maxProj=Math.max.apply(null,projRows.map(function(r){return r[1].total;}));
-          var PCOLORS=['#5fb3d4','#85c585','#ff6f9d','#a085c4','#7a9bbf','#efba2c','#c9a227','#d89a3a'];
+          var PCOLORS=['#f2b824','#d89a3a','#c9a227','#b8894f','#caa96a','#9c8f6a','#c28a6a','#8a7a52'];
           projRows.forEach(function(r,i){
             var w=(r[1].total/maxProj)*100;
             var clientName=r[1].client?'<span class="client">·'+r[1].client+'</span>':'';
@@ -2066,7 +2216,7 @@ function render(){
         }
         // 其他工作
         if(otherRows.length>0){
-          html+='<div style="font-family:Inter,sans-serif;font-size:10px;letter-spacing:0.2em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin:14px 0 6px;padding-top:8px;border-top:1px dashed var(--line)">其他工作 · '+fmtDur(otherTotal)+'</div>';
+          html+='<div style="font-family:Montserrat,sans-serif;font-size:10px;letter-spacing:0.2em;color:var(--ink-light);text-transform:uppercase;font-weight:500;margin:14px 0 6px;padding-top:8px;border-top:1px dashed var(--line)">其他工作 · '+fmtDur(otherTotal)+'</div>';
           var maxOther=Math.max.apply(null,otherRows.map(function(r){return r[1];}));
           otherRows.forEach(function(r){
             var w=(r[1]/maxOther)*100;
@@ -2141,7 +2291,7 @@ function render(){
       var sdShifts=state.shifts.filter(function(s){return s.workDay===sd;});
       var sdShiftInfo='';
       if(state.shift&&state.shift.workDay===sd){
-        sdShiftInfo='<span class="lbl">上班</span><span class="tm">'+fmtTime(state.shift.startAt)+'</span> <span style="color:var(--ink-light);font-style:italic;font-family:Cormorant Garamond,serif;font-size:11.5px">· 還在上班中</span>';
+        sdShiftInfo='<span class="lbl">上班</span><span class="tm">'+fmtTime(state.shift.startAt)+'</span> <span style="color:var(--ink-light);font-family:Montserrat,sans-serif;font-size:11.5px">· 還在上班中</span>';
       } else if(sdShifts.length>0){
         var sh=sdShifts[0];
         var shIdx=state.shifts.indexOf(sh);
@@ -2204,9 +2354,9 @@ function render(){
     html+='<div class="modal-overlay">';
     html+='  <div class="modal">';
     html+='    <div class="modal-title">中途休息 · Breaks</div>';
-    html+='    <div style="font-family:\'Cormorant Garamond\',serif;font-style:italic;font-size:12px;color:var(--ink-light);margin-bottom:14px">'+escAttr(af.label)+(af.stage?' · '+escAttr(af.stage):'')+' — '+fmtTime(af.startAt)+' 開始,忘了按暫停的時段可以補在這裡</div>';
+    html+='    <div style="font-family:\'Montserrat\',sans-serif;font-size:12px;color:var(--ink-light);margin-bottom:14px">'+escAttr(af.label)+(af.stage?' · '+escAttr(af.stage):'')+' — '+fmtTime(af.startAt)+' 開始,忘了按暫停的時段可以補在這裡</div>';
     html+=pauseEditorHtml(af);
-    html+='    <div style="display:flex;justify-content:space-between;align-items:baseline;font-family:\'Cormorant Garamond\',serif;font-style:italic;font-size:12.5px;color:var(--ink-soft);margin:2px 0 4px">';
+    html+='    <div style="display:flex;justify-content:space-between;align-items:baseline;font-family:\'Montserrat\',sans-serif;font-size:12.5px;color:var(--ink-soft);margin:2px 0 4px">';
     html+='      <span>扣掉休息,實際做了</span><span id="ac-worked" style="color:var(--yellow-mid)">'+fmtDur(acWorkedMs())+'</span></div>';
     html+='    <div class="modal-btns">';
     html+='      <button class="btn-sub" onclick="closeModal()">取消</button>';
@@ -2219,7 +2369,7 @@ function render(){
     html+='<div class="modal-overlay">';
     html+='  <div class="modal">';
     html+='    <div class="modal-title">補上下班 · Add Past Shift</div>';
-    html+='    <div style="font-family:\'Cormorant Garamond\',serif;font-style:italic;font-size:12px;color:var(--ink-light);margin-bottom:14px">標記某天的上下班時間,讓報表知道你那天有工作</div>';
+    html+='    <div style="font-family:\'Montserrat\',sans-serif;font-size:12px;color:var(--ink-light);margin-bottom:14px">標記某天的上下班時間,讓報表知道你那天有工作</div>';
     html+='    <div class="field"><div class="flabel">日期 · Day</div><input type="date" class="fc" value="'+sf.workDay+'" onchange="state.modalForm.workDay=this.value;"></div>';
     html+='    <div class="row">';
     html+='      <div class="field"><div class="flabel">上班 · Clock In</div><input type="time" class="fc" value="'+sf.startTime+'" onchange="state.modalForm.startTime=this.value;refreshModalCalc(true);"></div>';
@@ -2307,8 +2457,8 @@ function render(){
       if(typeof f.overrideDurMin==='number')calcDur=f.overrideDurMin;
       else calcDur=Math.max(0,rngMin-(f.overridePauseMin||0));
     }
-    html+='    <div class="field"><div class="flabel">實工時(分鐘) · Work Min <span style="color:var(--ink-light);font-family:Cormorant Garamond,serif;font-style:italic;font-size:10px">留空=自動算</span></div><input type="number" id="modal-dur" class="fc" placeholder="例:286 表示 4h 46m" value="'+(typeof f.overrideDurMin==='number'?f.overrideDurMin:'')+'" oninput="var v=this.value.trim();if(v===\'\')delete state.modalForm.overrideDurMin;else state.modalForm.overrideDurMin=parseInt(v)||0;"></div>';
-    html+='    <div id="modal-dur-hint" style="font-family:Cormorant Garamond,serif;font-style:italic;font-size:11.5px;color:var(--yellow-mid);margin-top:-6px;margin-bottom:10px;text-align:right">'+(calcDur!==''?('→ '+fmtDur(calcDur*60000)):'')+'</div>';
+    html+='    <div class="field"><div class="flabel">實工時(分鐘) · Work Min <span style="color:var(--ink-light);font-family:Montserrat,sans-serif;font-size:10px">留空=自動算</span></div><input type="number" id="modal-dur" class="fc" placeholder="例:286 表示 4h 46m" value="'+(typeof f.overrideDurMin==='number'?f.overrideDurMin:'')+'" oninput="var v=this.value.trim();if(v===\'\')delete state.modalForm.overrideDurMin;else state.modalForm.overrideDurMin=parseInt(v)||0;"></div>';
+    html+='    <div id="modal-dur-hint" style="font-family:Montserrat,sans-serif;font-size:11.5px;color:var(--yellow-mid);margin-top:-6px;margin-bottom:10px;text-align:right">'+(calcDur!==''?('→ '+fmtDur(calcDur*60000)):'')+'</div>';
     if(isEdit&&state.delArmed){
       var delTarget=state.entries.find(function(x){return x.id===f.id;});
       html+='    <div class="del-warn">確定要刪除這筆紀錄?再按一次「確定刪除」才會生效。<span class="sub">'+escAttr(entryBrief(delTarget))+'</span></div>';
