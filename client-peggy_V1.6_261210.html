@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>小玩 × Peggy｜剪輯進度表</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤎</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;500;600&family=Noto+Sans+TC:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#FBF8F2;font-family:"Noto Sans TC","Inter",system-ui,sans-serif;color:#2E2620;min-height:100vh;-webkit-font-smoothing:antialiased;}
+body.quote-active{overflow:hidden !important;height:100vh !important;min-height:0 !important;}
+body.quote-active::-webkit-scrollbar{display:none !important;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:#E8E0D3;border-radius:2px;}
+.italic-en{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:400;}
+.serif{font-family:"Noto Serif TC",serif;}
+.label-en{font-family:"Inter",sans-serif;letter-spacing:0.25em;text-transform:uppercase;font-weight:500;}
+.waiting-list > div:last-child{border-bottom:none !important;}
+
+/* 手機版：進度區的日期 + 倒數改成兩行堆疊，避免擠在一行 */
+@media (max-width:520px){
+  .stage-info{flex-direction:column !important;gap:3px !important;}
+}
+
+/* 日期後面的星期：小一號、淡一點 */
+.wd{font-size:max(0.8em,9.5px);margin-left:2px;opacity:0.75;letter-spacing:0;font-style:normal;}
+
+/* 手機版：已完成列的「已請款／匯款日」移到第二行，名稱才不會被擠成直排 */
+@media (max-width:560px){
+  .done-grid{grid-template-columns:auto 1fr auto !important;row-gap:6px !important;}
+  .done-grid .billing-inline{grid-row:2;grid-column:2 / -1;flex-wrap:wrap;row-gap:4px;}
+}
+
+</style>
+</head><body>
+<div id="root"></div>
+<script>
+(function(){
+var _R=React,useState=_R.useState,useEffect=_R.useEffect,h=_R.createElement;
+var QUOTE_HTML="<!DOCTYPE html>\n<html lang=\"zh-Hant\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>\u5c0f\u73a9 \u00d7 Peggy\uff5c2026 \u526a\u8f2f\u5408\u4f5c\u65b9\u6848<\/title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=Inter:wght@300;400;500&display=swap\" rel=\"stylesheet\">\n<style>\n  :root {\n    --blue: #5C4631;\n    --blue-mid: #9A7B55;\n    --blue-soft: #E3D5BE;\n    --blue-pale: #F6EFE3;\n    --yellow: #E3B23C;\n    --yellow-soft: #F3DC93;\n    --yellow-pale: #FBF3DC;\n    --ink: #2E2620;\n    --ink-soft: #6B5E52;\n    --ink-light: #A89C8E;\n    --paper: #FBF8F2;\n    --line: #E8E0D3;\n    --line-soft: #F3EEE5;\n  }\n\n  * { box-sizing: border-box; margin: 0; padding: 0; }\n\n  html, body {\n    background: #EAE3D7;\n    color: var(--ink);\n    font-family: 'Noto Sans TC', 'Inter', sans-serif;\n    font-weight: 400;\n    line-height: 1.55;\n    -webkit-font-smoothing: antialiased;\n    min-height: 100vh;\n  }\n\n  .viewport {\n    padding: 40px 20px;\n    display: flex;\n    justify-content: center;\n  }\n\n  .a4 {\n    width: 100%;\n    max-width: 794px;\n    background: var(--paper);\n    padding: 32px 64px 24px;\n    position: relative;\n    box-shadow:\n      0 1px 2px rgba(0,0,0,0.04),\n      0 20px 60px rgba(92, 70, 49, 0.08),\n      0 8px 20px rgba(92, 70, 49, 0.04);\n    display: flex;\n    flex-direction: column;\n  }\n\n  .corner-mark {\n    position: absolute;\n    top: 26px;\n    right: 32px;\n    font-family: 'Cormorant Garamond', serif;\n    font-style: italic;\n    font-size: 13px;\n    color: var(--ink-light);\n    letter-spacing: 0.05em;\n  }\n\n  .corner-mark-l {\n    position: absolute;\n    top: 26px;\n    left: 32px;\n    font-family: 'Inter', sans-serif;\n    font-size: 10.5px;\n    color: var(--ink-light);\n    letter-spacing: 0.3em;\n    text-transform: uppercase;\n    font-weight: 500;\n  }\n\n  /* Header */\n  .header {\n    margin-bottom: 14px;\n    padding-bottom: 10px;\n    border-bottom: 1px solid var(--line);\n  }\n\n  .eyebrow {\n    font-family: 'Inter', sans-serif;\n    font-size: 10px;\n    letter-spacing: 0.35em;\n    color: var(--blue);\n    text-transform: uppercase;\n    font-weight: 500;\n    margin-bottom: 8px;\n  }\n\n  .title-row {\n    display: flex;\n    justify-content: space-between;\n    align-items: flex-end;\n    gap: 24px;\n  }\n\n  .title {\n    font-family: 'Noto Serif TC', serif;\n    font-size: 24px;\n    font-weight: 500;\n    color: var(--ink);\n    line-height: 1.22;\n    letter-spacing: -0.01em;\n    white-space: nowrap;\n  }\n\n  .title .x {\n    font-family: 'Cormorant Garamond', serif;\n    font-style: italic;\n    font-weight: 300;\n    color: var(--blue-mid);\n    margin: 0 6px;\n  }\n\n  .title-sub {\n    font-family: 'Cormorant Garamond', serif;\n    font-style: italic;\n    font-size: 17px;\n    color: var(--ink-light);\n    font-weight: 300;\n    letter-spacing: 0.02em;\n    white-space: nowrap;\n    padding-bottom: 4px;\n  }\n\n  /* \u6574\u5408\u4e3b\u5361 */\n  .combo {\n    border: 1px solid var(--line);\n    border-radius: 4px;\n    overflow: hidden;\n    background: white;\n    margin-bottom: 12px;\n  }\n\n  .combo-top {\n    display: grid;\n    grid-template-columns: 1.05fr 1fr;\n  }\n\n  .combo-left {\n    padding: 14px 30px;\n    border-right: 1px solid var(--line);\n  }\n\n  .combo-right {\n    padding: 14px 30px;\n    background: var(--blue-pale);\n    display: flex;\n    flex-direction: column;\n    justify-content: center;\n  }\n\n  .label {\n    display: flex;\n    align-items: center;\n    gap: 9px;\n    font-family: 'Inter', sans-serif;\n    font-size: 11px;\n    letter-spacing: 0.25em;\n    color: var(--ink-soft);\n    text-transform: uppercase;\n    font-weight: 500;\n    margin-bottom: 10px;\n  }\n\n  .combo-right .label {\n    margin-bottom: 2px;\n  }\n\n  .label-num {\n    font-family: 'Cormorant Garamond', serif;\n    font-style: italic;\n    font-size: 15px;\n    color: var(--blue);\n    font-weight: 400;\n    letter-spacing: 0;\n  }\n\n  .service-list {\n    list-style: none;\n    display: grid;\n    grid-template-columns: 1fr 1fr;\n    gap: 10px 18px;\n  }\n\n  .service-list li {\n    display: flex;\n    align-items: baseline;\n    gap: 10px;\n    font-size: 16px;\n    color: var(--ink);\n    font-weight: 400;\n  }\n\n  .service-list li::before {\n    content: '\u2726';\n    color: var(--blue);\n    font-size: 11px;\n    flex-shrink: 0;\n    line-height: 1;\n    transform: translateY(-1px);\n  }\n\n  .price-cn {\n    font-family: 'Noto Serif TC', serif;\n    font-size: 12px;\n    color: var(--ink-soft);\n    margin-bottom: 6px;\n    letter-spacing: 0.15em;\n  }\n\n  .price-row {\n    display: flex;\n    align-items: baseline;\n    gap: 5px;\n  }\n\n  .price-currency {\n    font-family: 'Inter', sans-serif;\n    font-size: 15px;\n    color: var(--ink-soft);\n    font-weight: 400;\n  }\n\n  .price-num {\n    font-family: 'Cormorant Garamond', serif;\n    font-size: 54px;\n    font-weight: 400;\n    color: var(--ink);\n    line-height: 1;\n    letter-spacing: -0.02em;\n  }\n\n\n  .untaxed {\n    font-family: 'Noto Serif TC', serif;\n    font-size: 10.5px;\n    font-weight: 400;\n    font-style: normal;\n    color: var(--ink-light);\n    letter-spacing: 0.05em;\n    margin-left: 4px;\n    white-space: nowrap;\n  }\n\n  .price-divider {\n    display: flex;\n    align-items: center;\n    gap: 9px;\n    margin: 6px 0;\n  }\n\n  .price-divider .line {\n    flex: 1;\n    height: 1px;\n    background: var(--blue-soft);\n  }\n\n  .price-divider .dot {\n    width: 4px;\n    height: 4px;\n    background: var(--yellow);\n    border-radius: 50%;\n  }\n\n  .overtime {\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n  }\n\n  .overtime-label {\n    font-family: 'Noto Serif TC', serif;\n    font-size: 13.5px;\n    color: var(--ink-soft);\n    letter-spacing: 0.08em;\n  }\n\n  .overtime-price {\n    font-family: 'Cormorant Garamond', serif;\n    font-size: 23px;\n    color: var(--blue);\n    font-weight: 500;\n  }\n\n  .overtime-price small {\n    font-family: 'Inter', sans-serif;\n    font-size: 11.5px;\n    color: var(--ink-light);\n    font-weight: 400;\n    margin-left: 4px;\n  }\n\n  /* \u4e0b\u534a\uff1a\u7279\u6b8a\u9700\u6c42 */\n  .combo-bottom {\n    border-top: 1px solid var(--line);\n    padding: 16px 30px 18px;\n  }\n\n  .combo-bottom-header {\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n    margin-bottom: 6px;\n  }\n\n  .combo-bottom-header .label {\n    margin-bottom: 0;\n  }\n\n  .combo-bottom-header-en {\n    font-family: 'Cormorant Garamond', serif;\n    font-style: italic;\n    font-size: 14px;\n    color: var(--ink-light);\n    font-weight: 300;\n  }\n\n  .extras-grid {\n    display: grid;\n    grid-template-columns: repeat(2, 1fr);\n    gap: 0;\n    margin-top: 14px;\n  }\n\n  .extra-cell {\n    padding: 12px 20px 12px 0;\n    border-right: 1px dashed var(--line);\n    border-bottom: 1px dashed var(--line);\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n  }\n\n  .extra-cell:nth-child(odd) {\n    padding-right: 20px;\n  }\n\n  .extra-cell:nth-child(even) {\n    padding-left: 20px;\n    border-right: none;\n  }\n\n  .extra-cell:nth-last-child(-n+2) {\n    border-bottom: none;\n    padding-bottom: 4px;\n  }\n\n  .extra-cell:nth-child(-n+2) {\n    padding-top: 4px;\n  }\n\n  .extra-head {\n    display: flex;\n    align-items: baseline;\n    gap: 7px;\n  }\n\n  .extra-num {\n    font-family: 'Cormorant Garamond', serif;\n    font-style: italic;\n    font-size: 15px;\n    color: var(--blue-mid);\n    font-weight: 400;\n  }\n\n  .extra-name {\n    font-size: 15px;\n    font-weight: 400;\n    color: var(--ink);\n    letter-spacing: 0.02em;\n  }\n\n  .extra-sub {\n    color: var(--ink-light);\n    font-size: 12px;\n    font-weight: 300;\n    margin-left: 2px;\n  }\n\n  .extra-price {\n    font-family: 'Cormorant Garamond', serif;\n    font-size: 23px;\n    font-weight: 500;\n    color: var(--ink);\n    white-space: nowrap;\n    line-height: 1.1;\n  }\n\n  .extra-price small {\n    font-family: 'Inter', sans-serif;\n    font-size: 11.5px;\n    color: var(--ink-light);\n    font-weight: 400;\n    margin-left: 3px;\n  }\n\n  .extra-price-text {\n    font-family: 'Noto Serif TC', serif !important;\n    font-size: 14px !important;\n    font-weight: 400 !important;\n    color: var(--ink-soft) !important;\n    letter-spacing: 0.05em;\n  }\n\n  /* \u9ec3\u8272\u91cd\u9ede */\n  .highlight-strip {\n    background: var(--yellow-pale);\n    border-left: 3px solid var(--yellow);\n    padding: 13px 20px;\n    margin-bottom: 18px;\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n  }\n\n  .highlight-strip-text {\n    font-family: 'Noto Serif TC', serif;\n    font-size: 13.5px;\n    color: var(--ink);\n    letter-spacing: 0.08em;\n  }\n\n  .highlight-strip-en {\n    font-family: 'Cormorant Garamond', serif;\n    font-style: italic;\n    font-size: 13px;\n    color: var(--ink-soft);\n  }\n\n  /* \u52a0\u6025\u8a08\u7b97\u898f\u5247 */\n  .rush {\n    background: white;\n    border: 1px solid var(--line);\n    border-radius: 4px;\n    padding: 16px 30px 10px;\n    margin-bottom: 12px;\n  }\n\n  .rush-header {\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n    padding-bottom: 10px;\n    border-bottom: 1px solid var(--line-soft);\n    margin-bottom: 2px;\n  }\n\n  .rush-header .label {\n    margin-bottom: 0;\n  }\n\n  .rush-header-en {\n    font-family: 'Cormorant Garamond', serif;\n    font-style: italic;\n    font-size: 14px;\n    color: var(--ink-light);\n    font-weight: 300;\n  }\n\n  .rush-table {\n    display: flex;\n    flex-direction: column;\n  }\n\n  .rush-row {\n    display: grid;\n    grid-template-columns: 130px 1fr;\n    align-items: center;\n    gap: 24px;\n    padding: 10px 0;\n    border-bottom: 1px dashed var(--line);\n  }\n\n  .rush-row:last-child {\n    border-bottom: none;\n  }\n\n  .rush-type {\n    font-size: 14px;\n    font-weight: 400;\n    color: var(--ink);\n    letter-spacing: 0.04em;\n  }\n\n  .rush-type small {\n    color: var(--ink-light);\n    font-size: 11.5px;\n    font-weight: 300;\n    margin-left: 2px;\n  }\n\n  .rush-value {\n    display: flex;\n    align-items: center;\n    gap: 14px;\n    flex-wrap: wrap;\n  }\n\n  .rush-days {\n    font-family: 'Cormorant Garamond', serif;\n    font-size: 24px;\n    font-weight: 500;\n    color: var(--ink);\n    letter-spacing: -0.01em;\n    line-height: 1;\n  }\n\n  .rush-days small {\n    font-family: 'Noto Sans TC', sans-serif;\n    font-size: 13px;\n    color: var(--ink-soft);\n    font-weight: 400;\n    margin-left: 4px;\n  }\n\n  .rush-tag {\n    background: var(--yellow-pale);\n    border-left: 2.5px solid var(--yellow);\n    padding: 4px 10px;\n    font-family: 'Noto Serif TC', serif;\n    font-size: 11.5px;\n    color: var(--ink);\n    letter-spacing: 0.05em;\n    border-radius: 0 2px 2px 0;\n  }\n\n  .rush-tag .italic-en {\n    font-family: 'Cormorant Garamond', serif;\n    font-style: normal;\n    font-weight: 600;\n    font-size: 15px;\n    font-variant-numeric: lining-nums;\n    margin: 0 1px;\n  }\n\n  .rush-fee {\n    font-family: 'Cormorant Garamond', serif;\n    font-size: 24px;\n    font-weight: 500;\n    color: var(--blue);\n    letter-spacing: -0.01em;\n    line-height: 1;\n  }\n\n  .rush-fee small {\n    font-family: 'Noto Sans TC', sans-serif;\n    font-size: 13px;\n    color: var(--ink-light);\n    font-weight: 400;\n    margin-left: 4px;\n  }\n\n  .rush-note {\n    font-size: 11.5px;\n    color: var(--ink-light);\n    letter-spacing: 0.05em;\n    padding: 6px 0 4px;\n    border-top: 1px dashed var(--line);\n  }\n\n  /* \u6ce8\u610f\u4e8b\u9805 - \u9ec3\u8272 strip \u5806\u758a */\n  .notes {\n    padding-top: 0;\n  }\n\n  .notes-strips {\n    display: flex;\n    flex-direction: column;\n    gap: 5px;\n  }\n\n  .spacer {\n    flex: 1;\n    min-height: 20px;\n  }\n\n  .note-strip {\n    background: var(--yellow-pale);\n    border-left: 3px solid var(--yellow);\n    padding: 8px 18px;\n    display: flex;\n    align-items: baseline;\n    gap: 10px;\n  }\n\n  .note-strip-num {\n    font-family: 'Cormorant Garamond', serif;\n    font-style: italic;\n    font-size: 14px;\n    color: var(--blue-mid);\n    font-weight: 400;\n    flex-shrink: 0;\n  }\n\n  .note-strip-text {\n    font-family: 'Noto Serif TC', serif;\n    font-size: 13px;\n    color: var(--ink);\n    letter-spacing: 0.06em;\n    line-height: 1.5;\n  }\n\n  .footer {\n    margin-top: 16px;\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n    font-family: 'Inter', sans-serif;\n    font-size: 10px;\n    color: var(--ink-light);\n    letter-spacing: 0.2em;\n    text-transform: uppercase;\n  }\n\n  .footer-mark {\n    font-family: 'Cormorant Garamond', serif;\n    font-style: italic;\n    font-size: 13px;\n    text-transform: none;\n    letter-spacing: 0.02em;\n  }\n\n  @media (max-width: 720px) {\n    .viewport { padding: 16px 8px; }\n    .a4 {\n      aspect-ratio: auto;\n      padding: 48px 26px 36px;\n    }\n    .title { font-size: 22px; white-space: normal; }\n    .title-row { flex-direction: column; align-items: flex-start; gap: 6px; }\n    .combo-top { grid-template-columns: 1fr; }\n    .combo-left { border-right: none; border-bottom: 1px solid var(--line); }\n    .price-num { font-size: 52px; }\n    .extras-grid { grid-template-columns: 1fr; }\n    .extra-cell {\n      border-right: none;\n      border-bottom: 1px dashed var(--line);\n      padding: 14px 0 !important;\n      flex-direction: row;\n      justify-content: space-between;\n      align-items: center;\n    }\n    .extra-cell:last-child { border-bottom: none; }\n    .rush { padding: 20px 22px 12px; }\n    .rush-row { grid-template-columns: 1fr; gap: 8px; padding: 14px 0; }\n    .rush-days, .rush-fee { font-size: 20px; }\n    .corner-mark, .corner-mark-l { font-size: 9px; }\n  }\n\n  @media print {\n    @page {\n      size: A4;\n      margin: 0;\n    }\n    body { background: white; }\n    .viewport { padding: 0; }\n    .a4 {\n      box-shadow: none;\n      max-width: 100%;\n      width: 210mm;\n      height: 297mm;\n      padding: 18mm 20mm 14mm;\n      page-break-after: avoid;\n      page-break-inside: avoid;\n    }\n  }\n\n  @keyframes fadeIn {\n    from { opacity: 0; transform: translateY(8px); }\n    to { opacity: 1; transform: translateY(0); }\n  }\n  .a4 { animation: fadeIn 0.5s ease-out both; }\n\n  .plan-main{border:1px solid var(--line);border-radius:4px;background:white;overflow:hidden;margin-bottom:12px;}\n  .plan-main-top{display:grid;grid-template-columns:1.05fr 1fr;}\n  .plan-main-left{padding:16px 30px;border-right:1px solid var(--line);}\n  .plan-main-right{padding:14px 30px;background:var(--blue-pale);display:flex;flex-direction:column;justify-content:center;}\n  .badge{display:inline-block;font-family:'Inter',sans-serif;font-size:10.5px;letter-spacing:.2em;padding:3px 10px;border-radius:2px;font-weight:500;}\n  .badge.main{background:var(--blue);color:white;}\n  .badge.sub{background:var(--blue-pale);color:var(--blue);border:1px solid var(--blue-soft);}\n  .badge-tag{font-family:'Noto Serif TC',serif;font-size:11px;color:var(--ink-light);margin-left:8px;letter-spacing:.1em;}\n  .plan-name{font-family:'Noto Serif TC',serif;font-size:20px;font-weight:500;margin:8px 0 4px;letter-spacing:.02em;}\n  .plan-tagline{font-family:'Noto Serif TC',serif;font-size:13px;color:var(--blue-mid);margin-bottom:8px;letter-spacing:.04em;}\n  .plan-spec{font-size:12.5px;color:var(--ink-soft);line-height:1.7;}\n  .plan-spec b{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;color:var(--ink);}\n  .incl{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--ink-soft);letter-spacing:.04em;line-height:1.7;}\n  .incl span{color:var(--ink-light);margin-right:6px;}\n  .price-rows{display:flex;flex-direction:column;}\n  .pr{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px dashed var(--blue-soft);}\n  .pr:last-child{border-bottom:none;}\n  .pr-k{font-size:13.5px;color:var(--ink);letter-spacing:.04em;}\n  .pr-k small{font-size:11px;color:var(--ink-light);margin-left:4px;}\n  .pr-v{font-family:'Cormorant Garamond',serif;font-size:25px;font-weight:500;color:var(--ink);line-height:1;}\n  .pr-v small{font-family:'Noto Sans TC',sans-serif;font-size:11px;color:var(--ink-soft);margin-left:3px;}\n  .pr-v .untaxed{margin-left:3px;}\n  .base-note{font-size:11px;color:var(--ink-light);letter-spacing:.05em;margin-bottom:4px;}\n  .plan-main-bottom{border-top:1px solid var(--line);padding:9px 30px;display:flex;justify-content:space-between;align-items:center;background:white;}\n  .others{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}\n  .other{border:1px solid var(--line);border-radius:4px;background:white;padding:14px 22px 12px;}\n  .other .plan-name{font-size:16.5px;margin:7px 0 3px;}\n  .other .plan-tagline{font-size:12px;margin-bottom:6px;}\n  .other .plan-spec{font-size:11.5px;}\n  .other .plan-spec b{font-size:14.5px;}\n  .mini{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);}\n  .mini .pr{padding:4px 0;border-bottom:1px dotted var(--line);}\n  .mini .pr-k{font-size:12px;}\n  .mini .pr-v{font-size:18px;}\n  .diff{background:white;border:1px solid var(--line);border-radius:4px;padding:12px 30px;margin-bottom:12px;}\n  .diff-row{display:grid;grid-template-columns:64px 1fr 110px;gap:14px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12.5px;}\n  .diff-row:last-child{border-bottom:none;}\n  .diff-row .k{font-family:'Inter',sans-serif;font-size:11px;letter-spacing:.15em;color:var(--blue);font-weight:500;}\n  .diff-row .k.main{color:var(--ink);}\n  .diff-row .t{color:var(--ink-soft);letter-spacing:.03em;}\n  .dens{display:flex;gap:3px;}\n  .dens i{flex:1;height:5px;border-radius:2px;background:var(--line-soft);}\n  .dens i.on{background:var(--blue-mid);}\n  .reels{border:1px solid var(--line);border-radius:4px;background:white;padding:13px 30px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:16px;}\n  .reels-name{font-size:14.5px;color:var(--ink);letter-spacing:.03em;}\n  .reels-name small{display:block;font-size:11.5px;color:var(--ink-light);margin-top:2px;}\n  .nw{white-space:nowrap;}\n  .reels-len{font-family:'Inter',sans-serif;font-size:11px;color:var(--blue-mid);border:1px solid var(--blue-soft);border-radius:2px;padding:1px 6px;margin-left:8px;vertical-align:2px;letter-spacing:.05em;}\n  .reels-name small{line-height:1.6;margin-top:4px;}\n  .spec-sub{font-size:11.5px;color:var(--ink-light);}\n  .incl{line-height:1.9;}\n  .incl .incl-k{color:var(--ink-light);font-size:11px;letter-spacing:.15em;}\n  .incl em{font-style:normal;color:var(--blue-soft);margin:0 3px;}\n  .plan-tagline,.plan-spec,.note-strip-text,.reels-name small,.rush-note{text-wrap:pretty;}\n  .pr.biz .pr-k,.pr.biz .pr-v{color:#A8772E;}\n  .pr.biz .pr-k::before,.pr.nonbiz .pr-k::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:8px;vertical-align:2px;}\n  .pr.biz .pr-k::before{background:#D9A441;}\n  .pr.nonbiz .pr-k::before{background:var(--blue);}\n  .pr.nonbiz .pr-v{color:var(--ink);}\n  .others-wrap{margin-bottom:12px;border:1px solid var(--line);border-radius:4px;background:white;overflow:hidden;}\n  .others-sum{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 30px;user-select:none;}\n  .others-sum::-webkit-details-marker{display:none;}\n  .others-hint{font-family:'Noto Serif TC',serif;font-size:12px;color:var(--ink-light);letter-spacing:.05em;display:inline-flex;align-items:center;gap:10px;white-space:nowrap;}\n  .arr{width:7px;height:7px;border-right:1.5px solid var(--ink-light);border-bottom:1.5px solid var(--ink-light);transform:rotate(45deg) translateY(-2px);transition:transform .2s;}\n  .others-wrap[open] .arr{transform:rotate(-135deg) translateY(-2px);}\n  .others-wrap[open] .others-sum{border-bottom:1px dashed var(--line);}\n  .others-wrap .others{margin:0;gap:0;}\n  .others-wrap .other{border:none;border-radius:0;background:transparent;padding:16px 30px 14px;}\n  .others-wrap .other + .other{border-left:1px dashed var(--line);}\n  @media (max-width:720px){\n    .others-hint .t{display:none;}\n    .others-sum{padding:12px 22px;}\n    .others-wrap .other{padding:16px 22px 14px;}\n    .others-wrap .other + .other{border-left:none;border-top:1px dashed var(--line);}\n    .extra-sub{display:block;margin-left:0;margin-top:2px;}\n    .plan-main-top{grid-template-columns:1fr;}\n    .plan-main-left{border-right:none;border-bottom:1px solid var(--line);padding:16px 22px;}\n    .plan-main-right,.plan-main-bottom{padding:14px 22px;}\n    .others{grid-template-columns:1fr;}\n    .diff{padding:12px 22px;}\n    .diff-row{grid-template-columns:52px 1fr;}\n    .diff-row .dens{grid-column:1 / -1;}\n    .reels{padding:14px 22px;flex-direction:column;align-items:flex-start;}\n    .extra-cell{flex-direction:column !important;align-items:flex-start !important;gap:6px !important;}\n    .diff-row{row-gap:6px;}\n  }\n  @media print{ .a4{height:auto !important;} }\n<\/style>\n<\/head>\n\n<body>\n  <div class=\"viewport\">\n    <article class=\"a4\">\n\n      <header class=\"header\">\n        <div class=\"eyebrow\">2026 Collaboration Quote<\/div>\n        <div class=\"title-row\">\n          <h1 class=\"title\"><span class=\"nw\">\u5c0f\u73a9<span class=\"x\">\u00d7<\/span>Peggy<\/span>\u3000<span class=\"nw\">2026 \u526a\u8f2f\u5408\u4f5c\u65b9\u6848<\/span><\/h1>\n          <span class=\"title-sub\">Editing Plan<\/span>\n        <\/div>\n      <\/header>\n\n      <div class=\"label\"><span class=\"label-num\">01<\/span><span>\u4e3b\u8981\u65b9\u6848 / Main Plan<\/span><\/div>\n      <section class=\"plan-main\">\n        <div class=\"plan-main-top\">\n          <div class=\"plan-main-left\">\n            <span class=\"badge main\">B \u65b9\u6848<\/span>\n            <div class=\"plan-name\">\u5b57\u5361 ES \u4e2d\u7b49<span class=\"reels-len\">10m<\/span><\/div>\n            <div class=\"plan-spec\">\u4e00\u6574\u652f\uff08\u55ae\u6a5f\u3001\u6bdb\u7247 1hr \u5167\uff09<br>\u6bcf\u5206\u9418\u7d04 <b>3\u20136<\/b> \u500b ES \u6548\u679c<br><span class=\"spec-sub\">10 \u5206\u9418\u5f71\u7247\u7d04 30\u201360 \u500b<\/span><\/div>\n            <div class=\"incl\"><span class=\"incl-k\">\u4e00\u6574\u652f\u5305\u542b<\/span><br>\u526a\u8f2f<em>\u30fb<\/em>\u4e00\u822c\u5b57\u5e55\uff08CC \u5b57\u5e55\uff09<em>\u30fb<\/em>\u97f3\u6a02<br>\u97f3\u6548<em>\u30fb<\/em>ES \u6548\u679c<em>\u30fb<\/em>\u7f8e\u8853\u5b57<\/div>\n          <\/div>\n          <div class=\"plan-main-right\">\n            <div class=\"base-note\">\u5f71\u7247\u6210\u7247 10m \u70ba\u57fa\u6e96<\/div>\n            <div class=\"price-rows\"><div class=\"pr biz\"><span class=\"pr-k\">\u5de5\u5546<\/span><span class=\"pr-v\">$11,000<small>\u8d77<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span><\/div><div class=\"pr biz\"><span class=\"pr-k\">\u5de5\u5546<small>\u7d14\u5f8c\u88fd<\/small><\/span><span class=\"pr-v\">$9,500<small>\u8d77<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span><\/div><div class=\"pr nonbiz\"><span class=\"pr-k\">\u975e\u5de5\u5546<\/span><span class=\"pr-v\">$8,000<small>\u8d77<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span><\/div><div class=\"pr nonbiz\"><span class=\"pr-k\">\u975e\u5de5\u5546<small>\u7d14\u5f8c\u88fd<\/small><\/span><span class=\"pr-v\">$6,500<small>\u8d77<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span><\/div><\/div>\n          <\/div>\n        <\/div>\n        <div class=\"plan-main-bottom\">\n          <span class=\"overtime-label\">\u8d85\u6642\u8cbb Overtime<\/span>\n          <span class=\"overtime-price\">+ $850<small>/ 1m<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span>\n        <\/div>\n      <\/section>\n\n      <details class=\"others-wrap\">\n      <summary class=\"others-sum\"><span class=\"label\" style=\"margin-bottom:0\"><span class=\"label-num\">02<\/span><span>\u5176\u4ed6\u65b9\u6848 / Other Plans<\/span><\/span><span class=\"others-hint\"><span class=\"t\">A \u5b57\u5361 ES \u8c50\u5bcc\u30fbC \u5b57\u5361 ES \u8f03\u5c11<\/span><i class=\"arr\"><\/i><\/span><\/summary>\n      <section class=\"others\">\n        <div class=\"other\">\n          <span class=\"badge sub\">A \u65b9\u6848<\/span>\n          <div class=\"plan-name\">\u5b57\u5361 ES \u8c50\u5bcc<\/div>\n          <div class=\"plan-tagline\">\u9069\u5408\u7bc0\u594f\u7dca\u6e4a\u3001\u8996\u89ba\u8c50\u5bcc\u7684\u5167\u5bb9<br>\u7bc0\u76ee\u985e\u578b\u6216\u7279\u6b8a\u4f01\u5283<\/div>\n          <div class=\"plan-spec\">\u6bcf\u5206\u9418\u7d04 <b>5\u20139<\/b> \u500b ES<br><span class=\"spec-sub\">10 \u5206\u9418\u5f71\u7247\u7d04 50\u201390 \u500b<\/span><\/div>\n          <div class=\"mini\"><div class=\"pr biz\"><span class=\"pr-k\">\u5de5\u5546<\/span><span class=\"pr-v\">$13,000<small>\u8d77<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span><\/div><div class=\"pr biz\"><span class=\"pr-k\">\u5de5\u5546<small>\u7d14\u5f8c\u88fd<\/small><\/span><span class=\"pr-v\">$11,500<small>\u8d77<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span><\/div><div class=\"pr nonbiz\"><span class=\"pr-k\">\u975e\u5de5\u5546<\/span><span class=\"pr-v\">$10,000<small>\u8d77<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span><\/div><div class=\"pr nonbiz\"><span class=\"pr-k\">\u975e\u5de5\u5546<small>\u7d14\u5f8c\u88fd<\/small><\/span><span class=\"pr-v\">$8,500<small>\u8d77<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span><\/div><\/div>\n        <\/div>\n        <div class=\"other\">\n          <span class=\"badge sub\">C \u65b9\u6848<\/span>\n          <div class=\"plan-name\">\u5b57\u5361 ES \u8f03\u5c11<\/div>\n          <div class=\"plan-tagline\">\u767d\u5b57\u5e55\u70ba\u4e3b<br>\u9069\u5408\u4e7e\u6de8\u7684 vlog \u98a8\u683c<\/div>\n          <div class=\"plan-spec\">\u6bcf\u5206\u9418\u7d04 <b>1\u20133<\/b> \u500b ES<br><span class=\"spec-sub\">10 \u5206\u9418\u5f71\u7247\u7d04 10\u201330 \u500b<\/span><\/div>\n          <div class=\"mini\"><div class=\"pr biz\"><span class=\"pr-k\">\u5de5\u5546<\/span><span class=\"pr-v\">$8,000<small>\u8d77<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span><\/div><div class=\"pr biz\"><span class=\"pr-k\">\u5de5\u5546<small>\u7d14\u5f8c\u88fd<\/small><\/span><span class=\"pr-v\">$7,000<small>\u8d77<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span><\/div><div class=\"pr nonbiz\"><span class=\"pr-k\">\u975e\u5de5\u5546<\/span><span class=\"pr-v\">$6,000<small>\u8d77<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span><\/div><div class=\"pr nonbiz\"><span class=\"pr-k\">\u975e\u5de5\u5546<small>\u7d14\u5f8c\u88fd<\/small><\/span><span class=\"pr-v\">$5,000<small>\u8d77<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span><\/div><\/div>\n        <\/div>\n      <\/section>\n      <\/details>\n\n\n      <div class=\"label\"><span class=\"label-num\">03<\/span><span>Reels \u65b9\u6848 / Short-form<\/span><\/div>\n      <section class=\"reels\">\n        <span class=\"reels-name\">\u76f4\u5f0f Reels \u77ed\u5f71\u7247<span class=\"reels-len\">1m<\/span><small>\u77ed\u5f71\u6210\u7247 1 \u5206\u9418\u5167\u70ba\u57fa\u6e96\uff0c<br>\u8d85\u904e\u6bcf\u5206\u9418\u52a0\u6536 NT$1,000\uff0c\u4e0d\u8db3 1 \u5206\u9418\u4ee5 1 \u5206\u9418\u8a08\u7b97<\/small><\/span>\n        <span class=\"extra-price\">$2,500 \u2013 5,000<small>/ \u652f<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span>\n      <\/section>\n\n      <section class=\"combo\">\n        <div class=\"combo-bottom\" style=\"border-top:none\">\n          <div class=\"combo-bottom-header\">\n            <div class=\"label\"><span class=\"label-num\">04<\/span><span>\u7279\u6b8a\u9700\u6c42 / Add-ons<\/span><\/div>\n            <span class=\"combo-bottom-header-en\">Optional Items<\/span>\n          <\/div>\n          <div class=\"extras-grid\">\n            <div class=\"extra-cell\">\n              <div class=\"extra-head\"><span class=\"extra-num\">i.<\/span><span class=\"extra-name\">\u6bdb\u7247\u8d85\u904e 1hr<span class=\"extra-sub\">\u672a\u6eff 1hr \u4ee5 1hr \u8a08\u7b97<\/span><\/span><\/div>\n              <span class=\"extra-price\">$1,000<small>/ 1hr<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span>\n            <\/div>\n            <div class=\"extra-cell\">\n              <div class=\"extra-head\"><span class=\"extra-num\">ii.<\/span><span class=\"extra-name\">\u591a\u6a5f\u4f4d<\/span><\/div>\n              <span class=\"extra-price\">$1,000<small>/ \u6a5f<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span>\n            <\/div>\n            <div class=\"extra-cell\">\n              <div class=\"extra-head\"><span class=\"extra-num\">iii.<\/span><span class=\"extra-name\">\u5c01\u9762\u5716\u88fd\u4f5c<\/span><\/div>\n              <span class=\"extra-price\">$1,500 \u2013 2,500<small>/ \u5f35<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span>\n            <\/div>\n            <div class=\"extra-cell\">\n              <div class=\"extra-head\"><span class=\"extra-num\">iv.<\/span><span class=\"extra-name\">\u7279\u5225\u4f01\u5283<\/span><\/div>\n              <span class=\"extra-price extra-price-text\">\u8996\u5c08\u6848\u8907\u96dc\u5ea6\u52a0\u50f9<\/span>\n            <\/div>\n          <\/div>\n        <\/div>\n      <\/section>\n\n      <section class=\"rush\">\n        <div class=\"rush-header\">\n          <div class=\"label\">\n            <span class=\"label-num\">05<\/span>\n            <span>\u52a0\u6025\u8a08\u7b97\u898f\u5247 / Rush Policy<\/span>\n          <\/div>\n          <span class=\"rush-header-en\">Lead Time<\/span>\n        <\/div>\n\n        <div class=\"rush-table\">\n\n          <div class=\"rush-row\">\n            <span class=\"rush-type\">\u4e00\u6574\u652f <small>\uff0810m\uff09<\/small><\/span>\n            <div class=\"rush-value\">\n              <span class=\"rush-days\">10\u201314<small>\u500b\u5de5\u4f5c\u5929<\/small><\/span>\n              <span class=\"rush-tag\">\u5c11\u65bc <span class=\"italic-en\">10<\/span> \u500b\u5de5\u4f5c\u5929\u7b97\u52a0\u6025<\/span>\n            <\/div>\n          <\/div>\n\n          <div class=\"rush-row\">\n            <span class=\"rush-type\">\u7d14\u5f8c\u88fd <small>\uff0810m\uff09<\/small><\/span>\n            <div class=\"rush-value\">\n              <span class=\"rush-days\">7\u201312<small>\u500b\u5de5\u4f5c\u5929<\/small><\/span>\n              <span class=\"rush-tag\">\u5c11\u65bc <span class=\"italic-en\">7<\/span> \u500b\u5de5\u4f5c\u5929\u7b97\u52a0\u6025<\/span>\n            <\/div>\n          <\/div>\n\n          <div class=\"rush-row\">\n            <span class=\"rush-type\">\u52a0\u6025\u8cbb\u7528<\/span>\n            <div class=\"rush-value\">\n              <span class=\"rush-fee\">$1,500<small>/ \u5929<\/small><span class=\"untaxed\">(\u672a\u7a05)<\/span><\/span>\n            <\/div>\n          <\/div>\n\n        <\/div>\n        <div class=\"rush-note\">\uff0a\u5de5\u4f5c\u5929\u4e0d\u542b\u9031\u516d\u3001\u9031\u65e5\u53ca\u570b\u5b9a\u5047\u65e5<\/div>\n      <\/section>\n\n      <section class=\"notes\">\n        <div class=\"notes-strips\">\n          <div class=\"note-strip\">\n            <span class=\"note-strip-num\">i.<\/span>\n            <span class=\"note-strip-text\">\u5831\u50f9\u4ee5\u6210\u7247\u9577\u5ea6\u70ba\u4e3b\uff08\u5404\u65b9\u6848\u4ee5 10 \u5206\u9418\u70ba\u57fa\u6e96\uff09<\/span>\n          <\/div>\n          <div class=\"note-strip\">\n            <span class=\"note-strip-num\">ii.<\/span>\n            <span class=\"note-strip-text\">\u8d85\u6642\u8cbb\u4ee5\u8d85\u51fa\u6642\u9593\u8a08\u7b97\uff0c\u6bcf 1 \u5206\u9418\u70ba\u55ae\u4f4d<\/span>\n          <\/div>\n          <div class=\"note-strip\">\n            <span class=\"note-strip-num\">iii.<\/span>\n            <span class=\"note-strip-text\">\u8d85\u51fa\u57fa\u672c\u9700\u6c42\u4e4b\u4fee\u6539\u6216\u65b0\u589e\u9805\u76ee\uff0c\u5c07\u53e6\u884c\u5831\u50f9<\/span>\n          <\/div>\n          <div class=\"note-strip\">\n            <span class=\"note-strip-num\">iv.<\/span>\n            <span class=\"note-strip-text\">\u4ee5\u4e0a\u5831\u50f9\u7686\u672a\u7a05\uff0c\u958b\u7acb\u767c\u7968\u53e6\u52a0 5% \u71df\u696d\u7a05<\/span>\n          <\/div>\n        <\/div>\n      <\/section>\n\n      <footer class=\"footer\">\n        <span>Thank you for the collaboration<\/span>\n        <span class=\"footer-mark\">\u5c0f\u73a9 studio<\/span>\n      <\/footer>\n\n    <\/article>\n  <\/div>\n<\/body>\n<\/html>\n";
+
+
+
+
+// ── 設定 ──────────────────────────────────────────────────────────
+var API="/api/notion";
+var CLIENT_NAME="\ud83e\udd0ePeggy";
+
+// ── 顏色（沿用報價表色系）─────────────────────────────────────────
+var C={
+  blue:"#5C4631",
+  blueMid:"#9A7B55",
+  blueSoft:"#E3D5BE",
+  bluePale:"#F6EFE3",
+  yellow:"#F8E5A6",
+  yellowSoft:"#F3DC93",
+  yellowPale:"#FBF3DC",
+  ink:"#2E2620",
+  inkSoft:"#6B5E52",
+  inkLight:"#A89C8E",
+  paper:"#FBF8F2",
+  card:"#FFFFFF",
+  line:"#E8E0D3",
+  lineSoft:"#F3EEE5"
+};
+
+// ── 進度顏色（重新對應到藍黃色系）──────────────────────────────────
+// 等待類 → 灰藍中性
+// 進行類 → 主藍
+// 完成類 → 黃金
+// ── 狀態：跟剪輯助理一致（Notion 存「階段｜狀態」，全形直線）──────
+// 舊名稱先轉成新名稱再處理
+var STATUS_RENAME={
+  "初剪待執行":"初剪｜待剪輯","初剪中":"初剪｜剪輯中","初剪修改中":"初剪｜修改中","初剪審核中":"初剪｜審核中",
+  "業配初剪中":"業配｜剪輯中","業配後製中":"業配｜剪輯中","業配審核中":"業配｜審核中",
+  "後製待執行":"後製｜待剪輯","V1製作中":"後製｜剪輯中","ES製作中":"後製｜剪輯中","字幕進行中":"後製｜剪輯中",
+  "V1修改中":"後製｜修改中","修改中":"後製｜修改中",
+  "V1審核中":"後製｜審核中","ES審核中":"後製｜審核中","V2審核中":"後製｜審核中","修改審核中":"後製｜審核中","Final審核中":"後製｜審核中"
+};
+function normStatus(st){return STATUS_RENAME[st]||st||"";}
+function splitStatus(st){var k=(st||"").indexOf("｜");return k<0?{stage:"",state:st||""}:{stage:st.slice(0,k),state:st.slice(k+1)};}
+
+// 分組：待執行（等待素材、待確認、暫緩、各階段「待剪輯」）／完成（Final完成）／其他都是進行中
+var WAIT_PLAIN=["等待素材","待確認","暫緩"];
+function isWaitingStatus(st){return WAIT_PLAIN.indexOf(st)>=0||splitStatus(st).state==="待剪輯";}
+function isDoneStatus(st){return st==="Final完成";}
+
+// 顏色依「階段」決定，新狀態也不會變灰
+var STAGE_TAG_COLOR={"業配":"#C99A2E","初剪":C.blueMid,"後製":C.blue};
+function statusColor(st){
+  if(isDoneStatus(st))return"#8C8274";
+  if(isWaitingStatus(st))return C.inkLight;
+  return STAGE_TAG_COLOR[splitStatus(st).stage]||C.inkLight;
+}
+function isReviewStatus(st){return splitStatus(st).state==="審核中";}
+
+// 客戶頁階段名稱：業配在客戶頁叫「中插」
+var STAGE_CLIENT_NAME={"業配":"中插"};
+
+
+
+// ── 修改輪次（V2、V3…）──────────────────────────────────────────
+// p.revisions：[{id,label,after,due,done}]，舊案子沒有這個欄位 → 空陣列
+function getRevs(p){return Array.isArray(p.revisions)?p.revisions:[];}
+
+// 階段顏色：越往後越深；修改輪次用石板灰，和中插（金）、藍色系分開
+var STAGE_COLORS={biz:"#C99A2E",cut1:"#C4A97F",v1:"#9A7B55",rev:"#6B5E52",final:"#5C4631"};
+
+// 依序組出這個案子的所有階段：中插／初剪 → V1 → 修改輪次 → Final
+function buildStages(p){
+  var base=[];
+  if(!p.noBiz)base.push({key:"biz",label:"\u4e2d\u63d2",due:p.bizDue,done:!!p.bizDone,color:STAGE_COLORS.biz,icon:"\u25c6"});
+  if(!p.noCut1)base.push({key:"cut1",label:"\u521d\u526a",due:p.cut1Due,done:!!p.cut1Done,color:STAGE_COLORS.cut1,icon:"\u2702"});
+  base.push({key:"v1",label:"V1",due:p.v1Due,done:!!p.v1Done,color:STAGE_COLORS.v1,icon:"\u2726"});
+  base.push({key:"final",label:"Final",due:p.finalDue,done:!!p.finalDone,color:STAGE_COLORS.final,icon:"\u25cf"});
+  var revs=getRevs(p);
+  var keys=base.map(function(s){return s.key;});
+  var after={};
+  revs.forEach(function(r,i){
+    var k=r&&r.after;
+    // 指定的階段這個案子沒有（或沒填）→ 排在 Final 前面
+    if(!k||keys.indexOf(k)<0)k="beforeFinal";
+    (after[k]=after[k]||[]).push({key:"rev"+i,label:r.label||("V"+(i+2)),due:r.due||"",done:!!r.done,color:STAGE_COLORS.rev,icon:"\u270e",isRev:true});
+  });
+  var out=[];
+  base.forEach(function(s){
+    if(s.key==="final"&&after.beforeFinal)out=out.concat(after.beforeFinal);
+    out.push(s);
+    if(after[s.key])out=out.concat(after[s.key]);
+  });
+  return out;
+}
+
+// 最近一個還沒完成的交件日（排序、待執行倒數用）
+function nearestOpenDue(p){
+  var dates=buildStages(p).filter(function(s){return!s.done&&s.due;}).map(function(s){return s.due;});
+  dates.sort();
+  return dates[0]||null;
+}
+
+// 右上角狀態標籤：跟剪輯助理的 stLabel 一樣（只把「業配」顯示成「中插」）
+var ST_STAGE_KEYS={"初剪":["cut1"],"業配":["biz"],"後製":["v1","final"]};
+function stLabel(p){
+  if(!p)return"";
+  if(p.closed)return"已結案";
+  var st=p.status||"",k=st.indexOf("｜");
+  if(k<0)return st;
+  var stage=st.slice(0,k),state=st.slice(k+1),keys=ST_STAGE_KEYS[stage]||[];
+  var revs=getRevs(p).filter(function(r){return keys.indexOf(r.after||"v1")>=0;});
+  var suf="";
+  if(stage==="後製"&&state!=="審核中"){
+    // 後製還在做的版本：V1 沒交 → V1；V1 交了 → 第一個還沒交的修改輪次；都交了 → Final
+    if(!p.v1Done)suf="V1";
+    else{var nx0=revs.filter(function(r){return!r.done;})[0];suf=nx0?(nx0.label||""):"Final";}
+  }
+  else if(state==="修改中"){var nx=revs.filter(function(r){return!r.done;})[0];if(nx&&nx.label)suf=nx.label;}
+  else if(state==="審核中"){var dn=revs.filter(function(r){return r.done;});var lt=dn[dn.length-1];if(lt&&lt.label)suf=lt.label;else if(stage==="後製"&&p.v1Done)suf="V1";}
+  return (STAGE_CLIENT_NAME[stage]||stage)+" | "+state+(suf?" · "+suf:"");
+}
+
+// 標籤樣式：審核中用實心底（客戶一眼看出「現在等你們回覆」），其他淡底
+function tagStyle(p,sc,base){
+  var review=!p.closed&&isReviewStatus(p.status);
+  return Object.assign({},base,review
+    ?{background:sc,color:"white",border:"1px solid "+sc}
+    :{background:sc+"15",color:sc,border:"1px solid "+sc+"30"});
+}
+
+function daysUntil(dateStr){
+  if(!dateStr)return null;
+  var p=dateStr.split("-");
+  var d=new Date(Number(p[0]),Number(p[1])-1,Number(p[2]));
+  var now=new Date();
+  return Math.round((d-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/(1000*60*60*24));
+}
+
+// 星期幾：日一二三四五六
+var WD="\u65e5\u4e00\u4e8c\u4e09\u56db\u4e94\u516d";
+function wdOf(y,m,d){var dt=new Date(Number(y),Number(m)-1,Number(d));return isNaN(dt)?"":WD.charAt(dt.getDay());}
+// 星期用小一號的字：日期回傳成「12/05」+ 小字「(六)」
+function wdSpan(w){return w?h("span",{className:"wd"},"("+w+")"):null;}
+function fmtDate(d){
+  if(!d)return"";
+  var p=d.split("-");
+  return h("span",null,p[1]+"/"+p[2],wdSpan(wdOf(p[0],p[1],p[2])));
+}
+// 上片日期：Notion 給的是「2026-12-07」；舊資料若只有「12-07」，年份用工作月份或離今天最近的那一年
+function airParts(p){
+  var a=(p.airDate||"").split("-");
+  if(a.length>=3)return{y:Number(a[0]),m:Number(a[1]),d:Number(a[2])};
+  if(a.length===2){
+    var m=Number(a[0]),d=Number(a[1]),y;
+    if(p.month&&/^\d{4}/.test(p.month))y=Number(p.month.slice(0,4));
+    else{var now=new Date(),cy=now.getFullYear(),diff=Infinity;y=cy;
+      [cy-1,cy,cy+1].forEach(function(yy){var df=Math.abs(new Date(yy,m-1,d)-now);if(df<diff){diff=df;y=yy;}});}
+    return{y:y,m:m,d:d};
+  }
+  return null;
+}
+function pad2(n){return String(n).padStart(2,"0");}
+function airYear(p){var a=airParts(p);return a?a.y:new Date().getFullYear();}
+function airWd(p){var a=airParts(p);return a?wdSpan(wdOf(a.y,a.m,a.d)):null;}
+// 列表用：12/07 (一)
+function airShort(p){var a=airParts(p);return a?[pad2(a.m)+"/"+pad2(a.d),h("span",{key:"w"},airWd(p))]:"\u2014";}
+// 完整：2026-12-07 (一)
+function airFull(p,sep){var a=airParts(p);sep=sep||"-";return a?[a.y+sep+pad2(a.m)+sep+pad2(a.d),h("span",{key:"w"},airWd(p))]:"";}
+
+function DueTag(props){
+  var date=props.date,done=props.done,icon=props.icon,label=props.label;
+  if(!date)return null;
+  var days=daysUntil(date);
+  if(done)return h("div",{style:{display:"flex",alignItems:"center",gap:6,fontSize:12.5,color:C.inkLight,textDecoration:"line-through"}},
+    h("span",{style:{fontSize:11}},icon),h("span",null,label+" ",fmtDate(date)),h("span",{style:{fontSize:10,color:"#8C8274"}},"\u2713")
+  );
+  // 緊急度
+  var isUrgent=days<=1;
+  var color=days<0?C.blue:days<=1?C.blue:days<=3?C.blueMid:C.inkSoft;
+  var weight=days<=1?500:400;
+  var bigNum,smallTxt;
+  if(days<0){bigNum=Math.abs(days);smallTxt="\u903e\u671f\u3000\u5929";}
+  else if(days===0){bigNum=null;smallTxt="\u4eca\u5929";}
+  else if(days===1){bigNum=null;smallTxt="\u660e\u5929";}
+  else {bigNum=days;smallTxt="\u5269  \u5929";}
+  var urgentStyle=isUrgent?{background:C.yellow,color:C.ink,padding:"2px 8px",borderRadius:2,marginLeft:4,display:"inline-flex",alignItems:"baseline",gap:3,fontWeight:600}:{marginLeft:4,display:"inline-flex",alignItems:"baseline",gap:3};
+  var dStrNodes;
+  if(bigNum===null){
+    dStrNodes=h("span",{className:isUrgent?"":"italic-en",style:Object.assign({},urgentStyle,{fontSize:isUrgent?12:13,fontWeight:isUrgent?600:weight,opacity:isUrgent?1:0.95})},smallTxt);
+  } else if(days<0){
+    dStrNodes=h("span",{style:urgentStyle},
+      h("span",{style:{fontSize:11.5,opacity:isUrgent?0.95:0.85}},"\u903e\u671f"),
+      h("span",{className:"italic-en",style:{fontSize:isUrgent?16:18,fontWeight:isUrgent?700:600,lineHeight:1}},bigNum),
+      h("span",{style:{fontSize:11.5,opacity:isUrgent?0.95:0.85}},"\u5929")
+    );
+  } else {
+    dStrNodes=h("span",{style:urgentStyle},
+      h("span",{style:{fontSize:11.5,opacity:isUrgent?0.95:0.85}},"\u5269"),
+      h("span",{className:"italic-en",style:{fontSize:isUrgent?16:18,fontWeight:isUrgent?700:600,lineHeight:1}},bigNum),
+      h("span",{style:{fontSize:11.5,opacity:isUrgent?0.95:0.85}},"\u5929")
+    );
+  }
+  return h("div",{style:{display:"flex",alignItems:"center",gap:6,fontSize:12.5,color:isUrgent?C.ink:color,fontWeight:weight}},
+    h("span",{style:{fontSize:11,opacity:0.7}},icon),
+    h("span",null,label+" ",fmtDate(date)),
+    dStrNodes
+  );
+}
+
+function ProjectCard(props){
+  var p=props.p;
+  var isWaiting=isWaitingStatus(p.status);
+  var isDone=isDoneStatus(p.status);
+  var sc=p.closed?C.inkLight:statusColor(p.status);
+  // 🎞 預設會顯示成文字符號，加上 \ufe0f 才會變成彩色 emoji
+  var typeIcon=p.type==="\u77ed\u5f71"?"\ud83d\udcf1":"\ud83c\udf9e\ufe0f";
+  var cardBg=p.closed?"#F5F1EA":isDone?"#EFEAE1":C.card;
+
+  // 進度條：四個里程碑（帶日期 + 各自顏色）
+  // 顏色由淺到深：每個階段越往後越深，視覺上是「越接近完成 = 越濃」
+  // 中插／初剪 → V1 → 修改輪次（V2、V3…）→ Final，完成數也包含修改輪次
+  var stages=buildStages(p);
+  var doneCount=stages.filter(function(s){return s.done;}).length;
+  var showProgress=!p.closed&&!isWaiting;
+
+  // 每個 stage 的倒數資訊
+  function stageCountdown(s){
+    if(!s.due)return null;
+    if(s.done)return{text:"\u2713",done:true};
+    var d=daysUntil(s.due);
+    if(d===null)return null;
+    if(d<0)return{n:Math.abs(d),pre:"\u903e\u671f",urgent:true};
+    if(d===0)return{text:"\u4eca\u5929",urgent:true,solo:true};
+    if(d===1)return{text:"\u660e\u5929",urgent:true,solo:true};
+    return{n:d,pre:"\u5269",urgent:d<=3};
+  }
+
+  return h("div",{style:{background:cardBg,borderRadius:4,padding:"16px 18px",border:"1px solid "+C.line,opacity:p.closed?0.65:1,transition:"all 0.2s"}},
+    h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:10,gap:12}},
+      h("div",{style:{minWidth:0,flex:1}},
+        p.airDate&&h("div",{className:"label-en",style:{fontSize:9.5,color:C.inkLight,marginBottom:4}},airFull(p),
+          h("span",{style:{marginLeft:10,letterSpacing:"0.15em"}},"\u4e0a\u7247")),
+        h("div",{className:"serif",style:{fontSize:15,fontWeight:500,color:C.ink,lineHeight:1.35,letterSpacing:"0.01em"}},p.name)
+      ),
+      h("div",{style:{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:5,flexShrink:0}},
+        h("span",{style:tagStyle(p,sc,{fontSize:11,borderRadius:2,padding:"3px 10px",fontWeight:500,whiteSpace:"nowrap",letterSpacing:"0.05em"})},stLabel(p)),
+        h("span",{style:{fontSize:10.5,color:C.inkLight,letterSpacing:"0.02em"}},typeIcon+" "+p.type+(p.length?" \u00b7 "+p.length:""))
+      )
+    ),
+    // 進度條 + 整合資訊
+    showProgress&&h("div",{style:{marginTop:12,paddingTop:12,borderTop:"1px dashed "+C.line}},
+      // header
+      h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}},
+        h("span",{className:"label-en",style:{fontSize:9,color:C.inkLight}},"Progress"),
+        doneCount===stages.length
+          ?h("span",{className:"italic-en",style:{fontSize:12,color:C.ink,fontWeight:500,background:C.yellow,padding:"1px 8px",borderRadius:2}},doneCount+" / "+stages.length)
+          :h("span",{className:"italic-en",style:{fontSize:12,color:sc,fontWeight:500}},doneCount+" / "+stages.length)
+      ),
+      // 進度條 bar
+      h("div",{style:{display:"flex",gap:3,marginBottom:8}},stages.map(function(s,i){
+        return h("div",{key:i,style:{flex:1,height:5,borderRadius:2,background:s.done?s.color:C.lineSoft,transition:"all 0.3s"}});
+      })),
+      // 整合的文字資訊：label + (日期 + 倒數同行)
+      h("div",{style:{display:"flex",gap:3}},stages.map(function(s,i){
+        var cd=stageCountdown(s);
+        return h("div",{key:i,style:{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:4,textAlign:"center",minWidth:0}},
+          // label - 用各自階段色
+          h("div",{style:{fontSize:13,color:s.done?C.inkLight:s.color,fontWeight:s.done?400:500,letterSpacing:"0.02em",textDecoration:s.done?"line-through":"none"}},s.label),
+          // 日期 + 倒數同一行（手機自動兩行）
+          s.due&&h("div",{className:"stage-info",style:{display:"inline-flex",alignItems:"baseline",gap:6,flexWrap:"nowrap",justifyContent:"center"}},
+            h("span",{className:"serif",style:{fontSize:14,fontWeight:500,color:s.done?C.inkLight:C.ink,lineHeight:1,letterSpacing:"0.02em",textDecoration:s.done?"line-through":"none"}},fmtDate(s.due)),
+            cd&&(cd.done
+              ?h("span",{style:{fontSize:12,color:C.inkLight}},"\u2713")
+              :cd.urgent
+                ?h("span",{style:{background:C.yellow,color:C.ink,padding:"1px 6px",borderRadius:2,fontWeight:600,display:"inline-flex",alignItems:"baseline",gap:2}},
+                    cd.solo
+                      ?h("span",{style:{fontSize:12}},cd.text)
+                      :[h("span",{key:"p",style:{fontSize:11}},cd.pre),h("span",{key:"n",className:"italic-en",style:{fontSize:15,fontWeight:700,lineHeight:1}},cd.n),h("span",{key:"d",style:{fontSize:11}},"\u5929")]
+                  )
+                :h("span",{style:{display:"inline-flex",alignItems:"baseline",gap:2,color:s.color}},
+                    h("span",{style:{fontSize:11}},cd.pre),
+                    h("span",{className:"italic-en",style:{fontSize:15,fontWeight:600,lineHeight:1}},cd.n),
+                    h("span",{style:{fontSize:11}},"\u5929")
+                  )
+            )
+          )
+        );
+      }))
+    ),
+    // 非進行中（已完成）的卡片：保留原本 DueTag 列表
+    !showProgress&&!p.closed&&h("div",{style:{display:"flex",flexDirection:"column",gap:7,marginTop:10,paddingTop:10,borderTop:"1px dashed "+C.line}},
+      stages.map(function(s){return h(DueTag,{key:s.key,date:s.due,done:s.done,icon:s.icon,label:s.label});})
+    ),
+    p.note&&h("div",{style:{marginTop:10,fontSize:11.5,color:C.inkSoft,paddingTop:10,borderTop:"1px dashed "+C.line,lineHeight:1.55,letterSpacing:"0.02em",whiteSpace:"pre-line"}},
+      h("div",{className:"italic-en",style:{color:C.blueMid,marginBottom:2}},"note \u2014"),p.note
+    )
+  );
+}
+
+function ClosedCard(props){
+  var p=props.p;
+  return h("div",{style:{display:"flex",alignItems:"flex-start",gap:10,padding:"10px 14px",borderRadius:3,background:"#F5F1EA",border:"1px solid "+C.line,opacity:0.7}},
+    h("span",{className:"italic-en",style:{fontSize:12,color:C.blueMid,flexShrink:0,lineHeight:1.5}},"\u2014"),
+    h("div",{style:{flex:1,minWidth:0}},
+      h("span",{className:"serif",style:{fontSize:12.5,fontWeight:400,color:C.inkSoft,letterSpacing:"0.01em",lineHeight:1.5,wordBreak:"break-word",display:"block"}},
+        p.airDate?airFull(p,"/"):"",(p.airDate?" ":"")+p.name
+      ),
+      (function(){
+        var b=billingOf(p),parts=[];
+        if(b.invoiced)parts.push(h("span",{key:"i"},"\u2713 \u5df2\u958b\u767c\u7968"+(b.invoiceDate?" ":""),fmtDate(b.invoiceDate)));
+        if(b.paidDate)parts.push(h("span",{key:"p",style:{marginLeft:parts.length?12:0}},"\u532f\u6b3e\u65e5 ",fmtDate(b.paidDate)));
+        return parts.length?h("span",{style:{display:"block",fontSize:11,color:C.inkLight,marginTop:2,letterSpacing:"0.03em"}},parts):null;
+      })()
+    )
+  );
+}
+
+// 待執行用：簡化單行列表
+function WaitingRow(props){
+  var p=props.p;
+  var sc=statusColor(p.status);
+  // 4 個里程碑（含日期）
+  var stages=buildStages(p);
+  // 找最近一個未完成的 due date（含修改輪次）
+  var nd=nearestOpenDue(p);
+  var d=nd?daysUntil(nd):null;
+
+  // 倒數樣式
+  var countdownNode=null;
+  if(d!==null){
+    if(d<0){
+      countdownNode=h("span",{style:{background:C.yellow,color:C.ink,padding:"2px 7px",borderRadius:2,fontWeight:600,display:"inline-flex",alignItems:"baseline",gap:2}},
+        h("span",{style:{fontSize:11}},"\u903e\u671f"),
+        h("span",{className:"italic-en",style:{fontSize:14,fontWeight:700,lineHeight:1}},Math.abs(d)),
+        h("span",{style:{fontSize:11}},"\u5929")
+      );
+    } else if(d===0){
+      countdownNode=h("span",{style:{background:C.bluePale,color:C.blue,padding:"2px 7px",borderRadius:2,fontWeight:600,fontSize:12,border:"1px solid "+C.blueSoft}},"\u4eca\u5929\u958b\u59cb");
+    } else if(d===1){
+      countdownNode=h("span",{style:{background:C.bluePale,color:C.blue,padding:"2px 7px",borderRadius:2,fontWeight:600,fontSize:12,border:"1px solid "+C.blueSoft}},"\u660e\u5929\u958b\u59cb");
+    } else {
+      countdownNode=h("span",{style:{display:"inline-flex",alignItems:"baseline",gap:2,color:C.blueMid}},
+        h("span",{style:{fontSize:11}},"\u5269"),
+        h("span",{className:"italic-en",style:{fontSize:14,fontWeight:600,lineHeight:1,color:C.blue}},d),
+        h("span",{style:{fontSize:11}},"\u5929\u958b\u59cb")
+      );
+    }
+  }
+
+  return h("div",{style:{padding:"11px 16px",borderBottom:"1px dashed "+C.line,background:"white"}},
+    h("div",{style:{display:"grid",gridTemplateColumns:"auto 1fr auto auto",alignItems:"start",gap:12,marginBottom:8}},
+      h("span",{className:"italic-en",style:{fontSize:13,color:C.inkLight,whiteSpace:"nowrap",minWidth:56}},airShort(p)),
+      h("span",{className:"serif",style:{fontSize:13.5,color:C.ink,letterSpacing:"0.01em",lineHeight:1.35,wordBreak:"break-word"}},p.name),
+      countdownNode||h("span",null),
+      h("span",{style:{fontSize:10.5,color:sc,padding:"2px 8px",border:"1px solid "+sc+"40",borderRadius:2,whiteSpace:"nowrap",letterSpacing:"0.05em"}},stLabel(p))
+    ),
+    // 空白進度條
+    h("div",{style:{display:"flex",gap:3}},stages.map(function(s,i){
+      return h("div",{key:i,style:{flex:1,height:3,borderRadius:2,background:C.lineSoft}});
+    })),
+    // 階段名 + 日期（同一行）
+    h("div",{style:{display:"flex",gap:3,marginTop:4}},stages.map(function(s,i){
+      return h("div",{key:i,style:{flex:1,display:"flex",alignItems:"baseline",justifyContent:"center",gap:3}},
+        h("span",{style:{fontSize:10,color:C.inkLight,letterSpacing:"0.02em"}},s.label),
+        s.due&&h("span",{className:"italic-en",style:{fontSize:12,color:C.inkSoft,lineHeight:1}},fmtDate(s.due))
+      );
+    })),
+    // 備註（如果有）
+    p.note&&h("div",{style:{marginTop:8,fontSize:11.5,color:C.inkSoft,lineHeight:1.55,letterSpacing:"0.02em",whiteSpace:"pre-line"}},
+      h("div",{className:"italic-en",style:{color:C.blueMid,marginBottom:2}},"note \u2014"),p.note
+    )
+  );
+}
+
+function QuoteIframe(){
+  var iframeRef=_R.useRef(null);
+  var wrapperRef=_R.useRef(null);
+  var ss=useState(1);var scale=ss[0],setScale=ss[1];
+  var ms=useState(false);var isMobile=ms[0],setIsMobile=ms[1];
+  var chs=useState(982);var contentH=chs[0],setContentH=chs[1];
+
+  // iframe 載入後注入 CSS 並量真實高度
+  function onLoad(){
+    try{
+      var doc=iframeRef.current.contentDocument;
+      if(!doc)return;
+      var style=doc.createElement("style");
+      style.textContent="html,body{overflow:hidden !important;scrollbar-width:none !important;}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important;}.viewport{padding:0 !important;overflow:hidden !important;}.a4{box-shadow:none !important;animation:none !important;}body{background:transparent !important;}";
+      doc.head.appendChild(style);
+      // 等樣式注入後量真實高度
+      function measure(){
+        var a4=doc.querySelector(".a4");
+        if(a4){
+          var h=a4.offsetHeight;
+          setContentH(h);
+          recalc(h);
+        }
+      }
+      setTimeout(measure,50);
+      // 其他方案打開／收起時重新量高度
+      doc.addEventListener("toggle",function(){setTimeout(measure,30);},true);
+    }catch(e){}
+  }
+
+  function recalc(h){
+    if(!wrapperRef.current)return;
+    var w=window.innerWidth;
+    var mobile=w<=720;
+    setIsMobile(mobile);
+    if(mobile){setScale(1);return;}
+    var availH=wrapperRef.current.clientHeight;
+    var availW=wrapperRef.current.clientWidth;
+    var ch=h||contentH;
+    // 留 8px 邊距避免邊緣切到
+    var s=Math.min(availW/794,1);
+    setScale(s);
+  }
+
+  _R.useEffect(function(){
+    function onResize(){recalc();}
+    onResize();
+    window.addEventListener("resize",onResize);
+    return function(){window.removeEventListener("resize",onResize);};
+  },[contentH]);
+
+  if(isMobile){
+    return h("div",{ref:wrapperRef,style:{width:"100%",height:"100%",overflow:"auto"}},
+      h("iframe",{ref:iframeRef,srcDoc:QUOTE_HTML,onLoad:onLoad,style:{width:"100%",height:"100%",border:"none",display:"block"}})
+    );
+  }
+
+  return h("div",{ref:wrapperRef,style:{width:"100%",height:"100%",overflowY:"auto",overflowX:"hidden"}},
+    h("div",{style:{height:Math.ceil(contentH*scale)+24+"px",display:"flex",justifyContent:"center",alignItems:"flex-start"}},
+      h("iframe",{ref:iframeRef,srcDoc:QUOTE_HTML,onLoad:onLoad,style:{width:"794px",height:contentH+"px",border:"none",display:"block",transform:"scale("+scale+")",transformOrigin:"top center",flexShrink:0}})
+    )
+  );
+}
+
+// 匯款日：平常顯示成「12/05」文字，點一下跳出原生日期選擇器（透明 input 蓋在上面）
+function DateText(props){
+  var v=props.value||"";
+  return h("span",{style:{position:"relative",display:"inline-block",cursor:"pointer",lineHeight:1.2,
+      borderBottom:"1px dotted "+(v?"transparent":C.inkLight)}},
+    v?h("span",{className:"serif",style:{fontSize:13,color:C.ink}},fmtDate(v))
+     :h("span",{style:{fontSize:11.5,color:C.inkLight}},"\u672a\u586b"),
+    h("input",{type:"date",value:v,onChange:props.onChange,"aria-label":props.label,
+      onClick:function(e){try{e.target.showPicker&&e.target.showPicker();}catch(err){}},
+      style:{position:"absolute",inset:0,width:"100%",height:"100%",opacity:0,cursor:"pointer",border:0,padding:0}})
+  );
+}
+
+// ── 請款／匯款（經紀人填寫，存回 Notion）──────────────────────────
+// 已開發票：只打勾；匯款日：直接填日期（有日期 = 已匯款）
+// 已開發票／開票日 = Notion「已開立」「開票日」（帳本填，這裡只顯示）；匯款日存在額外資料
+function billingOf(p){
+  var b=p.billing||{};
+  return{invoiced:!!(p.invoiced||b.requested),invoiceDate:p.invoiceDate||b.requestedDate||"",paidDate:b.paidDate||""};
+}
+
+
+function BillingInline(props){
+  var p=props.p;
+  var bs=useState(billingOf(p));var b=bs[0],setB=bs[1];
+  var ss=useState("");var msg=ss[0],setMsg=ss[1];
+  function save(patch){
+    var prev=b,next=Object.assign({},b,patch);
+    setB(next);setMsg("\u2026");
+    fetch(API+"?action=client-billing",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({notionId:p.notionId,billing:next})})
+      .then(function(r){
+        if(r.ok)return r.json();
+        // 把原因帶出來：404 = API 還沒更新；其他照 API 回傳的訊息
+        return r.json().catch(function(){return{};}).then(function(d){
+          throw new Error(r.status===404?"\u5b58\u6a94\u529f\u80fd\u9084\u6c92\u4e0a\u7dda":(d&&d.error)||("HTTP "+r.status));
+        });
+      })
+      .then(function(){setMsg("");})
+      .catch(function(err){setB(prev);setMsg("\u5132\u5b58\u5931\u6557\uff1a"+((err&&err.message&&err.message!=="Failed to fetch")?err.message:"\u9023\u4e0d\u5230\u7db2\u7ad9"));});
+  }
+  var txt={fontSize:11.5,letterSpacing:"0.04em",whiteSpace:"nowrap"};
+  return h("span",{className:"billing-inline",style:{display:"inline-flex",alignItems:"center",gap:12}},
+    msg&&h("span",{style:Object.assign({},txt,{color:msg==="\u2026"?C.inkLight:"#B4533A",maxWidth:220,overflow:"hidden",textOverflow:"ellipsis"}),title:msg},msg),
+    // 已開發票：從帳本的「已開立」「開票日」同步，只顯示不能改
+    h("span",{style:Object.assign({},txt,{color:b.invoiced?C.blue:C.inkLight})},
+      b.invoiced?h("span",null,"\u2713 \u5df2\u958b\u767c\u7968"+(b.invoiceDate?" ":""),fmtDate(b.invoiceDate)):"\u672a\u958b\u767c\u7968"
+    ),
+    h("span",{style:Object.assign({},txt,{display:"inline-flex",alignItems:"baseline",gap:3,color:b.paidDate?C.blue:C.inkLight})},
+      "\u532f\u6b3e\u65e5\uff1a",
+      h(DateText,{value:b.paidDate,label:"\u532f\u6b3e\u65e5",onChange:function(e){save({paidDate:e.target.value});}})
+    )
+  );
+}
+
+// 已完成用：中間版 + 進度條
+function DoneRowPlus(props){
+  var p=props.p;
+  var stageColors=buildStages(p).map(function(s){return s.color;});
+  return h("div",{style:{padding:"11px 16px",borderBottom:"1px dashed "+C.line}},
+    h("div",{className:"done-grid",style:{display:"grid",gridTemplateColumns:"auto 1fr auto auto",alignItems:"center",gap:14,marginBottom:8}},
+      h("span",{className:"italic-en",style:{fontSize:13,color:C.inkLight,whiteSpace:"nowrap",minWidth:56}},airShort(p)),
+      h("span",{className:"serif",style:{fontSize:13.5,color:C.inkSoft,letterSpacing:"0.01em",lineHeight:1.35,wordBreak:"break-word"}},p.name),
+      h(BillingInline,{p:p}),
+      h("span",{className:"serif",style:{fontSize:13,color:C.inkLight,whiteSpace:"nowrap"}},p.finalDue?h("span",null,"Final ",fmtDate(p.finalDue)):"")
+    ),
+    h("div",{style:{display:"flex",gap:3,opacity:0.55}},stageColors.map(function(c,i){
+      return h("div",{key:i,style:{flex:1,height:3,borderRadius:2,background:c}});
+    }))
+  );
+}
+
+// ── 已結案：依季度（Q1–Q4）分組，每季可以收合 ───────────────────
+// 月份取「工作月份」（例如 2026-10），沒有就用上片日期推算
+function closedQuarterKey(p){
+  var y,mo,m=(p.month||"").match(/^(\d{4})\D?(\d{1,2})/);
+  if(m){y=m[1];mo=Number(m[2]);}
+  else if(airParts(p)){var ap=airParts(p);y=ap.y;mo=ap.m;}
+  else return"";
+  return y+"-Q"+Math.ceil(mo/3);
+}
+var Q_RANGE={"1":"1\u20133\u6708","2":"4\u20136\u6708","3":"7\u20139\u6708","4":"10\u201312\u6708"};
+function ClosedByQuarter(props){
+  var list=props.list,groups={},keys=[];
+  list.forEach(function(p){var k=closedQuarterKey(p);if(!groups[k]){groups[k]=[];keys.push(k);}groups[k].push(p);});
+  keys.sort(function(a,b){if(!a)return 1;if(!b)return-1;return b.localeCompare(a);});
+  // 預設只打開最新的那一季
+  var os=useState(function(){var o={};if(keys[0]!==undefined)o[keys[0]]=true;return o;});var open=os[0],setOpen=os[1];
+  return h("div",{style:{display:"flex",flexDirection:"column",gap:8,marginTop:12}},
+    keys.map(function(k){
+      var isOpen=!!open[k],items=groups[k];
+      var q=k?k.slice(6):"";
+      return h("div",{key:k||"none"},
+        h("div",{onClick:function(){setOpen(function(o){var n=Object.assign({},o);n[k]=!o[k];return n;});},
+          style:{display:"flex",alignItems:"center",gap:8,cursor:"pointer",userSelect:"none",padding:"6px 2px",borderBottom:"1px dashed "+C.line}},
+          k?h("span",{style:{display:"inline-flex",alignItems:"baseline",gap:6}},
+              h("span",{className:"italic-en",style:{fontSize:14,color:C.inkSoft}},k.slice(0,4)+" \u00b7 Q"+q),
+              h("span",{style:{fontSize:11,color:C.inkLight,letterSpacing:"0.05em"}},Q_RANGE[q]||""))
+            :h("span",{style:{fontSize:12,color:C.inkLight}},"\u672a\u5206\u5b63"),
+          h("span",{className:"italic-en",style:{fontSize:12,color:C.inkLight,marginLeft:"auto"}},"("+items.length+")"),
+          h("span",{style:{fontSize:10,color:C.inkLight,marginLeft:4}},isOpen?"\u25b4":"\u25be")
+        ),
+        isOpen&&h("div",{style:{display:"flex",flexDirection:"column",gap:5,marginTop:6}},items.map(function(p){return h(ClosedCard,{key:p.id,p:p});}))
+      );
+    })
+  );
+}
+
+function SectionHeader(props){
+  var num=props.num,label=props.label,en=props.en,count=props.count,color=props.color,onClick=props.onClick,collapsed=props.collapsed;
+  return h("div",{onClick:onClick,style:{display:"flex",alignItems:"center",gap:10,marginBottom:onClick&&collapsed?0:12,cursor:onClick?"pointer":"default",userSelect:"none",paddingBottom:onClick&&collapsed?0:0}},
+    h("span",{className:"italic-en",style:{fontSize:14,color:color,fontWeight:400}},num),
+    h("span",{className:"label-en",style:{fontSize:10.5,color:C.inkSoft}},label),
+    h("span",{className:"italic-en",style:{fontSize:13,color:C.inkLight,fontWeight:300}},"/ "+en),
+    h("span",{className:"italic-en",style:{fontSize:13,color:color,marginLeft:"auto",fontWeight:500}},"("+count+")"),
+    onClick&&h("span",{style:{fontSize:10,color:C.inkLight,marginLeft:4}},collapsed?"\u25be":"\u25b4")
+  );
+}
+
+function App(){
+  var ps=useState([]);var projects=ps[0],setProjects=ps[1];
+  var ls=useState(true);var loading=ls[0],setLoading=ls[1];
+  var es=useState(null);var error=es[0],setError=es[1];
+  var vs=useState("schedule");var view=vs[0],setView=vs[1];
+
+  useEffect(function(){
+    fetch(API+"?action=list")
+      .then(function(r){return r.json();})
+      .then(function(data){
+        var filtered=(data||[]).filter(function(p){return p.client===CLIENT_NAME;});
+        // 舊狀態名稱先轉成新名稱
+        filtered.forEach(function(p){p.status=normStatus(p.status);});
+        var order={"Final\u5b8c\u6210":98,"":99};
+        filtered.sort(function(a,b){
+          if(a.closed&&!b.closed)return 1;
+          if(!a.closed&&b.closed)return-1;
+          var oa=order[a.status]!==undefined?order[a.status]:0,ob=order[b.status]!==undefined?order[b.status]:0;
+          if(oa!==ob)return oa-ob;
+          function nd(p){return nearestOpenDue(p)||"9999";}
+          return nd(a).localeCompare(nd(b));
+        });
+        setProjects(filtered);
+        setLoading(false);
+      })
+      .catch(function(e){
+        setError("\u8f09\u5165\u5931\u6557\uff0c\u8acb\u7a0d\u5f8c\u518d\u8a66");
+        setLoading(false);
+      });
+  },[]);
+
+
+  var os=useState(true);var showDone=os[0],setShowDone=os[1];
+  var cs=useState(false);var showClosed=cs[0],setShowClosed=cs[1];
+
+  var closed=projects.filter(function(p){return p.closed;}).sort(function(a,b){return(b.airDate||"").localeCompare(a.airDate||"");});
+  var waiting=projects.filter(function(p){return!p.closed&&isWaitingStatus(p.status);}).sort(function(a,b){return(a.airDate||"9999").localeCompare(b.airDate||"9999");});
+  var done=projects.filter(function(p){return!p.closed&&isDoneStatus(p.status);}).sort(function(a,b){return(b.airDate||"").localeCompare(a.airDate||"");});
+  var active=projects.filter(function(p){return!p.closed&&!isWaitingStatus(p.status)&&!isDoneStatus(p.status);}).sort(function(a,b){
+    // 按上片日期（airDate）排：越早上片越前面
+    var aa=a.airDate||"9999",bb=b.airDate||"9999";
+    return aa.localeCompare(bb);
+  });
+
+  // view 切換時管理 body class
+  _R.useEffect(function(){
+    if(view==="quote"){
+      document.body.classList.add("quote-active");
+    } else {
+      document.body.classList.remove("quote-active");
+    }
+    return function(){document.body.classList.remove("quote-active");};
+  },[view]);
+
+  // 報價單 view（iframe 隔離樣式）
+  if(view==="quote"){
+    return h("div",{style:{background:"#EAE3D7",height:"100vh",overflow:"hidden",display:"flex",flexDirection:"column"}},
+      h("div",{style:{maxWidth:880,margin:"0 auto",padding:"10px 20px",display:"flex",justifyContent:"flex-start",flexShrink:0,width:"100%",boxSizing:"border-box"}},
+        h("a",{href:"#",onClick:function(e){e.preventDefault();setView("schedule");window.scrollTo(0,0);},style:{fontFamily:"Cormorant Garamond, serif",fontStyle:"italic",fontSize:14,color:"#6B5E52",textDecoration:"none",letterSpacing:"0.02em",cursor:"pointer",borderBottom:"1px dotted #A89C8E",paddingBottom:1}},"\u2190 \u56de\u9032\u5ea6\u8868")
+      ),
+      h("div",{style:{flex:1,overflow:"hidden",minHeight:0}},h(QuoteIframe,null))
+    );
+  }
+
+  return h("div",{style:{maxWidth:640,margin:"0 auto",padding:"0 20px 60px"}},
+    // Header - sticky 固定在頂端
+    h("div",{style:{position:"sticky",top:0,zIndex:10,background:C.paper,paddingTop:24,paddingBottom:14,marginBottom:24,borderBottom:"1px solid "+C.line}},
+      // Editing Schedule + 合作詳情 同一排
+      h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10,gap:12}},
+        h("div",{className:"label-en",style:{fontSize:10,color:C.blue}},"Editing Schedule \u00b7 2026"),
+        h("a",{href:"#",onClick:function(e){e.preventDefault();setView("quote");window.scrollTo(0,0);},style:{fontFamily:"Cormorant Garamond, serif",fontStyle:"italic",fontSize:11,color:C.inkLight,textDecoration:"none",letterSpacing:"0.02em",cursor:"pointer",borderBottom:"1px dotted "+C.inkLight,paddingBottom:1,transition:"color 0.2s"},onMouseOver:function(e){e.target.style.color=C.blue;},onMouseOut:function(e){e.target.style.color=C.inkLight;}},"合作詳情 →")
+      ),
+      h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-end",gap:16,flexWrap:"wrap"}},
+        h("div",{className:"serif",style:{fontSize:24,fontWeight:500,color:C.ink,lineHeight:1.25,letterSpacing:"-0.01em"}},
+          "\u5c0f\u73a9",
+          h("span",{className:"italic-en",style:{color:C.blueMid,fontWeight:300,margin:"0 6px"}},"\u00d7"),
+          "Peggy\u3000",
+          h("span",{style:{position:"relative",display:"inline-block"}},
+            h("span",{style:{position:"absolute",left:-2,right:-2,bottom:3,height:10,background:C.yellow,opacity:0.85,zIndex:0,transform:"rotate(-0.8deg)"}}),
+            h("span",{style:{position:"relative",zIndex:1}},"\u526a\u8f2f\u9032\u5ea6\u8868")
+          )
+        ),
+        h("span",{className:"italic-en",style:{fontSize:14,color:C.inkLight,fontWeight:300}},"Progress Tracker")
+      )
+    ),
+    loading&&h("div",{className:"italic-en",style:{textAlign:"center",padding:"60px 0",color:C.inkLight,fontSize:15}},"loading\u2026"),
+    error&&h("div",{style:{textAlign:"center",padding:"40px 20px",color:C.blue,background:C.yellowPale,borderLeft:"3px solid "+C.yellow,fontSize:13}},error),
+    !loading&&!error&&h("div",{style:{display:"flex",flexDirection:"column",gap:28}},
+
+      // 進行中
+      h("div",null,
+        h(SectionHeader,{num:"01",label:"\u9032\u884c\u4e2d",en:"In Progress",count:active.length,color:C.blue}),
+        active.length>0
+          ?h("div",{style:{display:"flex",flexDirection:"column",gap:10}},active.map(function(p){return h(ProjectCard,{key:p.id,p:p});}))
+          :h("div",{style:{fontSize:12,color:C.inkLight,padding:"12px 16px",background:C.bluePale,borderRadius:3,fontStyle:"italic",fontFamily:"Cormorant Garamond, serif"}},"\u2014 no active projects")
+      ),
+
+      // 等待執行 - 簡化列表
+      h("div",null,
+        h(SectionHeader,{num:"02",label:"\u5f85\u57f7\u884c",en:"Pending",count:waiting.length,color:C.blueMid}),
+        waiting.length>0
+          ?h("div",{className:"waiting-list",style:{display:"flex",flexDirection:"column",background:"white",border:"1px solid "+C.line,borderRadius:4,overflow:"hidden"}},waiting.map(function(p){return h(WaitingRow,{key:p.id,p:p});}))
+          :h("div",{style:{fontSize:12,color:C.inkLight,padding:"12px 16px",background:C.bluePale,borderRadius:3,fontStyle:"italic",fontFamily:"Cormorant Garamond, serif"}},"\u2014 no pending projects")
+      ),
+
+      // 已完成（中間版 + 進度條）
+      h("div",null,
+        h(SectionHeader,{num:"03",label:"\u5df2\u5b8c\u6210",en:"Completed",count:done.length,color:"#8C8274",onClick:function(){setShowDone(function(v){return!v;});},collapsed:!showDone}),
+        showDone&&(done.length>0
+          ?h("div",{className:"waiting-list",style:{display:"flex",flexDirection:"column",background:"#FBF8F2",border:"1px solid "+C.line,borderRadius:4,overflow:"hidden",marginTop:12}},done.map(function(p){return h(DoneRowPlus,{key:p.id,p:p});}))
+          :h("div",{style:{fontSize:12,color:C.inkLight,padding:"12px 16px",marginTop:12,background:"#F1ECE3",borderLeft:"3px solid #CDBFA9",fontStyle:"italic",fontFamily:"Cormorant Garamond, serif"}},"\u2014 no completed projects"))
+      ),
+
+      // 已結案（可收起）
+      closed.length>0&&h("div",null,
+        h(SectionHeader,{num:"04",label:"\u5df2\u7d50\u6848",en:"Archived",count:closed.length,color:C.inkLight,onClick:function(){setShowClosed(function(v){return!v;});},collapsed:!showClosed}),
+        showClosed&&h(ClosedByQuarter,{list:closed})
+      )
+    ),
+
+    // Footer
+    !loading&&!error&&h("div",{style:{marginTop:48,paddingTop:20,borderTop:"1px solid "+C.line,display:"flex",justifyContent:"space-between",alignItems:"center"}},
+      h("span",{className:"label-en",style:{fontSize:9,color:C.inkLight}},"Editing Schedule"),
+      h("span",{className:"italic-en",style:{fontSize:13,color:C.inkLight}},"\u5c0f\u73a9 studio")
+    )
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(h(App,null));
+})();
+</script>
+</body></html>
