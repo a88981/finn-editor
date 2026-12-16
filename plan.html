@@ -232,6 +232,11 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
 .ft-r{display:flex;justify-content:space-between;gap:10px;font-size:11px;padding:3px 0;color:var(--ink-soft)}
 .ft-r.on{color:var(--ink);font-weight:500}
 .feas-say{font-size:12px;line-height:1.8;color:var(--ink);background:#FCFCFA;border-left:2px solid var(--yellow);padding:9px 13px;margin-bottom:6px}
+.feas-paste{margin:2px 0 12px}
+.feas-paste textarea{width:100%;font-size:11.5px;line-height:1.6;resize:vertical;font-family:inherit}
+.feas-paste-bar{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+.feas-paste-msg{font-size:11px;color:#3d6b38}
+.feas-paste-msg.err{color:var(--red)}
 .gv-box{border:0.5px dashed var(--line);border-radius:5px;padding:9px 12px;display:flex;flex-direction:column;gap:7px;background:#FCFCFA}
 .gv-row{display:grid;grid-template-columns:52px 1fr 1fr;gap:10px;align-items:center;font-size:11.5px}
 .gv-row b{font-weight:500;color:var(--ink)}
@@ -275,7 +280,7 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
 
 <script>
 var API="/api/notion";
-var PLAN_BUILD="V1.6";
+var PLAN_BUILD="V1.7";
 var WD_CH=["日","一","二","三","四","五","六"];
 var state={
   projects:[],
@@ -1580,6 +1585,47 @@ function openFeas(){
   render();
 }
 function closeFeas(){state.feas=null;state.skipScroll=true;render();}
+/* 貼上的時程文字 → 自動帶進試算。
+   有 V1 和 Final → 切到「客戶已給各階段時程」；只有一個交件日 → 「客戶給了日期」 */
+function feasPaste(){
+  var f=state.feas; if(!f)return;
+  var ta=document.getElementById("feas-paste"); if(ta)f.paste=ta.value;
+  f.pasteErr=false;
+  if(!f.paste||!f.paste.trim()){f.pasteMsg="還沒貼上文字";f.pasteErr=true;render();return;}
+  var rows=parseSchedText(f.paste);
+  /* 試算時不一定會寫「交」，像「1/9 Final」也要認得。只補還沒抓到的階段 */
+  ["final","v1","cut1"].forEach(function(k){
+    if(rows.some(function(o){return o.k===k;}))return;
+    var rule=TXT_RULES.filter(function(x){return x.k===k;})[0];
+    var hit=rows.filter(function(o){return o.date&&o.k==="info"&&!o.demoted&&rule.re.test(o.line||o.text||"");})[0];
+    if(hit)hit.k=k;
+  });
+  if(!rows.some(function(r){return r.date;})){
+    f.pasteMsg="找不到日期，日期要寫成 12/18、12月18日 或 2026-12-18";f.pasteErr=true;render();return;
+  }
+  function get(k){var r=rows.filter(function(o){return o.k===k;})[0];return r?r.date:"";}
+  var mat=get("mat"), cut1=get("cut1"), v1=get("v1"), fin=get("final");
+  var got=[];
+  if(mat){f.start=mat;got.push("素材到 "+md(mat));}
+  if(cut1)got.push("初剪交 "+md(cut1));
+  if(v1)got.push("V1 交 "+md(v1));
+  if(fin)got.push("Final "+md(fin));
+  var ty=feasType(f), extra="";
+  if(v1&&fin){
+    f.mode="given"; f.rush=false;
+    if(ty==="short")f.shortCut=!!cut1;
+    else if(ty==="long"&&!cut1){f.ptype="post";extra="（沒寫初剪，先當純後製算，不對可以改片型）";}
+    else if(ty==="post"&&cut1){f.ptype="long";}
+    f.g={cutS:mat||"", cutDue:cut1||"", v1S:"", v1Due:v1, fin:fin};
+  }else if(fin||v1){
+    f.mode="check"; f.kind=fin?"final":"v1"; f.date=fin||v1;
+    extra="（只有一個交件日，用「客戶給了日期」試算）";
+  }else{
+    f.pasteMsg="讀到 "+got.join("、")+"，但沒有 V1 或 Final 交件日，沒辦法試算";f.pasteErr=true;render();return;
+  }
+  f.pasteMsg="已帶入："+got.join("、")+extra;
+  render();
+}
 function setFeasG(k,v){
   if(!state.feas)return;
   state.feas.g=state.feas.g||{};
@@ -1614,6 +1660,11 @@ function renderFeas(){
   h+='<button class="mode-b'+(ask?" on":"")+'" onclick="setFeas(\'mode\',\'ask\')">\u5ba2\u6236\u554f\u6211\u6700\u5feb\u4f55\u6642\u4ea4</button>';
   h+='</div>';
 
+  h+='<div class="feas-paste">';
+  h+='<textarea id="feas-paste" class="fc" rows="3" placeholder="直接貼客戶給的日期，例如：\n12/18 素材到\n12/24 交初剪\n1/5 交 V1\n1/9 Final">'+escapeHtml(f.paste||"")+'</textarea>';
+  h+='<div class="feas-paste-bar"><button class="btn" onclick="feasPaste()">帶入日期</button>';
+  if(f.pasteMsg)h+='<span class="feas-paste-msg'+(f.pasteErr?' err':'')+'">'+escapeHtml(f.pasteMsg)+'</span>';
+  h+='</div></div>';
   h+='<div class="feas-form">';
   h+='<label class="feas-f"><span>案名（選填）</span>';
   h+='<input type="text" class="fc" value="'+escAttr(f.name||"")+'" placeholder="複製排程時會放在第一行" onchange="setFeas(\'name\',this.value)"></label>';
