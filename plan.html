@@ -232,6 +232,18 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
 .ft-r{display:flex;justify-content:space-between;gap:10px;font-size:11px;padding:3px 0;color:var(--ink-soft)}
 .ft-r.on{color:var(--ink);font-weight:500}
 .feas-say{font-size:12px;line-height:1.8;color:var(--ink);background:#FCFCFA;border-left:2px solid var(--yellow);padding:9px 13px;margin-bottom:6px}
+.gv-box{border:0.5px dashed var(--line);border-radius:5px;padding:9px 12px;display:flex;flex-direction:column;gap:7px;background:#FCFCFA}
+.gv-row{display:grid;grid-template-columns:52px 1fr 1fr;gap:10px;align-items:center;font-size:11.5px}
+.gv-row b{font-weight:500;color:var(--ink)}
+.gv-d{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-light);min-width:0}
+.gv-d .fc{flex:1;min-width:0;padding:4px 7px;font-size:11.5px}
+.gv-hint{font-size:10px;color:var(--ink-light);line-height:1.6}
+.gv-tag{display:inline-block;font-size:10px;padding:0 6px;border-radius:8px;margin-left:4px}
+.gv-tag.ok{background:#f2f8f1;color:#3d6b38}
+.gv-tag.tight{background:var(--yellow-lightest);color:var(--yellow-mid)}
+.gv-tag.bad{background:#fdece9;color:var(--red)}
+.gv-note{font-size:10.5px;color:var(--ink-light);margin-left:4px}
+@media (max-width:560px){.gv-row{grid-template-columns:1fr}}
 .feas-empty{font-size:12px;color:var(--ink-light);padding:16px 0;text-align:center}
 .txt-lines{border:0.5px solid var(--line);border-radius:5px;margin:10px 0 14px;overflow:hidden}
 .txt-line{display:grid;grid-template-columns:64px 82px 1fr;gap:4px 10px;padding:7px 12px;font-size:11.5px;align-items:baseline;border-top:0.5px solid var(--line-soft)}
@@ -263,7 +275,7 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
 
 <script>
 var API="/api/notion";
-var PLAN_BUILD="V1.5";
+var PLAN_BUILD="V1.6";
 var WD_CH=["日","一","二","三","四","五","六"];
 var state={
   projects:[],
@@ -1178,6 +1190,9 @@ var FEAS_POST = [
   {label:"最緊", tot:7,  fb:1}
 ];
 function feasType(f){return f.ptype||(f.short?"short":"long");}
+/* 短影預設不拆階段，共 2 個工作天；勾了「有初剪」就拆成初剪 1 天＋V1 2 天 */
+function shortSc(f){return (f&&f.shortCut)?{label:"短影",cut:1,v1:2,fb:1}:{label:"短影",cut:0,v1:0,fb:1};}
+function isSolid(ty,f){return ty==="post"||(ty==="short"&&!(f&&f.shortCut));}
 
 function isWorkdayD(d){var w=d.getDay();return w!==0&&w!==6&&!isOffDay(dstr(d));}
 function shiftDay(ds,n){var d=toDate(ds);if(!d)return null;d.setDate(d.getDate()+n);return dstr(d);}
@@ -1238,7 +1253,7 @@ function calcFeas(f){
   /* 短影不佔額度，純後製要佔 */
   var spans=isShortJob?[]:longSpans();
 
-  var scens=isShortJob?[{label:"短影",cut:0,v1:0,fb:1}]
+  var scens=isShortJob?[shortSc(f)]
            :isPost?FEAS_POST:FEAS_SCENARIOS;
   var runs=scens.map(function(sc){
     var v1Due,finalDue;
@@ -1251,7 +1266,7 @@ function calcFeas(f){
     }
     if(!v1Due)return {sc:sc,status:"bad",reason:"算不出 V1 交件日"};
 
-    var need=isShortJob?2:(isPost?sc.tot:(sc.cut+sc.v1));
+    var need=isShortJob?((sc.cut+sc.v1)||2):(isPost?sc.tot:(sc.cut+sc.v1));
     var pool=workdayList(startFrom,v1Due);
     if(pool.length<need){
       return {sc:sc,status:"short",need:need,avail:pool.length,v1Due:v1Due,finalDue:finalDue};
@@ -1276,10 +1291,10 @@ function calcFeas(f){
       sc:sc, status:(best.peak<=1?"ok":(best.peak===2?"tight":"over")),
       peak:best.peak, need:need, avail:pool.length, slack:slack,
       start:best.blk[0], end:blkEnd, v1Due:v1Due, finalDue:finalDue,
-      ptype:ty, solid:(isShortJob||isPost),
+      ptype:ty, solid:isSolid(ty,f),
       clash:groupDays(clash), clashNames:Object.keys(names)
     };
-    if(!isShortJob&&!isPost){
+    if(!out.solid){
       var cutDays=best.blk.slice(0,sc.cut), v1Days=best.blk.slice(sc.cut);
       out.cutS=cutDays[0]; out.cutE=cutDays[cutDays.length-1];
       out.v1S=v1Days[0];   out.v1E=v1Days[v1Days.length-1];
@@ -1324,7 +1339,7 @@ function calcEarliest(f){
 
   var plans;
   if(isShortJob){
-    plans=[{key:"only", title:"短影", sc:{label:"短影",fb:1}, need:2, limit:2}];
+    plans=[{key:"only", title:"短影", sc:shortSc(f), need:(f.shortCut?3:2), limit:2}];
   }else if(isPost){
     plans=[
       {key:"safe",  title:"最保守", sc:FEAS_POST[0], need:FEAS_POST[0].tot, limit:1},
@@ -1363,14 +1378,14 @@ function calcEarliest(f){
       askedStart:startFrom,
       v1Due:v1Due, finalDue:finalDue,
       concurrent:got.peak+1,
-      cutS:(!isShortJob&&!isPost)?got.blk[0]:null,
-      cutE:(!isShortJob&&!isPost)?got.blk[pl.sc.cut-1]:null,
-      v1S:(!isShortJob&&!isPost)?got.blk[pl.sc.cut]:null,
-      v1E:(!isShortJob&&!isPost)?v1Due:null,
+      cutS:!isSolid(ty,f)?got.blk[0]:null,
+      cutE:!isSolid(ty,f)?got.blk[pl.sc.cut-1]:null,
+      v1S:!isSolid(ty,f)?got.blk[pl.sc.cut]:null,
+      v1E:!isSolid(ty,f)?v1Due:null,
       badDay:(wd===1||wd===5)?WD_CH[wd]:null
     };
   });
-  return {rows:rows, ptype:ty, solid:(isShortJob||isPost)};
+  return {rows:rows, ptype:ty, solid:isSolid(ty,f)};
 }
 
 /* 「最快什麼時候能交」的結果區 */
@@ -1381,6 +1396,7 @@ function renderEarliest(f){
     return '<div class="feas-empty">\u4e00\u5e74\u5167\u90fd\u627e\u4e0d\u5230\u6392\u5f97\u4e0b\u7684\u4f4d\u7f6e\uff0c\u624b\u4e0a\u5be6\u5728\u592a\u6eff\u4e86\u3002</div>';
   }
   var safe=live[0];
+  state.feasCopy=feasCopyText(safe,e.solid);
   h+='<div class="feas-verdict fs-ok"><span class="fs-i">\ud83d\uddd3</span>';
   h+='<span class="fs-t">'+safe.finalDue+' \u53ef\u4ee5\u4ea4</span>';
   h+='<span class="fs-n">\u9019\u662f\u4e0d\u52c9\u5f37\u3001\u4e0d\u8d85\u904e 2 \u652f\u540c\u6642\u9032\u884c\u7684\u7b97\u6cd5</span></div>';
@@ -1432,8 +1448,8 @@ function renderEarliest(f){
 
 /* ── 加急：無視同時進行的上限，硬排 ────────────────────
    只在勾了「加急」時才會用到。一定會附上違反了什麼。 */
-function rushScenario(ty){
-  if(ty==="short")return {label:"短影",cut:0,v1:0,fb:1,need:2};
+function rushScenario(ty,f){
+  if(ty==="short")return (f&&f.shortCut)?{label:"短影",cut:1,v1:2,fb:1,need:3}:{label:"短影",cut:0,v1:0,fb:1,need:2};
   if(ty==="post"){var p=FEAS_POST[2];return {label:p.label,fb:p.fb,tot:p.tot,need:p.tot};}
   var s=FEAS_SCENARIOS[2];
   return {label:s.label,cut:s.cut,v1:s.v1,fb:s.fb,need:s.cut+s.v1};
@@ -1462,7 +1478,7 @@ function rushWarnings(o){
 /* 加急排法的完整結果 */
 function calcRush(f){
   var ty=feasType(f);
-  var sc=rushScenario(ty);
+  var sc=rushScenario(ty,f);
   var spans=(ty==="short")?[]:longSpans();
   var startFrom=f.start||PLAN_PREFS.start||todayStr();
   var blk;
@@ -1510,7 +1526,7 @@ function calcRush(f){
     concurrent:peak+1, names:names, badDays:badDays,
     slack:Math.max(0,workdayList(v1Due,v1Due).length-1),
     forcedDate:forcedDate,
-    solid:(ty==="short"||ty==="post")
+    solid:isSolid(ty,f)
   };
   if(!o.solid){
     o.cutS=blk[0]; o.cutE=blk[sc.cut-1];
@@ -1523,6 +1539,7 @@ function calcRush(f){
 function renderRush(f){
   var o=calcRush(f);
   if(!o)return '<div class="feas-empty">\u52a0\u6025\u4e5f\u7b97\u4e0d\u51fa\u4f86\uff0c\u8acb\u78ba\u8a8d\u65e5\u671f\u3002</div>';
+  state.feasCopy=feasCopyText(o,o.solid,"（加急）");
   var h='';
   h+='<div class="feas-verdict fs-rush"><span class="fs-i">\ud83d\udd25</span>';
   h+='<span class="fs-t">'+(o.forcedDate?'\u52a0\u6025\u4e5f\u8d95\u4e0d\u4e0a':'\u52a0\u6025\uff1aFinal '+o.finalDue)+'</span>';
@@ -1558,11 +1575,17 @@ function renderRush(f){
 
 /* ── 試算視窗 ────────────────────────────────────────── */
 function openFeas(){
-  state.feas={mode:"check", kind:"final", date:"", start:PLAN_PREFS.start||todayStr(), ptype:"long", rush:false};
+  state.feas={mode:"check", kind:"final", date:"", start:PLAN_PREFS.start||todayStr(), ptype:"long", rush:false, shortCut:false, name:"", g:{}};
   state.skipScroll=true;
   render();
 }
 function closeFeas(){state.feas=null;state.skipScroll=true;render();}
+function setFeasG(k,v){
+  if(!state.feas)return;
+  state.feas.g=state.feas.g||{};
+  state.feas.g[k]=v;
+  render();
+}
 function setFeas(k,v){
   if(!state.feas)return;
   state.feas[k]=v;
@@ -1578,18 +1601,23 @@ function renderFeas(){
   var f=state.feas;
   var h='<div class="modal-overlay">';
   h+='<div class="modal">'+'<div class="modal-xwrap"><button class="modal-x" onclick="closeFeas()" title="關閉（Esc）">✕</button></div>'+'<div class="modal-title">\ud83e\uddee \u8a66\u7b97\u65b0\u6848</div>';
-  var ask=(f.mode==="ask");
+  var ask=(f.mode==="ask"), given=(f.mode==="given");
+  state.feasCopy=null;
   h+='<div class="modal-sub">'+(ask
     ?"\u7531\u6211\u5f9e\u73fe\u6709\u6392\u7a0b\u5f80\u5f8c\u627e\uff0c\u7b97\u51fa\u6700\u5feb\u80fd\u7d66\u7684\u4ea4\u4ef6\u65e5"
+    :given?"客戶已經把各階段日期排好了，照填進來，看每段工作天夠不夠、會跟哪幾案撞在一起"
     :"\u5148\u586b\u5ba2\u6236\u60f3\u8981\u7684\u4ea4\u4ef6\u65e5\uff0c\u770b\u5854\u4e0d\u5854\u5f97\u4e0b\u3001\u6703\u8ddf\u54ea\u5e7e\u6848\u6253\u67b6")+'</div>';
 
   h+='<div class="feas-seg feas-mode">';
-  h+='<button class="mode-b'+(!ask?" on":"")+'" onclick="setFeas(\'mode\',\'check\')">\u5ba2\u6236\u7d66\u4e86\u65e5\u671f</button>';
+  h+='<button class="mode-b'+(!ask&&!given?" on":"")+'" onclick="setFeas(\'mode\',\'check\')">\u5ba2\u6236\u7d66\u4e86\u65e5\u671f</button>';
+  h+='<button class="mode-b'+(given?" on":"")+'" onclick="setFeas(\'mode\',\'given\')">客戶已給各階段時程</button>';
   h+='<button class="mode-b'+(ask?" on":"")+'" onclick="setFeas(\'mode\',\'ask\')">\u5ba2\u6236\u554f\u6211\u6700\u5feb\u4f55\u6642\u4ea4</button>';
   h+='</div>';
 
   h+='<div class="feas-form">';
-  if(!ask){
+  h+='<label class="feas-f"><span>案名（選填）</span>';
+  h+='<input type="text" class="fc" value="'+escAttr(f.name||"")+'" placeholder="複製排程時會放在第一行" onchange="setFeas(\'name\',this.value)"></label>';
+  if(!ask&&!given){
     h+='<label class="feas-f"><span>\u5ba2\u6236\u60f3\u8981\u7684\u65e5\u671f</span>';
     h+='<input type="date" class="fc" value="'+escAttr(f.date)+'" onchange="setFeas(\'date\',this.value)"></label>';
     h+='<label class="feas-f"><span>\u9019\u500b\u65e5\u671f\u662f</span><span class="feas-seg">';
@@ -1604,22 +1632,39 @@ function renderFeas(){
   h+='<button class="mode-b'+(ty==="post"?" on":"")+'" onclick="setFeas(\'ptype\',\'post\')">\u7d14\u5f8c\u88fd</button>';
   h+='<button class="mode-b'+(ty==="short"?" on":"")+'" onclick="setFeas(\'ptype\',\'short\')">\u77ed\u5f71</button>';
   h+='</span></label>';
+  if(ty==="short"){
+    h+='<label class="feas-f rush-line"><span>短影初剪</span>';
+    h+='<span class="rush-box"><input type="checkbox"'+(f.shortCut?" checked":"")+' onchange="setFeas(\'shortCut\',this.checked)">';
+    h+='<span>這支有初剪（拆成初剪 1 天＋V1 2 天）</span></span></label>';
+  }
+  if(given)h+=givenInputs(f);
 
   h+='<label class="feas-f"><span>\u6700\u5feb\u53ef\u4ee5\u958b\u5de5</span>';
   h+='<input type="date" class="fc" value="'+escAttr(f.start)+'" onchange="setFeas(\'start\',this.value)"></label>';
+  if(!given){
   h+='<label class="feas-f rush-line"><span>\u52a0\u6025</span>';
   h+='<span class="rush-box"><input type="checkbox"'+(f.rush?" checked":"")+' onchange="setFeas(\'rush\',this.checked)">';
   h+='<span>\u7121\u8996\u540c\u6642\u9032\u884c\u4e0a\u9650\uff0c\u76f4\u63a5\u786c\u6392</span></span></label>';
+  }
   h+='</div>';
+
+  if(given){
+    h+=renderGiven(f);
+    h+=feasCopyBtn();
+    h+='</div></div>';
+    return h;
+  }
 
   if(f.rush){
     h+=renderRush(f);
+    h+=feasCopyBtn();
     h+='</div></div>';
     return h;
   }
 
   if(ask){
     h+=renderEarliest(f);
+    h+=feasCopyBtn();
     h+='</div></div>';
     return h;
   }
@@ -1634,6 +1679,7 @@ function renderFeas(){
     h+='<div class="feas-say">\u8ddf\u5ba2\u6236\u8aaa\uff1a\u9019\u500b\u65e5\u671f\u771f\u7684\u6392\u4e0d\u4e0b\uff0c\u81f3\u5c11\u8981\u518d\u7d66\u6211 '+(x.need-x.avail)+' \u500b\u5de5\u4f5c\u5929\u3002</div>';
   }else{
     var p=r.pick, mk=FEAS_MARK[p.status];
+    state.feasCopy=feasCopyText(p,p.solid);
     h+='<div class="feas-verdict '+mk.cls+'"><span class="fs-i">'+mk.icon+'</span><span class="fs-t">'+mk.txt+'</span>';
     var subTxt=(p.ptype==="short")?"\u77ed\u5f71\u4e0d\u5360\u9577\u7247\u984d\u5ea6"
               :(p.ptype==="post")?("\u7d14\u5f8c\u88fd\uff0c\u81f3\u5c11\u8981\u7528\u300c"+p.sc.label+"\u300d\uff08"+p.sc.tot+" \u500b\u5de5\u4f5c\u5929\uff09")
@@ -1680,8 +1726,177 @@ function renderFeas(){
     h+='<div class="feas-say">'+say+'</div>';
   }
 
+  h+=feasCopyBtn();
   h+='</div></div>';
   return h;
+}
+
+/* ── 客戶已經給了各階段時程：照填，檢查每段夠不夠、會不會撞 ── */
+function givenHasCut(f){var ty=feasType(f);return ty==="long"||(ty==="short"&&!!f.shortCut);}
+function givenInputs(f){
+  var g=f.g||{}, h='', cut=givenHasCut(f);
+  function d(k,lab){
+    return '<label class="gv-d"><span>'+lab+'</span><input type="date" class="fc" value="'+escAttr(g[k]||"")+'" onchange="setFeasG(\''+k+'\',this.value)"></label>';
+  }
+  h+='<div class="gv-box">';
+  if(cut){
+    h+='<div class="gv-row"><b>初剪</b>'+d("cutS","開始")+d("cutDue","交件")+'</div>';
+    h+='<div class="gv-row"><b>V1/ES</b>'+d("v1S","開始")+d("v1Due","交件")+'</div>';
+  }else{
+    h+='<div class="gv-row"><b>'+(feasType(f)==="short"?"短影":"後製")+'</b>'+d("cutS","開始")+d("v1Due","V1 交件")+'</div>';
+  }
+  h+='<div class="gv-row"><b>Final</b>'+d("fin","交件")+'<span class="gv-d"></span></div>';
+  h+='<div class="gv-hint">開始日沒填就用「最快可以開工」；V1 開始沒填就接在初剪交件的下一個工作天。</div>';
+  h+='</div>';
+  return h;
+}
+var GIVEN_MIN={
+  long:{cut:[3,5],v1:[5,7]},
+  post:{tot:[7,10]},
+  short:{tot:[2,2]},
+  shortCut:{cut:[1,1],v1:[1,2]}
+};
+function calcGiven(f){
+  var g=f.g||{}, ty=feasType(f), cut=givenHasCut(f);
+  var startFrom=f.start||PLAN_PREFS.start||todayStr();
+  if(!g.v1Due)return {err:"請填 V1 交件日"};
+  if(!g.fin)return {err:"請填 Final 交件日"};
+  if(cut&&!g.cutDue)return {err:"請填初剪交件日"};
+  var cutS=g.cutS||startFrom;
+  var v1S=cut?(g.v1S||workdaysFwd(shiftDay(g.cutDue,1),1)[0]||g.cutDue):cutS;
+  var errs=[];
+  if(cut&&g.cutDue<cutS)errs.push("初剪交件日早於初剪開始日");
+  if(cut&&v1S<=g.cutDue)errs.push("V1 開始日沒有在初剪交件之後");
+  if(g.v1Due<v1S)errs.push("V1 交件日早於開始日");
+  if(g.fin<=g.v1Due)errs.push("Final 沒有在 V1 交件之後");
+  if(errs.length)return {err:errs.join("；")};
+
+  var mins=ty==="long"?GIVEN_MIN.long:ty==="post"?GIVEN_MIN.post:(cut?GIVEN_MIN.shortCut:GIVEN_MIN.short);
+  function grade(n,m){return n<m[0]?"bad":(n<m[1]?"tight":"ok");}
+  var stages=[], allDays=[];
+  if(cut){
+    var cd=workdayList(cutS,g.cutDue), vd=workdayList(v1S,g.v1Due);
+    stages.push({k:"初剪",s:cutS,e:g.cutDue,days:cd,st:grade(cd.length,mins.cut),min:mins.cut[0],std:mins.cut[1]});
+    stages.push({k:"V1/ES",s:v1S,e:g.v1Due,days:vd,st:grade(vd.length,mins.v1),min:mins.v1[0],std:mins.v1[1]});
+    allDays=cd.concat(vd);
+  }else{
+    var td=workdayList(cutS,g.v1Due);
+    stages.push({k:ty==="short"?"短影":"後製",s:cutS,e:g.v1Due,days:td,st:grade(td.length,mins.tot),min:mins.tot[0],std:mins.tot[1]});
+    allDays=td;
+  }
+  var fb=workdayList(shiftDay(g.v1Due,1),g.fin).length;
+  stages.push({k:"回饋期",s:shiftDay(g.v1Due,1),e:g.fin,days:new Array(fb),st:(fb<1?"bad":(fb<3?"tight":"ok")),min:1,std:3,fb:true});
+
+  var spans=(ty==="short")?[]:longSpans();
+  var peak=0,clash=[],names={};
+  allDays.forEach(function(ds){
+    var on=runningOn(spans,ds);
+    if(on.length>peak)peak=on.length;
+    if(on.length>=2){clash.push(ds);on.forEach(function(n){names[n]=1;});}
+  });
+  stages.forEach(function(sg){
+    if(sg.fb)return;
+    var pk=0;sg.days.forEach(function(ds){var r=runningOn(spans,ds).length;if(r>pk)pk=r;});
+    sg.peak=pk;
+  });
+  var worstDays=stages.some(function(x){return x.st==="bad";})?"bad":(stages.some(function(x){return x.st==="tight";})?"tight":"ok");
+  var load=(peak<=1?"ok":(peak===2?"tight":"over"));
+  var status=(worstDays==="bad"||load==="over")?"over":((worstDays==="tight"||load==="tight")?"tight":"ok");
+  var badDays=[];
+  [["V1 交件",g.v1Due],["Final",g.fin]].concat(cut?[["初剪交件",g.cutDue]]:[]).forEach(function(x){
+    var d=toDate(x[1]);if(!d)return;var w=d.getDay();
+    if(w===1||w===5)badDays.push(x[0]+" "+x[1]+"（星期"+WD_CH[w]+"）");
+  });
+  return {
+    ty:ty, cut:cut, stages:stages, peak:peak, status:status, load:load, worstDays:worstDays,
+    clash:groupDays(clash), clashNames:Object.keys(names), badDays:badDays,
+    early:(cutS<startFrom)?startFrom:null,
+    plan:{start:cutS, end:g.v1Due, cutS:cut?cutS:null, cutE:cut?g.cutDue:null, v1S:cut?v1S:null, v1E:cut?g.v1Due:null, v1Due:g.v1Due, finalDue:g.fin}
+  };
+}
+function renderGiven(f){
+  var r=calcGiven(f), h='';
+  if(r.err)return '<div class="feas-empty">'+escapeHtml(r.err)+'</div>';
+  state.feasCopy=feasCopyText(r.plan,!r.cut,"（客戶給的時程）");
+  var mk=FEAS_MARK[r.status];
+  var sub=r.worstDays==="bad"?"有階段的工作天低於最少天數"
+         :(r.ty==="short"?"短影不佔長片額度":("那段期間同時最多 "+(r.peak+1)+" 支長片"));
+  h+='<div class="feas-verdict '+mk.cls+'"><span class="fs-i">'+mk.icon+'</span><span class="fs-t">'+mk.txt+'</span><span class="fs-n">'+sub+'</span></div>';
+
+  var TAG={ok:'<span class="gv-tag ok">夠</span>',tight:'<span class="gv-tag tight">偏緊</span>',bad:'<span class="gv-tag bad">太趕</span>'};
+  h+='<div class="feas-plan">';
+  r.stages.forEach(function(sg){
+    var n=sg.days.length;
+    var v=(sg.fb?(md(r.plan.v1Due)+" 交 → "+md(sg.e)+" Final"):(md(sg.s)+" → "+md(sg.e)))
+          +'　<b>'+n+'</b> 個工作天 '+TAG[sg.st];
+    if(sg.st!=="ok")v+='<span class="gv-note">（'+(sg.fb?"建議 "+sg.std+" 天，最少 "+sg.min+" 天":"標準 "+sg.std+" 天，最少 "+sg.min+" 天")+'）</span>';
+    if(!sg.fb&&r.ty!=="short"&&sg.peak!==undefined)v+='<span class="gv-note">・同時 '+(sg.peak+1)+' 支</span>';
+    h+='<div class="fp-r"><span class="k">'+sg.k+'</span><span class="v">'+v+'</span></div>';
+  });
+  h+='</div>';
+
+  if(r.clash.length){
+    h+='<div class="feas-clash"><b>會跟這幾案撞在一起</b><br>'+escapeHtml(r.clashNames.join("、"))+'<br>';
+    h+='重疊期間：'+r.clash.map(function(g){return g.s===g.e?g.s:(g.s+" → "+g.e);}).join("、");
+    h+='<br>那幾天同時會跑 '+(r.peak+1)+' 支長片'+(r.peak+1>3?"（超過 3 支上限）":"（上限是 3 支）")+'</div>';
+  }
+  var notes=[];
+  if(r.early)notes.push("客戶排的開始日早於你填的「最快可以開工」（"+r.early+"），要確認素材那天真的會到。");
+  if(r.badDays.length)notes.push("交件日落在星期一或星期五："+r.badDays.join("、")+"。");
+  if(notes.length)h+='<div class="feas-clash" style="color:var(--ink-soft);background:var(--yellow-lightest)">'+notes.map(escapeHtml).join("<br>")+'</div>';
+
+  var say;
+  if(r.status==="ok")say="照客戶的時程可以接，每段工作天都夠，手上也排得開。";
+  else if(r.status==="tight"){
+    var why=[];
+    r.stages.forEach(function(sg){if(sg.st==="tight")why.push(sg.k+"只有 "+sg.days.length+" 天");});
+    if(r.load==="tight")why.push("那段期間會同時跑 3 支");
+    say="可以接，但偏緊："+why.join("、")+"。可以問客戶能不能多給幾天。";
+  }else{
+    var why2=[];
+    r.stages.forEach(function(sg){if(sg.st==="bad")why2.push(sg.k+"只有 "+sg.days.length+" 天，最少要 "+sg.min+" 天");});
+    if(r.load==="over")why2.push("那段期間已經有 "+r.peak+" 支在跑，再接就超過上限");
+    say="不建議照這個時程接："+why2.join("；")+"。";
+  }
+  h+='<div class="feas-say">'+escapeHtml(say)+'</div>';
+  return h;
+}
+
+/* ── 一鍵複製排程 ─────────────────────────────────────── */
+function fmtWd(ds){var d=toDate(ds);return d?(md(ds)+"("+WD_CH[d.getDay()]+")"):"";}
+function feasCopyText(o,solid,tag){
+  var f=state.feas||{}, ty=feasType(f);
+  var tyName=ty==="post"?"純後製":(ty==="short"?"短影":"長片");
+  var L=[];
+  L.push((f.name&&f.name.trim()?f.name.trim():"新案")+"｜"+tyName+(tag||""));
+  if(solid){
+    L.push("後製　"+fmtWd(o.start)+" → "+fmtWd(o.end||o.v1Due));
+  }else{
+    if(o.cutS)L.push("初剪　"+fmtWd(o.cutS)+" → "+fmtWd(o.cutE));
+    if(o.v1S)L.push("V1/ES　"+fmtWd(o.v1S)+" → "+fmtWd(o.v1E||o.v1Due));
+  }
+  L.push("V1 交件　"+fmtWd(o.v1Due));
+  L.push("Final　"+fmtWd(o.finalDue));
+  return L.join("\n");
+}
+function feasCopyBtn(){
+  if(!state.feasCopy)return '';
+  return '<div class="modal-btns"><button class="btn primary" onclick="copyFeas()">📋 複製排程</button></div>';
+}
+function copyFeas(){
+  var txt=state.feasCopy;
+  if(!txt)return;
+  var ok=false;
+  var ta=document.createElement("textarea");
+  ta.value=txt;ta.setAttribute("readonly","");
+  ta.style.position="fixed";ta.style.top="-1000px";
+  document.body.appendChild(ta);ta.select();
+  try{ok=document.execCommand("copy");}catch(err){}
+  document.body.removeChild(ta);
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    try{navigator.clipboard.writeText(txt).then(function(){},function(){});ok=true;}catch(err){}
+  }
+  showToast(ok?"✅ 已複製排程":"複製失敗，請再試一次");
 }
 
 function offLines(){
