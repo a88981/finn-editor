@@ -232,6 +232,8 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
 .ft-r{display:flex;justify-content:space-between;gap:10px;font-size:11px;padding:3px 0;color:var(--ink-soft)}
 .ft-r.on{color:var(--ink);font-weight:500}
 .feas-say{font-size:12px;line-height:1.8;color:var(--ink);background:#FCFCFA;border-left:2px solid var(--yellow);padding:9px 13px;margin-bottom:6px}
+.feas-tips{font-size:11.5px;line-height:1.8;color:var(--ink-soft);background:var(--yellow-lightest);border-radius:4px;padding:9px 13px;margin-bottom:8px}
+.feas-tips b{color:var(--ink);font-weight:500}
 .feas-paste{margin:2px 0 12px}
 .feas-paste textarea{width:100%;font-size:11.5px;line-height:1.6;resize:vertical;font-family:inherit}
 .feas-paste-bar{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
@@ -280,7 +282,7 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
 
 <script>
 var API="/api/notion";
-var PLAN_BUILD="V1.7";
+var PLAN_BUILD="V1.8";
 var WD_CH=["日","一","二","三","四","五","六"];
 var state={
   projects:[],
@@ -1648,7 +1650,7 @@ function renderFeas(){
   var h='<div class="modal-overlay">';
   h+='<div class="modal">'+'<div class="modal-xwrap"><button class="modal-x" onclick="closeFeas()" title="關閉（Esc）">✕</button></div>'+'<div class="modal-title">\ud83e\uddee \u8a66\u7b97\u65b0\u6848</div>';
   var ask=(f.mode==="ask"), given=(f.mode==="given");
-  state.feasCopy=null;
+  state.feasCopy=null; state.feasLast=null;
   h+='<div class="modal-sub">'+(ask
     ?"\u7531\u6211\u5f9e\u73fe\u6709\u6392\u7a0b\u5f80\u5f8c\u627e\uff0c\u7b97\u51fa\u6700\u5feb\u80fd\u7d66\u7684\u4ea4\u4ef6\u65e5"
     :given?"客戶已經把各階段日期排好了，照填進來，看每段工作天夠不夠、會跟哪幾案撞在一起"
@@ -1783,9 +1785,21 @@ function renderFeas(){
 }
 
 /* ── 客戶已經給了各階段時程：照填，檢查每段夠不夠、會不會撞 ── */
-function givenHasCut(f){var ty=feasType(f);return ty==="long"||(ty==="short"&&!!f.shortCut);}
+function givenHasCut(f){
+  if(f.gCut===true||f.gCut===false)return f.gCut;
+  var ty=feasType(f);return ty==="long"||(ty==="short"&&!!f.shortCut);
+}
+function setGivenCut(v){
+  var f=state.feas; if(!f)return;
+  var g=f.g=f.g||{};
+  f.gCut=v;
+  if(feasType(f)==="short")f.shortCut=v;
+  if(!v){g.cutDue="";g.v1S="";}
+  render();
+}
 function givenInputs(f){
   var g=f.g||{}, h='', cut=givenHasCut(f);
+  h+='<label class="feas-f rush-line"><span>階段</span><span class="rush-box"><input type="checkbox"'+(cut?" checked":"")+' onchange="setGivenCut(this.checked)"><span>有初剪階段（取消就不拆，只算一整段後製）</span></span></label>';
   function d(k,lab){
     return '<label class="gv-d"><span>'+lab+'</span><input type="date" class="fc" value="'+escAttr(g[k]||"")+'" onchange="setFeasG(\''+k+'\',this.value)"></label>';
   }
@@ -1822,7 +1836,7 @@ function calcGiven(f){
   if(g.fin<=g.v1Due)errs.push("Final 沒有在 V1 交件之後");
   if(errs.length)return {err:errs.join("；")};
 
-  var mins=ty==="long"?GIVEN_MIN.long:ty==="post"?GIVEN_MIN.post:(cut?GIVEN_MIN.shortCut:GIVEN_MIN.short);
+  var mins=(ty==="short")?(cut?GIVEN_MIN.shortCut:GIVEN_MIN.short):(cut?GIVEN_MIN.long:GIVEN_MIN.post);
   function grade(n,m){return n<m[0]?"bad":(n<m[1]?"tight":"ok");}
   var stages=[], allDays=[];
   if(cut){
@@ -1910,12 +1924,37 @@ function renderGiven(f){
     say="不建議照這個時程接："+why2.join("；")+"。";
   }
   h+='<div class="feas-say">'+escapeHtml(say)+'</div>';
+  var tips=givenTips(r);
+  if(tips.length)h+='<div class="feas-tips"><b>建議怎麼調</b><br>・'+tips.map(escapeHtml).join('<br>・')+'</div>';
   return h;
+}
+/* 具體建議：每段要補到標準天數，交件日要改到哪天 */
+function givenTips(r){
+  var t=[], g=(state.feas&&state.feas.g)||{};
+  var shift=0;
+  r.stages.forEach(function(sg,idx){
+    if(sg.st==="ok")return;
+    var lack=sg.std-sg.days.length;
+    if(sg.fb){
+      var finOk=workdaysFwd(shiftDay(r.plan.v1Due,1),sg.std).pop();
+      t.push("回饋期只有 "+sg.days.length+" 天：V1 交件不動的話，Final 改到 "+fmtWd(finOk)+" 就有 "+sg.std+" 天；或請客戶當天回饋。");
+      return;
+    }
+    var endOk=workdaysFwd(sg.s,sg.std).pop();
+    var startOk=workdaysBack(sg.e,sg.std)[0];
+    t.push(sg.k+"差 "+lack+" 天到標準："+(idx===0&&startOk&&startOk>=(state.feas.start||"")?"提早到 "+fmtWd(startOk)+" 開始，或":"")+"交件延到 "+fmtWd(endOk)+"（後面的階段要一起往後）。");
+  });
+  if(r.load==="over"||r.load==="tight"){
+    var last=r.clash.length?r.clash[r.clash.length-1].e:null;
+    if(last)t.push("跟 "+r.clashNames.join("、")+" 重疊到 "+fmtWd(last)+"，可以把開始日排在那之後，或先把那幾案往前趕。");
+  }
+  return t;
 }
 
 /* ── 一鍵複製排程 ─────────────────────────────────────── */
 function fmtWd(ds){var d=toDate(ds);return d?(md(ds)+"("+WD_CH[d.getDay()]+")"):"";}
 function feasCopyText(o,solid,tag){
+  state.feasLast={o:o,solid:solid};
   var f=state.feas||{}, ty=feasType(f);
   var tyName=ty==="post"?"純後製":(ty==="short"?"短影":"長片");
   var L=[];
@@ -1932,7 +1971,20 @@ function feasCopyText(o,solid,tag){
 }
 function feasCopyBtn(){
   if(!state.feasCopy)return '';
-  return '<div class="modal-btns"><button class="btn primary" onclick="copyFeas()">📋 複製排程</button></div>';
+  var edit=(state.feas&&state.feas.mode!=="given"&&state.feasLast)
+    ?'<button class="btn" onclick="feasToEdit()" style="margin-right:auto" title="把上面算出來的日期帶進可修改的表單，改完會重新評估">✏️ 照這個排程自己調整</button>':'';
+  return '<div class="modal-btns">'+edit+'<button class="btn primary" onclick="copyFeas()">📋 複製排程</button></div>';
+}
+/* 把試算結果帶進「客戶已給各階段時程」的表單，讓我自己改日期和階段 */
+function feasToEdit(){
+  var f=state.feas, L=state.feasLast; if(!f||!L)return;
+  var o=L.o;
+  f.gCut=!L.solid;
+  f.g={cutS:(L.solid?o.start:o.cutS)||"", cutDue:L.solid?"":(o.cutE||""),
+       v1S:L.solid?"":(o.v1S||""), v1Due:o.v1Due||"", fin:o.finalDue||""};
+  f.mode="given"; f.rush=false;
+  f.pasteMsg="已帶入試算結果，直接改下面的日期，會即時重新評估";f.pasteErr=false;
+  render();
 }
 function copyFeas(){
   var txt=state.feasCopy;
