@@ -613,6 +613,13 @@ function pageToProject(page) {
     noBiz: chk("無業配"),
     finalDue: dt("Final截止日"),
     finalDone: chk("Final完成"),
+    // V5.10：各階段回饋日期（可不填）
+    cut1Fb: dt("初剪客戶回饋日"),
+    cut1VFb: dt("初剪廠商回饋日"),
+    v1Fb: dt("ES客戶回饋日"),
+    v1VFb: dt("ES廠商回饋日"),
+    bizFb: dt("業配客戶回饋日"),
+    bizVFb: dt("業配廠商回饋日"),
   };
 }
 
@@ -631,8 +638,14 @@ function projectToProperties(p) {
   if (p.buyerTaxId !== undefined)   invoiceProps["買方統編"] = { rich_text: richText(p.buyerTaxId || "") };
   if (p.proxy !== undefined)        invoiceProps["代開"]     = { checkbox: !!p.proxy };
 
+  // V5.10 回饋日期：只有傳了這個欄位才寫入，其他工具存檔不會把它洗掉
+  const fbProps = {};
+  [["cut1Fb","初剪客戶回饋日"],["cut1VFb","初剪廠商回饋日"],["v1Fb","ES客戶回饋日"],["v1VFb","ES廠商回饋日"],["bizFb","業配客戶回饋日"],["bizVFb","業配廠商回饋日"]]
+    .forEach(function (x) { if (p[x[0]] !== undefined) fbProps[x[1]] = { date: date(p[x[0]]) }; });
+
   return {
     ...invoiceProps,
+    ...fbProps,
     "專案名稱": { title: richText(p.name) },
     "客戶":      { rich_text: richText(p.client) },
     "上片日期":  { date: date(p.airDate) },

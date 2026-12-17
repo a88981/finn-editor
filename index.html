@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-TW"><head>
-<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ工作助理(•̀ω•́)⸝ި ʕᦏ</title>
+<meta charset="utf-8"/><meta name="version" content="V44.1"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ工作助理(•̀ω•́)⸝ި ʕᦏ</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💛</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -161,7 +161,7 @@ function saveClients(c){
 }
 
 // DEFS - added bizDue/bizDone/noBiz fields
-var DEFS={id:"",name:"",airDate:"",client:"-",status:"\u7b49\u5f85\u7d20\u6750",type:"\u9577\u7247",month:"",fee:"",taxCut:false,invoice:true,rush:false,feeItems:[],costItems:[],revisions:[],length:"",bizLength:"",note:"",closed:false,order:"-",kanbanPos:null,overRate:850,editS:"",editE:"",cut1S:"",cut1E:"",cut1Due:"",cut1Done:false,noCut1:false,v1S:"",v1E:"",v1Due:"",v1Done:false,bizS:"",bizE:"",bizDue:"",bizDone:false,noBiz:true,finalDue:"",finalDone:false};
+var DEFS={id:"",name:"",airDate:"",client:"-",status:"\u7b49\u5f85\u7d20\u6750",type:"\u9577\u7247",month:"",fee:"",taxCut:false,invoice:true,rush:false,feeItems:[],costItems:[],revisions:[],length:"",bizLength:"",note:"",closed:false,order:"-",kanbanPos:null,overRate:850,editS:"",editE:"",cut1S:"",cut1E:"",cut1Due:"",cut1Done:false,noCut1:false,v1S:"",v1E:"",v1Due:"",v1Done:false,bizS:"",bizE:"",bizDue:"",bizDone:false,noBiz:true,finalDue:"",finalDone:false,cut1Fb:"",cut1VFb:"",v1Fb:"",v1VFb:"",bizFb:"",bizVFb:""};
 var EMPTY=Object.assign({},DEFS);
 
 // 開發票時的營業稅率（顯示用，不影響實際收入計算）
@@ -282,6 +282,16 @@ function insertRevStages(stages,p,mk){
     revs.forEach(function(r){if(!placed[r.id]&&keyMap[r.after||"v1"]===s.key){out.push(mk(r));placed[r.id]=1;}});
   });
   revs.forEach(function(r){if(!placed[r.id])out.push(mk(r));});
+  return out;
+}
+// 所有回饋日期（客戶／廠商），給時間軸和月曆用
+function fbDots(p){
+  var out=[];
+  function add(d,stage,who,c){if(d)out.push({date:d,label:stage+who+"\u56de\u994b",c:c,who:who});}
+  if(!p.noCut1){add(p.cut1Fb,"\u521d\u526a","\u5ba2\u6236",FB_COLOR);add(p.cut1VFb,"\u521d\u526a","\u5ee0\u5546",VFB_COLOR);}
+  add(p.v1Fb,"ES","\u5ba2\u6236",FB_COLOR);add(p.v1VFb,"ES","\u5ee0\u5546",VFB_COLOR);
+  if(!p.noBiz){add(p.bizFb,"\u696d\u914d","\u5ba2\u6236",FB_COLOR);add(p.bizVFb,"\u696d\u914d","\u5ee0\u5546",VFB_COLOR);}
+  revList(p).forEach(function(r){var l=r.label||"\u4fee\u6539";add(r.fb,l,"\u5ba2\u6236",FB_COLOR);add(r.vfb,l,"\u5ee0\u5546",VFB_COLOR);});
   return out;
 }
 function nextDue(p){
@@ -843,7 +853,8 @@ function Modal(props){
           ),
           h("div",{style:{display:"grid",gridTemplateColumns:"1fr",gap:6,pointerEvents:form.noCut1?"none":"auto"}},
             h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u958b\u59cb"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.cut1S||"",onChange:function(e){set("cut1S",e.target.value);}})),
-            h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u7d50\u675f \u00b7 \u4ea4\u4ef6"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.cut1E||"",onChange:function(e){set("cut1E",e.target.value);}}))
+            h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u7d50\u675f \u00b7 \u4ea4\u4ef6"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.cut1E||"",onChange:function(e){set("cut1E",e.target.value);}})),
+            h(FbInputs,{fb:form.cut1Fb,vfb:form.cut1VFb,onFb:function(v){set("cut1Fb",v);},onVfb:function(v){set("cut1VFb",v);}})
           )
         ),
         h("div",{style:{background:C.card,border:"1px solid "+C.brd,borderRadius:14,padding:"9px 10px"}},
@@ -853,7 +864,8 @@ function Modal(props){
           ),
           h("div",{style:{display:"grid",gridTemplateColumns:"1fr",gap:6}},
             h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u958b\u59cb"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.v1S||"",onChange:function(e){set("v1S",e.target.value);}})),
-            h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u7d50\u675f \u00b7 \u4ea4\u4ef6"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.v1E||"",onChange:function(e){set("v1E",e.target.value);}}))
+            h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u7d50\u675f \u00b7 \u4ea4\u4ef6"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.v1E||"",onChange:function(e){set("v1E",e.target.value);}})),
+            h(FbInputs,{fb:form.v1Fb,vfb:form.v1VFb,onFb:function(v){set("v1Fb",v);},onVfb:function(v){set("v1VFb",v);}})
           )
         ),
         h("div",{style:{background:C.card,border:"1px solid "+C.brd,borderRadius:14,padding:"9px 10px",opacity:form.noBiz?0.4:1}},
@@ -866,7 +878,8 @@ function Modal(props){
           ),
           h("div",{style:{display:"grid",gridTemplateColumns:"1fr",gap:6,pointerEvents:form.noBiz?"none":"auto"}},
             h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u958b\u59cb"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.bizS||"",onChange:function(e){set("bizS",e.target.value);}})),
-            h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u7d50\u675f \u00b7 \u4ea4\u4ef6"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.bizE||"",onChange:function(e){set("bizE",e.target.value);}}))
+            h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u7d50\u675f \u00b7 \u4ea4\u4ef6"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.bizE||"",onChange:function(e){set("bizE",e.target.value);}})),
+            h(FbInputs,{fb:form.bizFb,vfb:form.bizVFb,onFb:function(v){set("bizFb",v);},onVfb:function(v){set("bizVFb",v);}})
           )
         )
         ),
@@ -1034,6 +1047,50 @@ function applyImported(f,list){
 }
 
 // ── 修改輪次編輯（排程分頁）────────────────────────────────────────────────
+// ── 回饋日期（V44.1）────────────────────────────────────────────────────────
+// 每個階段交件後，客戶回饋的日期；廠商回饋視情況才加（有填才顯示）
+var FB_COLOR="#5b8db8",VFB_COLOR="#8a6fb0";
+function FbInputs(props){
+  var fb=props.fb||"",vfb=props.vfb||"",compact=props.compact;
+  var os=useState(false);var openC=os[0]||!!fb,setOpenC=os[1];
+  var ov=useState(false);var openV=ov[0]||!!vfb,setOpenV=ov[1];
+  var inp=Object.assign({},INP,{fontSize:11,height:28});
+  function field(label,col,val,onSet,setOpen){
+    return h("div",{style:{minWidth:0}},
+      h("div",{style:{fontSize:9,color:col,marginBottom:2}},label),
+      h("div",{style:{display:"flex",gap:4,alignItems:"center"}},
+        h("input",{type:"date",style:Object.assign({},inp,{flex:1,minWidth:0}),value:val,onChange:function(e){onSet(e.target.value);}}),
+        h("button",{title:"拿掉",onClick:function(){onSet("");setOpen(false);},style:{background:"none",border:"none",color:C.txt3,cursor:"pointer",fontSize:13,lineHeight:1,padding:0}},"×")
+      )
+    );
+  }
+  function addBtn(label,col,setOpen){
+    return h("button",{onClick:function(){setOpen(true);},style:{background:"none",border:"none",color:col,cursor:"pointer",fontSize:10,padding:0,fontFamily:"inherit",whiteSpace:"nowrap"}},"＋ "+label);
+  }
+  var parts=[];
+  parts.push(openC?h("div",{key:"c"},field("客戶回饋",FB_COLOR,fb,props.onFb,setOpenC)):null);
+  parts.push(openV?h("div",{key:"v"},field("廠商回饋",VFB_COLOR,vfb,props.onVfb,setOpenV)):null);
+  var btns=[];
+  if(!openC)btns.push(h("span",{key:"bc"},addBtn("客戶回饋",FB_COLOR,setOpenC)));
+  if(!openV)btns.push(h("span",{key:"bv"},addBtn("廠商回饋",VFB_COLOR,setOpenV)));
+  var shown=parts.filter(Boolean);
+  return h("div",{style:{display:"flex",flexDirection:"column",gap:5}},
+    shown.length?h("div",{style:{display:"grid",gridTemplateColumns:compact?"1fr 1fr":"1fr",gap:6}},shown):null,
+    btns.length?h("div",{style:{display:"flex",gap:10,flexWrap:"wrap"}},btns):null
+  );
+}
+// 進度卡片上的回饋小字
+function fbNote(fb,vfb){
+  var out=[];
+  function one(d,who,col){
+    if(!d)return;var p=d.split("-");var md=p[1]+"/"+p[2];
+    var future=parseDate(d)>new Date(new Date().toDateString());
+    out.push(h("span",{key:who,style:{fontSize:9,color:col,whiteSpace:"nowrap"}},(future?"\u7b49":"")+who+" "+md));
+  }
+  one(fb,"\u56de\u994b",FB_COLOR);one(vfb,"\u5ee0\u5546",VFB_COLOR);
+  return out.length?h("div",{style:{display:"flex",flexDirection:"column",alignItems:"center",gap:1}},out):null;
+}
+
 function RevisionEditor(props){
   var items=props.items||[],onChange=props.onChange;
   function upd(i,k,v){var n=items.slice();n[i]=Object.assign({},items[i]);n[i][k]=v;onChange(n);}
@@ -1047,7 +1104,7 @@ function RevisionEditor(props){
       h("span",{style:{fontSize:10,color:C.txt3,fontWeight:400}},"\u5ba2\u6236\u6709\u58d3\u4fee\u6539\u65e5\u671f\u518d\u52a0")
     ),
     items.map(function(r,i){
-      return h("div",{key:r.id,style:{display:"grid",gridTemplateColumns:"56px 1fr 1.4fr auto 20px",gap:6,alignItems:"center",marginBottom:5}},
+      return h("div",{key:r.id,style:{marginBottom:8,paddingBottom:6,borderBottom:i<items.length-1?"0.5px dashed "+C.brd:"none"}},h("div",{style:{display:"grid",gridTemplateColumns:"56px 1fr 1.4fr auto 20px",gap:6,alignItems:"center",marginBottom:5}},
         h("input",{style:Object.assign({},INP,{fontSize:11,height:28,padding:"3px 6px",fontWeight:700,color:REV_COLOR}),value:r.label||"",placeholder:"V2",onChange:function(e){upd(i,"label",e.target.value);}}),
         h("select",{style:Object.assign({},INP,{fontSize:11,height:28,padding:"3px 4px"}),value:r.after||"v1",onChange:function(e){upd(i,"after",e.target.value);}},
           REV_AFTER.map(function(a){return h("option",{key:a[0],value:a[0]},"\u6539"+a[1]);})
@@ -1057,6 +1114,8 @@ function RevisionEditor(props){
           h("input",{type:"checkbox",checked:!!r.done,onChange:function(e){upd(i,"done",e.target.checked);},style:{accentColor:REV_COLOR,width:12,height:12}}),"\u5df2\u4ea4"
         ),
         h("button",{onClick:function(){onChange(items.filter(function(_,j){return j!==i;}));},style:{background:"none",border:"none",color:C.txt3,cursor:"pointer",fontSize:13,lineHeight:1}},"\xd7")
+      ),
+      h("div",{style:{paddingLeft:62,paddingRight:26}},h(FbInputs,{compact:true,fb:r.fb,vfb:r.vfb,onFb:function(v){upd(i,"fb",v);},onVfb:function(v){upd(i,"vfb",v);}}))
       );
     }),
     h("button",{onClick:add,style:{background:"none",border:"1px dashed "+REV_COLOR,borderRadius:14,color:REV_COLOR,cursor:"pointer",fontSize:10,padding:"5px 0",width:"100%",fontFamily:"inherit"}},"\uff0b \u65b0\u589e\u4fee\u6539\u8f2a\u6b21")
@@ -1432,6 +1491,7 @@ function CalView(props){
           ev.push({p:p,k:"d",label:"\ud83d\udcb0",desc:"交業配",color:p.bizDone?GR:"#4a90c8",noBg:true});
         if(p.finalDue&&p.finalDue===ds)
           ev.push({p:p,k:"d",label:"\ud83c\udfac",desc:"交Final",color:p.finalDone?GR:"#9070c0",noBg:true});
+        fbDots(p).forEach(function(f){if(f.date===ds)ev.push({p:p,k:"d",label:"\ud83d\udcac",desc:f.label,color:f.c,noBg:true});});
       }
     });
     return ev;
@@ -1632,12 +1692,12 @@ function ProgressView(props){
   function ProgCard(p){
     var cc=cColors[p.client]||C.txt2;
     var stages=[
-      {key:"biz",label:"\u696d\u914d",color:"#B8860B",due:p.bizDue,done:p.bizDone,skip:p.noBiz},
-      {key:"cut1",label:"\u521d\u526a",color:"#D89A3A",due:p.cut1Due,done:p.cut1Done,skip:p.noCut1},
-      {key:"v1",label:"ES",color:"#C9A227",due:p.v1Due,done:p.v1Done,skip:false},
+      {key:"biz",label:"\u696d\u914d",color:"#B8860B",due:p.bizDue,done:p.bizDone,skip:p.noBiz,fb:p.bizFb,vfb:p.bizVFb},
+      {key:"cut1",label:"\u521d\u526a",color:"#D89A3A",due:p.cut1Due,done:p.cut1Done,skip:p.noCut1,fb:p.cut1Fb,vfb:p.cut1VFb},
+      {key:"v1",label:"ES",color:"#C9A227",due:p.v1Due,done:p.v1Done,skip:false,fb:p.v1Fb,vfb:p.v1VFb},
       {key:"fin",label:"Final",color:"#7A6432",due:p.finalDue,done:p.finalDone,skip:false}
     ].filter(function(s){return !s.skip;});
-    stages=insertRevStages(stages,p,function(r){return{key:"rev",label:r.label||"\u4fee\u6539",color:REV_COLOR,due:r.due,done:!!r.done,skip:false};});
+    stages=insertRevStages(stages,p,function(r){return{key:"rev",label:r.label||"\u4fee\u6539",color:REV_COLOR,due:r.due,done:!!r.done,skip:false,fb:r.fb,vfb:r.vfb};});
     // 判斷下一個未完成階段
     var nextStageIdx=-1;
     for(var i=0;i<stages.length;i++){if(!stages[i].skip&&!stages[i].done){nextStageIdx=i;break;}}
@@ -1683,7 +1743,8 @@ function ProgressView(props){
           }
           return h("div",{key:i,style:{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:3,minWidth:0,textAlign:"center"}},
             h("span",{style:labelStyle},s.label),
-            dateNode
+            dateNode,
+            !s.skip&&fbNote(s.fb,s.vfb)
           );
         })
       )
@@ -1780,12 +1841,12 @@ function TodoView(props){
     var p=x.p;
     // 進度條 4 階段
     var stages=[
-      {key:"biz",color:"#B8860B",done:p.bizDone,skip:p.noBiz,label:"\u696d\u914d",due:p.bizDue},
-      {key:"cut1",color:"#D89A3A",done:p.cut1Done,skip:p.noCut1,label:"\u521d\u526a",due:p.cut1Due},
-      {key:"v1",color:"#C9A227",done:p.v1Done,skip:false,label:"V1",due:p.v1Due},
+      {key:"biz",color:"#B8860B",done:p.bizDone,skip:p.noBiz,label:"\u696d\u914d",due:p.bizDue,fb:p.bizFb,vfb:p.bizVFb},
+      {key:"cut1",color:"#D89A3A",done:p.cut1Done,skip:p.noCut1,label:"\u521d\u526a",due:p.cut1Due,fb:p.cut1Fb,vfb:p.cut1VFb},
+      {key:"v1",color:"#C9A227",done:p.v1Done,skip:false,label:"V1",due:p.v1Due,fb:p.v1Fb,vfb:p.v1VFb},
       {key:"fin",color:"#7A6432",done:p.finalDone,skip:false,label:"Final",due:p.finalDue}
     ].filter(function(s){return !s.skip;});
-    stages=insertRevStages(stages,p,function(r){return{key:"rev",color:REV_COLOR,done:!!r.done,skip:false,label:r.label||"\u4fee\u6539",due:r.due};});
+    stages=insertRevStages(stages,p,function(r){return{key:"rev",color:REV_COLOR,done:!!r.done,skip:false,label:r.label||"\u4fee\u6539",due:r.due,fb:r.fb,vfb:r.vfb};});
     var nextIdx=-1;
     for(var i=0;i<stages.length;i++){if(!stages[i].skip&&!stages[i].done){nextIdx=i;break;}}
     return h("div",{onClick:function(){onEdit(p);},style:{display:"flex",flexDirection:"column",gap:6,padding:"12px 14px",borderRadius:14,cursor:"pointer",background:"#ffffff",border:"none",marginBottom:8}},
@@ -1816,7 +1877,8 @@ function TodoView(props){
           var dateStr=s.due?fmtDate(s.due):"\u2014";
           return h("div",{key:i,style:{flex:1,display:"flex",flexDirection:"column",alignItems:"center",minWidth:0,gap:1}},
             h("span",{style:{fontSize:10,fontWeight:s.done?400:(isNext?700:500),color:labelCol,letterSpacing:"0.02em",textDecoration:s.done?"line-through":"none"}},s.label),
-            h("span",{style:{fontSize:9,color:s.skip?C.txt3:(s.done?C.txt3:C.txt2)}},s.skip?"\u2014":(s.done?"\u2713 "+dateStr:dateStr))
+            h("span",{style:{fontSize:9,color:s.skip?C.txt3:(s.done?C.txt3:C.txt2)}},s.skip?"\u2014":(s.done?"\u2713 "+dateStr:dateStr)),
+            !s.skip&&fbNote(s.fb,s.vfb)
           );
         })
       )
@@ -2114,6 +2176,7 @@ function GanttView(props){
           if(p.bizDue){var d=dayOfM(p.bizDue);if(d)dots.push({label:'\u4ea4\u696d\u914d',d:d,c:'#B8860B',done:p.bizDone});}
           revList(p).forEach(function(r){if(r.due){var d=dayOfM(r.due);if(d)dots.push({label:'\u4ea4'+(r.label||'\u4fee\u6539'),d:d,c:REV_COLOR,done:!!r.done});}});
           if(p.finalDue){var d=dayOfM(p.finalDue);if(d)dots.push({label:'\u4ea4Final',d:d,c:'#7A6432',done:p.finalDone});}
+          fbDots(p).forEach(function(f){var d=dayOfM(f.date);if(d)dots.push({label:f.label,d:d,c:f.c,fb:true});});
           if(!bars.length&&!dots.length)return null;
           return{p:p,bars:bars,dots:dots,cc:cc};
         }).filter(Boolean);
@@ -2143,7 +2206,7 @@ function GanttView(props){
                     h('div',{style:{flex:1,position:'relative',height:rowH}},
                       Array.from({length:dimM},function(_,i){var d=i+1;var wd=new Date(yrM,moM-1,d).getDay();var isWe=(wd===0||wd===6);return h('div',{key:d,style:{position:'absolute',top:0,bottom:0,left:((d-1)*pctM)+'%',width:pctM+'%',borderRight:'0.5px solid '+C.brd,background:d===todayColM?'rgba(239,186,44,0.08)':(isWe?'rgba(160,120,120,0.05)':'transparent')}});}),
                       row.bars.map(function(b,bi){return h('div',{key:bi,style:{position:'absolute',left:((b.s-1)*pctM)+'%',width:((b.e-b.s+1)*pctM)+'%',height:12,top:bi*13+7,borderRadius:999,background:b.done?'#c6c6c618':b.bg,border:'1px solid '+(b.done?'#c6c6c6':b.c+'55'),color:b.done?'#c6c6c6':b.c,fontSize:9,display:'flex',alignItems:'center',paddingLeft:4,overflow:'hidden',whiteSpace:'nowrap',opacity:b.done?0.6:0.9}},b.label);}),
-                      row.dots.map(function(d,di){return h('div',{key:'d'+di,title:d.label,style:{position:'absolute',left:(d.d*pctM-pctM/2)+'%',width:8,height:8,borderRadius:'50%',background:d.done?'#c6c6c6':d.c,top:16,transform:'translateX(-50%)',zIndex:3,opacity:d.done?0.5:1}});})
+                      row.dots.map(function(d,di){return h('div',{key:'d'+di,title:d.label,style:{position:'absolute',left:(d.d*pctM-pctM/2)+'%',width:8,height:8,borderRadius:'50%',background:d.fb?'#fff':(d.done?'#c6c6c6':d.c),border:d.fb?'1.5px solid '+d.c:'none',boxSizing:'border-box',top:16,transform:'translateX(-50%)',zIndex:3,opacity:d.done?0.5:1}});})
                     )
                   ),
                   ri<rowsM.length-1&&h('div',{style:{height:'0.5px',background:C.brd2,marginLeft:lblW,opacity:0.5}})
