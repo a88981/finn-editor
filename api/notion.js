@@ -620,6 +620,13 @@ function pageToProject(page) {
     v1VFb: dt("ES廠商回饋日"),
     bizFb: dt("業配客戶回饋日"),
     bizVFb: dt("業配廠商回饋日"),
+    // V5.11：回饋已收（打勾槓掉）
+    cut1FbDone: chk("初剪客戶回饋已收"),
+    cut1VFbDone: chk("初剪廠商回饋已收"),
+    v1FbDone: chk("ES客戶回饋已收"),
+    v1VFbDone: chk("ES廠商回饋已收"),
+    bizFbDone: chk("業配客戶回饋已收"),
+    bizVFbDone: chk("業配廠商回饋已收"),
   };
 }
 
@@ -642,6 +649,9 @@ function projectToProperties(p) {
   const fbProps = {};
   [["cut1Fb","初剪客戶回饋日"],["cut1VFb","初剪廠商回饋日"],["v1Fb","ES客戶回饋日"],["v1VFb","ES廠商回饋日"],["bizFb","業配客戶回饋日"],["bizVFb","業配廠商回饋日"]]
     .forEach(function (x) { if (p[x[0]] !== undefined) fbProps[x[1]] = { date: date(p[x[0]]) }; });
+  // V5.11 回饋已收：同樣只有傳了才寫入
+  [["cut1FbDone","初剪客戶回饋已收"],["cut1VFbDone","初剪廠商回饋已收"],["v1FbDone","ES客戶回饋已收"],["v1VFbDone","ES廠商回饋已收"],["bizFbDone","業配客戶回饋已收"],["bizVFbDone","業配廠商回饋已收"]]
+    .forEach(function (x) { if (p[x[0]] !== undefined) fbProps[x[1]] = { checkbox: !!p[x[0]] }; });
 
   return {
     ...invoiceProps,
