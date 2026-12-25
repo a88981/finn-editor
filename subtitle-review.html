@@ -352,11 +352,14 @@ function useYT(id) {
   $('screen').classList.add('yt');
   const h = document.createElement('div'); h.id = 'ythost'; $('frame').prepend(h);
   let ready = false;
+  const noCC = y => { try { y.setOption('captions', 'track', {}); y.unloadModule('captions'); } catch {} };
   const bad = m => { if (P && P.kill) P = null; const f = $('frame').querySelector('iframe'); if (f) f.remove(); $('screen').classList.remove('yt'); needVideo(m); };
   window.onYouTubeIframeAPIReady = () => {
     const y = new YT.Player('ythost', { host: 'https://www.youtube-nocookie.com', videoId: id, playerVars: { playsinline: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, cc_load_policy: 0 }, events: {
       onReady: () => { ready = true; $('need').hidden = true;
         P = { kill: 1, time: () => y.getCurrentTime() || 0, seek: t => y.seekTo(t, true), play: () => y.playVideo(), pause: () => y.pauseVideo(), paused: () => ![1, 3].includes(y.getPlayerState()), rate: r => y.setPlaybackRate(r), dur: () => y.getDuration() || 0 }; },
+      // YouTube 自己的 CC 會和要改的字幕重疊，載入後就關掉
+      onApiChange: () => noCC(y), onStateChange: () => noCC(y),
       onError: e => bad([101, 150].includes(e.data) ? '這支 YouTube 影片不允許在其他網頁播放。可以改選影片檔。' : [100].includes(e.data) ? '找不到這支 YouTube 影片，可能是私人影片。可以改選影片檔。' : 'YouTube 影片播不出來。可以改選影片檔。')
     } });
   };
