@@ -96,7 +96,7 @@ dialog .stack{display:grid;gap:10px}
 
 <main id="setup" hidden>
   <h1>字幕確認</h1>
-  <p>放入影片和字幕，做成一個網頁給對方。對方邊看邊改字，改完匯出 SRT 傳回給你。</p>
+  <p>放入影片和字幕，產生給客戶的網址。客戶點開就能邊看邊改，改完匯出 SRT 傳回給你。</p>
 
   <h2>影片</h2>
   <div class="row"><input type="text" id="link" placeholder="貼上 YouTube 連結（可以是不公開影片）" aria-label="YouTube 連結"></div>
@@ -106,10 +106,10 @@ dialog .stack{display:grid;gap:10px}
   <div class="row"><label class="file">選擇 SRT 檔<input type="file" id="sfile" accept=".srt,.vtt,.txt"></label><span class="got" id="sname"></span></div>
 
   <h2>影片名稱</h2>
-  <div class="row"><input type="text" id="ptitle" placeholder="對方會在畫面上方看到" aria-label="影片名稱"></div>
+  <div class="row"><input type="text" id="ptitle" placeholder="客戶會在畫面上方看到" aria-label="影片名稱"></div>
 
   <div class="go">
-    <div class="row"><button class="main" id="make">做成給對方的網頁</button><button id="direct">我自己直接改</button></div>
+    <div class="row"><button class="main" id="make">產生給客戶的網址</button><button id="direct">我自己直接改</button></div>
     <p id="err" role="alert" hidden></p>
   </div>
 </main>
@@ -213,6 +213,36 @@ function ask(h, p, btns) {
 }
 const ytId = s => (s.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})/) || [])[1];
 
+/* ---------- 給客戶的網址：影片和字幕壓縮後放在 # 後面，不會上傳到任何地方 ---------- */
+const SITE = 'https://finn-editor.vercel.app/subtitle-review.html';
+const LINE_MAX = 9000; // LINE 一則訊息約一萬字，超過就改給檔案
+const pipe = async (data, S) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(S)).arrayBuffer());
+async function pack(p) {
+  let last = 0;
+  const c = p.cues.map(q => { const a = Math.round(q.a * 1000), b = Math.round(q.b * 1000), o = [a - last, b - a, q.x]; last = b; return o; });
+  const z = await pipe(JSON.stringify([p.title, p.yt, p.name === p.title ? 0 : p.name, c]), new CompressionStream('deflate-raw'));
+  let s = ''; for (const n of z) s += String.fromCharCode(n);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function unpack(h) {
+  const z = Uint8Array.from(atob(h.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const [title, yt, name, c] = JSON.parse(new TextDecoder().decode(await pipe(z, new DecompressionStream('deflate-raw'))));
+  if (!/^[\w-]{11}$/.test(yt) || !Array.isArray(c) || !c.length) throw 0;
+  let last = 0;
+  return { title: String(title), yt, video: '', name: String(name || title), cues: c.map(([d, l, x]) => { const a = last + d; last = a + l; return { a: a / 1000, b: last / 1000, x: String(x) }; }) };
+}
+async function share(p) {
+  const url = SITE + '?openExternalBrowser=1#p=' + await pack(p), long = url.length > LINE_MAX, name = `改字幕_${safe(p.title)}_${today()}.html`;
+  const file = async () => {
+    const how = await saveFile(name, `<!DOCTYPE html><meta charset="utf-8"><title>改字幕</title><p style="font:18px sans-serif;padding:40px"><a href="${url}">打開字幕網頁</a></p><script>location.replace(document.querySelector('a').href)<\/script>`, 'text/html', 'html');
+    $('dlgp').textContent = how === 'saved' ? `「${name}」已存好。傳給客戶，客戶用電腦點開就會進到網頁。` : how === 'cancel' ? '已取消，沒有存檔。' : `已送出下載「${name}」，請到「下載」資料夾找。`;
+  };
+  const link = () => copy(url, '已複製網址');
+  const btns = [['複製網址', link, !long], ['存成檔案傳給客戶', file, long]]; if (long) btns.reverse();
+  ask('做好了', long ? '這支影片的字幕比較多，網址太長，LINE 貼不下。請存成檔案傳給客戶，客戶用電腦點開就會進到網頁，影片和字幕都在裡面。'
+    : '把網址傳給客戶。客戶點開時，影片和字幕都已經在裡面，直接就能改。網址很長是正常的，要整段貼上。', [...btns, ['自己先打開看看', () => window.open(url, '_blank')], ['關閉', null]]);
+}
+
 /* ---------- 準備畫面 ---------- */
 let vFile = null, srt = null;
 function fail(s) { $('err').textContent = s; $('err').hidden = !s; }
@@ -238,13 +268,13 @@ function setup() {
   $('direct').onclick = () => { const p = build(); if (p) start(p, vFile); };
   $('make').onclick = async () => {
     const p = build(); if (!p) return;
+    if (p.yt) return share(p);
     CLEAN.querySelector('#project').textContent = JSON.stringify(p).replace(/</g, '\\u003c');
-    const d = new Date(), name = p.yt ? `cc-${today()}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}.html` : `字幕確認_${safe(p.title)}_${today()}.html`;
+    const name = `字幕確認_${safe(p.title)}_${today()}.html`;
     const how = await saveFile(name, '<!DOCTYPE html>\n' + CLEAN.outerHTML, 'text/html', 'html');
     if (how === 'cancel') return toast('已取消，沒有存檔');
     const head = how === 'saved' ? `「${name}」已存好。` : `已送出下載「${name}」。${SENT}請改用 Chrome 打開這個網頁再做一次。`;
-    ask('網頁做好了', p.yt ? `${head}把它放上你的網站，再把網址傳給對方。YouTube 影片要放上網站才能播，直接傳檔案會播不出來。`
-      : `${head}把它和影片「${p.video}」一起傳給對方，對方用電腦打開網頁，再選那支影片就能開始改。`, [['知道了', null, true]]);
+    ask('網頁做好了', `${head}把它和影片「${p.video}」一起傳給對方，對方用電腦打開網頁，再選那支影片就能開始改。`, [['知道了', null, true]]);
   };
 }
 
@@ -298,7 +328,7 @@ function start(p, file) {
   $('list').append(f); rows.forEach((r, i) => { fit(r.a); mark(i); }); count();
   bind($('cap'), () => cur);
   if (file) useFile(URL.createObjectURL(file));
-  else if (p.yt && location.protocol === 'file:') needVideo('YouTube 影片要把這個網頁放上網站才能播。也可以直接選影片檔。');
+  else if (p.yt && location.protocol === 'file:') needVideo('這個網頁是從電腦裡打開的，YouTube 不給播。請改從 finn-editor.vercel.app/subtitle-review.html 打開，或直接選影片檔。');
   else if (p.yt) useYT(p.yt);
   else needVideo(`請選擇影片檔「${p.video}」，選好就能開始。影片只在你的電腦上播放，不會上傳。`);
   $('vfile2').onchange = e => e.target.files[0] && useFile(URL.createObjectURL(e.target.files[0]));
@@ -419,7 +449,10 @@ function finish() {
 }
 
 const embedded = JSON.parse($('project').textContent);
-if (embedded) start(embedded); else setup();
+if (embedded) start(embedded);
+else if (location.hash.startsWith('#p=')) unpack(location.hash.slice(3)).then(p => start(p), () => { setup(); fail('這個網址不完整，可能是貼上時少了一段。請傳網址給你的人重新傳一次。'); });
+else setup();
+addEventListener('hashchange', () => location.reload());
 }
 </script>
 </body>
