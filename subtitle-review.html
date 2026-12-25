@@ -124,6 +124,7 @@ header{border:0;padding:14px 4px 0}header h1{font-weight:800;font-size:22px;lett
 .two{flex-direction:column;gap:0;padding:9px 24px;line-height:1.4}.two small{font-size:13px;font-weight:500}.go .two{min-width:230px}
 #fz{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:var(--sub);white-space:nowrap}#fz b{min-width:1.9em;text-align:center;color:var(--ink)}#ctl #fz button{padding:0;width:44px}
 #load{min-height:80vh;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;font-weight:700;font-size:18px;padding:20px;text-align:center}#load[hidden]{display:none}.url{margin:0!important;padding:10px 14px;border-radius:12px;background:var(--soft);font-size:14px;overflow-wrap:anywhere;text-align:center}
+input[type=password]{height:48px;padding:0 14px;border:1.5px solid rgba(214,78,74,.28);border-radius:12px;background:#fffafa;width:100%}.pwerr{margin:0!important;color:#a8201a;font-weight:700;font-size:15px}.pwerr:empty{display:none}
 #pv{position:relative;aspect-ratio:16/9;border-radius:12px;background:linear-gradient(#5d7288,#c9a184);margin-top:14px;overflow:hidden}
 #pv span{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:max-content;background:rgba(0,0,0,.66);color:#fff;text-align:center}
 input[type=checkbox]{flex:none}#tools label.chk{flex:none}#tools .row>input{flex:1 1 0;width:0}#side{overflow:clip}
@@ -283,16 +284,33 @@ async function unpack(h) {
 // 字幕存在小玩的 Google 試算表，網址只帶編號
 const API = 'https://script.google.com/macros/s/AKfycby38nCqN3v5a54TA8-MtHVTbvTTkCytK1cGup_q3zj633KP3GxgoH5PPrb9T3smFvOQGA/exec';
 const made = {};
-async function share(p) {
+const getPass = () => { try { return localStorage.getItem('cc-pass') || ''; } catch { return ''; } };
+const keepPass = v => { try { localStorage.setItem('cc-pass', v); } catch {} };
+// 密碼視窗：第一次是設定，之後是輸入
+function askPass(p, first, wrong) {
+  ask(first ? '設定密碼' : '輸入密碼', first ? '第一次使用，請設定一組至少 4 個字的密碼。之後只有知道密碼的人能產生網址，客戶打開網址不用密碼。' : wrong ? '密碼不對，請再輸入一次。' : '產生網址需要密碼。客戶打開網址不用密碼。', [['確定', ok, true], ['取消', null]]);
+  const box = (id, t) => { const e = document.createElement('input'); e.type = 'password'; e.id = id; e.placeholder = t; e.autocomplete = 'off'; e.setAttribute('aria-label', t); e.onkeydown = k => { if (k.key === 'Enter') { k.preventDefault(); ok(); } }; return e; };
+  const a = box('pw1', first ? '設定密碼' : '密碼'), c = first ? box('pw2', '再輸入一次') : null, m = document.createElement('p'); m.className = 'pwerr';
+  $('dlgb').prepend(...[a, c, m].filter(Boolean)); a.focus();
+  function ok() {
+    if (first && a.value.length < 4) return m.textContent = '至少要 4 個字。';
+    if (first && a.value !== c.value) return m.textContent = '兩次輸入的不一樣。';
+    if (!a.value) return m.textContent = '請輸入密碼。';
+    $('dlg').close(); share(p, first ? { newPass: a.value } : { pass: a.value });
+  }
+}
+async function share(p, auth = { pass: getPass() }) {
   const data = await pack(p);
   if (!made[data]) {
     ask('正在產生網址', '字幕儲存中，請等幾秒。', []);
     try {
-      const j = await (await fetch(API, { method: 'POST', body: JSON.stringify({ p: data, yt: p.yt, title: p.title, count: p.cues.length }) })).json();
-      if (!j.ok) throw j.error; made[data] = j.id;
+      const j = await (await fetch(API, { method: 'POST', body: JSON.stringify({ ...auth, p: data, yt: p.yt, title: p.title, count: p.cues.length }) })).json();
+      if (!j.ok) throw j.error; made[data] = j.id; keepPass(auth.newPass || auth.pass);
     } catch (e) {
       $('dlg').close();
-      return ask('網址沒有產生', e === 'too_many' ? '這一小時產生太多次了，請晚一點再試。' : '字幕存不進 Google，可能是網路不穩。請再試一次。', [['再試一次', () => { $('dlg').close(); share(p); }, true], ['關閉', null]]);
+      if (e === 'no_pass') return askPass(p, true);
+      if (e === 'bad_pass') { keepPass(''); return askPass(p, false, !!auth.pass); }
+      return ask('網址沒有產生', e === 'locked' ? '密碼輸入錯誤太多次，請一小時後再試。' : e === 'too_many' ? '這一小時產生太多次了，請晚一點再試。' : '字幕存不進 Google，可能是網路不穩。請再試一次。', [['再試一次', () => { $('dlg').close(); share(p); }, true], ['關閉', null]]);
     }
     $('dlg').close();
   }
