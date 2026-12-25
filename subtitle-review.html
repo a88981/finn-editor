@@ -120,6 +120,7 @@ header{border:0;padding:14px 4px 0}header h1{font-weight:800;font-size:22px;lett
 @supports(field-sizing:content){#cap{width:fit-content;min-width:3em}}
 #cap:hover{background:rgba(0,0,0,.76)}#cap:focus,#cap:focus-visible{outline:0;background:rgba(0,0,0,.84)}
 .own{text-align:center;font-size:13px;font-weight:700;color:var(--sub);margin:0}#setup>.own{color:var(--sub);font-size:13px;margin:12px 0 0}#app .own{grid-column:1/-1;margin:-6px 0 -8px}
+#need .golink{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:100px;background:var(--pink);color:#fff;font-weight:800;text-decoration:none}
 #pv{position:relative;aspect-ratio:16/9;border-radius:12px;background:linear-gradient(#5d7288,#c9a184);margin-top:14px;overflow:hidden}
 #pv span{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:max-content;background:rgba(0,0,0,.66);color:#fff;text-align:center}
 input[type=checkbox]{flex:none}#tools label.chk{flex:none}#tools .row>input{flex:1 1 0;width:0}#side{overflow:clip}
@@ -353,17 +354,17 @@ function useYT(id) {
   let ready = false;
   const bad = m => { if (P && P.kill) P = null; const f = $('frame').querySelector('iframe'); if (f) f.remove(); $('screen').classList.remove('yt'); needVideo(m); };
   window.onYouTubeIframeAPIReady = () => {
-    const y = new YT.Player('ythost', { videoId: id, playerVars: { playsinline: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, cc_load_policy: 0 }, events: {
-      onReady: () => { ready = true;
+    const y = new YT.Player('ythost', { host: 'https://www.youtube-nocookie.com', videoId: id, playerVars: { playsinline: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, cc_load_policy: 0 }, events: {
+      onReady: () => { ready = true; $('need').hidden = true;
         P = { kill: 1, time: () => y.getCurrentTime() || 0, seek: t => y.seekTo(t, true), play: () => y.playVideo(), pause: () => y.pauseVideo(), paused: () => ![1, 3].includes(y.getPlayerState()), rate: r => y.setPlaybackRate(r), dur: () => y.getDuration() || 0 }; },
       onError: e => bad([101, 150].includes(e.data) ? '這支 YouTube 影片不允許在其他網頁播放。可以改選影片檔。' : [100].includes(e.data) ? '找不到這支 YouTube 影片，可能是私人影片。可以改選影片檔。' : 'YouTube 影片播不出來。可以改選影片檔。')
     } });
   };
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
   s.onerror = () => bad('連不上 YouTube。請檢查網路，或改選影片檔。'); document.head.append(s);
-  setTimeout(() => { if (!ready && $('need').hidden && !P) toast('YouTube 影片還在載入'); }, 9000);
+  setTimeout(() => { if (!ready && $('need').hidden && !P) needVideo('YouTube 影片連不上。請關掉擋廣告的外掛，或換 Chrome 的無痕視窗再打開一次。也可以直接選影片檔。'); }, 10000);
 }
-function needVideo(m) { $('needmsg').textContent = m; $('need').hidden = false; }
+function needVideo(m) { const g = $('need').querySelector('.golink'); if (g) g.remove(); $('needmsg').textContent = m; $('need').hidden = false; }
 
 /* ---------- 修改畫面 ---------- */
 let pj, now = [], key, cur = -1, editing = -1, stopAt = 0, touched = 0, resume = 0, seeking = false;
@@ -387,7 +388,10 @@ function start(p, file) {
   $('list').append(f); rows.forEach((r, i) => { fit(r.a); mark(i); }); count();
   bind($('cap'), () => cur);
   if (file) useFile(URL.createObjectURL(file));
-  else if (p.yt && location.protocol === 'file:') needVideo('這個網頁是從電腦裡打開的，YouTube 不給播。請改從 finn-editor.vercel.app/subtitle-review.html 打開，或直接選影片檔。');
+  else if (p.yt && location.host !== new URL(SITE).host) { // 檔案或預覽裡 YouTube 播不了，直接給網站版的網址，影片和字幕都帶過去
+    needVideo('你現在開的是檔案，YouTube 不給播。按下面的按鈕換到網站版，影片和字幕都會帶過去。');
+    pack(p).then(h => { const a = document.createElement('a'); a.className = 'golink'; a.href = SITE + '#p=' + h; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '打開網站版'; $('needmsg').after(a); });
+  }
   else if (p.yt) useYT(p.yt);
   else needVideo(`請選擇影片檔「${p.video}」，選好就能開始。影片只在你的電腦上播放，不會上傳。`);
   $('vfile2').onchange = e => e.target.files[0] && useFile(URL.createObjectURL(e.target.files[0]));
