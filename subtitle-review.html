@@ -121,6 +121,8 @@ header{border:0;padding:14px 4px 0}header h1{font-weight:800;font-size:22px;lett
 #cap:hover{background:rgba(0,0,0,.76)}#cap:focus,#cap:focus-visible{outline:0;background:rgba(0,0,0,.84)}
 .own{text-align:center;font-size:13px;font-weight:700;color:var(--sub);margin:0}#setup>.own{color:var(--sub);font-size:13px;margin:12px 0 0}#app .own{grid-column:1/-1;margin:-6px 0 -8px}
 #need .golink{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:100px;background:var(--pink);color:#fff;font-weight:800;text-decoration:none}
+.two{flex-direction:column;gap:0;padding:9px 24px;line-height:1.4}.two small{font-size:13px;font-weight:500}.go .two{min-width:230px}
+#fz{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:var(--sub);white-space:nowrap}#fz b{min-width:1.9em;text-align:center;color:var(--ink)}#ctl #fz button{padding:0;width:44px}
 #pv{position:relative;aspect-ratio:16/9;border-radius:12px;background:linear-gradient(#5d7288,#c9a184);margin-top:14px;overflow:hidden}
 #pv span{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:max-content;background:rgba(0,0,0,.66);color:#fff;text-align:center}
 input[type=checkbox]{flex:none}#tools label.chk{flex:none}#tools .row>input{flex:1 1 0;width:0}#side{overflow:clip}
@@ -151,7 +153,7 @@ input[type=checkbox]{flex:none}#tools label.chk{flex:none}#tools .row>input{flex
   <div class="row"><input type="text" id="ptitle" placeholder="客戶會在畫面上方看到" aria-label="影片名稱"></div></section>
 
   <div class="go">
-    <div class="row"><button class="main" id="make">產生給客戶的網址</button><button id="direct">我自己直接改</button></div>
+    <div class="row"><button class="main two" id="make">給客戶改<small>做成網址，傳給客戶打開</small></button><button class="two" id="direct">我自己改<small>不傳給別人，現在就在這裡改</small></button></div>
     <p id="err" role="alert" hidden></p>
   </div>
 <p class="own">此網站僅供小玩合作夥伴使用</p>
@@ -169,6 +171,7 @@ input[type=checkbox]{flex:none}#tools label.chk{flex:none}#tools .row>input{flex
       <div id="ctl">
         <button id="play">播放</button><button id="prev">上一句</button><button id="again">重聽這句</button><button id="next">下一句</button>
         <select id="rate" aria-label="播放速度"><option value="0.75">0.75 倍</option><option value="1" selected>1 倍</option><option value="1.25">1.25 倍</option><option value="1.5">1.5 倍</option><option value="2">2 倍</option></select>
+        <span id="fz">字幕大小 <button id="fzm" aria-label="字幕縮小">－</button><b id="fzn"></b><button id="fzp" aria-label="字幕放大">＋</button></span>
         <span id="clock"></span>
       </div>
     </div>
@@ -250,7 +253,7 @@ async function copy(s, msg) {
 function ask(h, p, btns) {
   $('dlgh').textContent = h; $('dlgp').textContent = p; $('dlgb').replaceChildren();
   for (const [label, fn, main] of btns) {
-    const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'main';
+    const b = document.createElement('button'); b.textContent = label.split('|')[0]; if (label.includes('|')) { const t = document.createElement('small'); t.textContent = label.split('|')[1]; b.append(t); b.classList.add('two'); } if (main) b.classList.add('main');
     b.onclick = () => { if (fn) fn(); else $('dlg').close(); }; $('dlgb').append(b);
   }
   $('dlg').showModal();
@@ -282,9 +285,9 @@ async function share(p) {
     $('dlgp').textContent = how === 'saved' ? `「${name}」已存好。傳給客戶，客戶用電腦點開就會進到網頁。` : how === 'cancel' ? '已取消，沒有存檔。' : `已送出下載「${name}」，請到「下載」資料夾找。`;
   };
   const link = () => copy(url, '已複製網址');
-  const btns = [['複製網址', link, !long], ['存成檔案傳給客戶', file, long]]; if (long) btns.reverse();
+  const btns = [['複製網址|貼到 LINE 或信件傳給客戶', link, !long], ['存成檔案傳給客戶|字幕多、網址太長時用這個', file, long]]; if (long) btns.reverse();
   ask('做好了', long ? '這支影片的字幕比較多，網址太長，LINE 貼不下。請存成檔案傳給客戶，客戶用電腦點開就會進到網頁，影片和字幕都在裡面。'
-    : '把網址傳給客戶。客戶點開時，影片和字幕都已經在裡面，直接就能改。網址很長是正常的，要整段貼上。', [...btns, ['自己先打開看看', () => window.open(url, '_blank')], ['關閉', null]]);
+    : '把網址傳給客戶。客戶點開時，影片和字幕都已經在裡面，直接就能改。網址很長是正常的，要整段貼上。', [...btns, ['預覽客戶看到的畫面|只有你自己看，先檢查影片能不能播', () => window.open(url, '_blank')], ['關閉', null]]);
 }
 
 /* ---------- 準備畫面 ---------- */
@@ -378,9 +381,9 @@ const changed = i => now[i].trim() !== pj.cues[i].x;
 function start(p, file) {
   pj = p; now = p.cues.map(c => c.x); key = 'cc-review:' + hash(p.name + JSON.stringify(p.cues));
   document.title = p.title + '｜字幕校正'; $('title').textContent = '字幕校正'; { const q = document.createElement('small'); q.textContent = p.title; $('title').append(q); }
-  $('screen').style.setProperty('--fs', size(p.size));
+  look(p.size);
   $('setup').hidden = true; $('app').hidden = false;
-  try { const s = JSON.parse(localStorage.getItem(key)); if (s) { let n = 0; for (const i in s.x) if (i in now) { now[i] = s.x[i]; n++; } resume = s.t || 0; if (n) toast('已接回上次改的內容'); } } catch {}
+  try { const s = JSON.parse(localStorage.getItem(key)); if (s) { let n = 0; for (const i in s.x) if (i in now) { now[i] = s.x[i]; n++; } resume = s.t || 0; if (s.z && s.b === size(p.size)) look(s.z); if (n) toast('已接回上次改的內容'); } } catch {}
   const f = document.createDocumentFragment();
   p.cues.forEach((c, i) => {
     const li = document.createElement('li'), t = document.createElement('button'), box = document.createElement('div'), a = document.createElement('textarea');
@@ -422,7 +425,7 @@ function setText(i, v, from) {
 }
 function save() {
   clearTimeout(saveT); const x = {}; now.forEach((v, i) => { if (changed(i)) x[i] = v; });
-  try { localStorage.setItem(key, JSON.stringify({ x, t: P ? P.time() : resume })); count(); } catch { $('saved').textContent = '無法自動儲存，請記得匯出'; }
+  try { localStorage.setItem(key, JSON.stringify({ x, t: P ? P.time() : resume, z: fsNow, b: size(pj.size) })); count(); } catch { $('saved').textContent = '無法自動儲存，請記得匯出'; }
 }
 function count() { const n = now.filter((_, i) => changed(i)).length; $('saved').textContent = n ? `改了 ${n} 句，已自動儲存` : '還沒有修改'; return n; }
 function mark(i) {
@@ -440,7 +443,8 @@ function go(i) {
   if (i < 0 || i >= now.length) return;
   show(i); if (P) P.seek(pj.cues[i].a + 0.01); hold = Date.now() + 400; scrollTo(i);
 }
-let hold = 0;
+let hold = 0, fsNow = 60;
+function look(n) { fsNow = size(n); $('screen').style.setProperty('--fs', fsNow); $('fzn').textContent = fsNow; fit($('cap')); }
 function show(i) {
   if (i === cur) return;
   if (rows[cur]) rows[cur].li.classList.remove('on');
@@ -478,6 +482,7 @@ function filter() {
   e.hidden = n > 0; e.textContent = q ? '找不到這個字' : '還沒有改過的字幕';
 }
 function controls() {
+  for (const [id, d] of [['fzm', -5], ['fzp', 5]]) { $(id).onclick = () => { look(fsNow + d); save(); }; $(id).onmousedown = $(id).onpointerdown = e => e.preventDefault(); }
   $('play').onclick = toggle; $('again').onclick = again;
   // 按這些鈕時不要讓正在改的字幕失去焦點
   $('again').onpointerdown = $('again').onmousedown = e => e.preventDefault();
