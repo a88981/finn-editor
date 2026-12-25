@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-TW"><head>
-<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ行事曆</title>
+<meta charset="utf-8"/><meta name="version" content="V2.2"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ行事曆</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -252,6 +252,21 @@ function nextDue(p){
   if(!p.finalDone&&p.finalDue)dates.push(p.finalDue);
   dates.sort();return dates[0]||"9999";
 }
+function copyText(text){
+  function legacy(){
+    try{
+      var ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");
+      ta.style.position="fixed";ta.style.top="0";ta.style.left="0";ta.style.opacity="0";ta.style.fontSize="16px";
+      document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,text.length);
+      var ok=document.execCommand("copy");document.body.removeChild(ta);return ok;
+    }catch(e){return false;}
+  }
+  if(navigator.clipboard&&window.isSecureContext){
+    return navigator.clipboard.writeText(text).then(function(){return true;},function(){return legacy();});
+  }
+  return Promise.resolve(legacy());
+}
+function mapsUrl(addr){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(addr);}
 function calcP(p){
   var g=Number(p.fee)||0;
   var rc=(p.feeItems||[]).reduce(function(s,x){return s+(Number(x.qty)||0)*(Number(x.price)||0);},0);
@@ -1131,7 +1146,7 @@ function CalView(props){
   var ys=useState(now.getFullYear());var year=ys[0],setYear=ys[1];
   var hcs=useState(null);var hClick=hcs[0],setHClick=hcs[1];
   var now2=new Date();var sds=useState(now2.getFullYear()+"-"+(String(now2.getMonth()+1).padStart(2,"0"))+"-"+(String(now2.getDate()).padStart(2,"0")));var selectedDay=sds[0],setSelectedDay=sds[1];
-  var cts=useState("");var copyToast=cts[0],setCopyToast=cts[1];
+  var cts=useState("");var copyToast=cts[0],setCopyToast=cts[1];var mas=useState(null);var mapAsk=mas[0],setMapAsk=mas[1];
   var hms=useState(null);var hvModal=hms[0],setHvModal=hms[1];
   var hms2=useState(null);var hvMenu=hms2[0],setHvMenu=hms2[1];
   var hes=useState(null);var hvEdit=hes[0],setHvEdit=hes[1];
@@ -1294,13 +1309,23 @@ var cellBorder=isPick1?"inset 0 0 0 2px #e07070":isSelected?"inset 0 0 0 2px "+C
                 h("div",{style:{display:"flex",alignItems:"baseline",gap:6,flexWrap:"wrap"}},
                   h("span",{style:{fontSize:12,color:item.color,fontWeight:item.noBg?700:500}},item.label),
                   item.note&&(function(){var tl=item.note.split("\n").find(function(l){return l.codePointAt(0)===0x23F0;});return tl?h("span",{style:{fontSize:11,color:item.color,fontWeight:400,opacity:0.75}},tl.slice(2).trimStart()):null;})()),
-                (function(){if(!item.note)return null;var lines=item.note.split("\n").filter(Boolean);var locLine=lines.find(function(l){return l.codePointAt(0)===0x1F4CD;});var rest=lines.filter(function(l){var cp=l.codePointAt(0);return cp!==0x1F4CD&&cp!==0x23F0;});if(!locLine&&!rest.length)return null;return h("div",{style:{marginTop:2,display:"flex",flexDirection:"column",gap:2}},locLine&&h("div",{onClick:function(){var addr=locLine.slice(2).trimStart();if(navigator.clipboard){navigator.clipboard.writeText(addr).then(function(){setCopyToast(addr);setTimeout(function(){setCopyToast("");},2000);});}else{var ta=document.createElement("textarea");ta.value=addr;document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);setCopyToast(addr);setTimeout(function(){setCopyToast("");},2000);}},style:{fontSize:10,color:C.txt2,cursor:"default",lineHeight:1.5}},"\ud83d\udccc "+locLine.slice(2).trimStart()),rest.map(function(line,li){return h("div",{key:li,style:{fontSize:10,color:C.txt2,lineHeight:1.5}},"\ud83d\udcac "+line);}));})())
+                (function(){if(!item.note)return null;var lines=item.note.split("\n").filter(Boolean);var locLine=lines.find(function(l){return l.codePointAt(0)===0x1F4CD;});var rest=lines.filter(function(l){var cp=l.codePointAt(0);return cp!==0x1F4CD&&cp!==0x23F0;});if(!locLine&&!rest.length)return null;return h("div",{style:{marginTop:2,display:"flex",flexDirection:"column",gap:2}},locLine&&h("div",{onClick:function(){var addr=locLine.slice(2).trimStart();copyText(addr).then(function(ok){setMapAsk({addr:addr,ok:ok});});},style:{fontSize:10,color:C.txt2,cursor:"pointer",lineHeight:1.5,textDecoration:"underline",textDecorationStyle:"dotted",textUnderlineOffset:2,WebkitTapHighlightColor:"transparent"}},"\ud83d\udccc "+locLine.slice(2).trimStart()),rest.map(function(line,li){return h("div",{key:li,style:{fontSize:10,color:C.txt2,lineHeight:1.5}},"\ud83d\udcac "+line);}));})())
             );
           })
         );
       })()
     )
   ),
+  mapAsk&&h("div",{style:{position:"fixed",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,0,0.35)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:3000,padding:16,boxSizing:"border-box"},onClick:function(){setMapAsk(null);}},h("div",{style:{background:"var(--color-background-primary,#faf9f7)",border:"1px solid #ededed",borderRadius:14,padding:"20px 22px",width:300,maxWidth:"100%",boxSizing:"border-box"},onClick:function(e){e.stopPropagation();}},
+    h("div",{style:{fontSize:14,fontWeight:700,color:"#B8860B",marginBottom:6}},mapAsk.ok?"\ud83d\udccc 已複製地址":"\ud83d\udccc 地址"),
+    h("div",{style:{fontSize:12,color:C.txt2,lineHeight:1.6,marginBottom:4,wordBreak:"break-all",userSelect:"text",WebkitUserSelect:"text"}},mapAsk.addr),
+    !mapAsk.ok&&h("div",{style:{fontSize:11,color:"#a6a6a6",marginBottom:4}},"這次沒辦法自動複製，可以長按上面的地址選取。"),
+    h("div",{style:{fontSize:12,color:C.txt,marginTop:10,marginBottom:14}},"要開啟 Google 地圖嗎？"),
+    h("div",{style:{display:"flex",gap:8,justifyContent:"flex-end"}},
+      h("button",{onClick:function(){setMapAsk(null);},style:{fontSize:12,padding:"7px 16px",borderRadius:999,border:"1px solid #ededed",background:"transparent",color:"#a6a6a6",cursor:"pointer",fontFamily:"inherit"}},"先不用"),
+      h("button",{onClick:function(){var a=mapAsk.addr;setMapAsk(null);window.open(mapsUrl(a),"_blank");},style:{fontSize:12,padding:"7px 16px",borderRadius:999,border:"none",background:"#fff1c4",color:"#8a6200",fontWeight:700,cursor:"pointer",fontFamily:"inherit"}},"開啟地圖")
+    )
+  )),
   copyToast&&h("div",{style:{position:"fixed",bottom:24,left:"50%",transform:"translateX(-50%)",background:"#333333",color:"#fff",borderRadius:999,padding:"10px 18px",fontSize:12,zIndex:9999,whiteSpace:"nowrap",boxShadow:"0 4px 16px rgba(0,0,0,0.25)",pointerEvents:"none"}},"\ud83d\udccc \u5df2\u8907\u88fd\uff1a"+copyToast),
   false&&dvMenu&&h("div",{style:{position:"fixed",top:0,left:0,right:0,bottom:0,background:"transparent",zIndex:3000},onClick:function(){setDvMenu(null);}},h("div",{style:{position:"fixed",top:"50%",left:"50%",transform:"translate(-50%,-50%)",background:"var(--color-background-primary,#faf9f7)",border:"1px solid #ededed",borderRadius:14,overflow:"hidden",width:210},onClick:function(e){e.stopPropagation();}},h("div",{style:{padding:"10px 14px",background:"#fdeef4",borderBottom:"1px solid #ededed"}},h("div",{style:{fontSize:13,fontWeight:700,color:"#B8860B"}},dvMenu.label||"\ud83d\udd2e 占卜"),h("div",{style:{fontSize:11,color:"#a6a6a6",marginTop:2}},dvMenu.s===dvMenu.e?dvMenu.s:dvMenu.s+" – "+dvMenu.e),dvMenu.note&&h("div",{style:{fontSize:11,color:"#6b6b6b",marginTop:4,padding:"4px 0",borderTop:"0.5px solid #ededed",lineHeight:1.5}},dvMenu.note)),h("button",{onClick:function(){setHvModal({s:dvMenu.s,e:dvMenu.e,label:dvMenu.label||"",note:dvMenu.note||"",type:"divination",editId:dvMenu.id});setDvMenu(null);},style:{display:"block",width:"100%",textAlign:"left",padding:"9px 14px",border:"none",borderBottom:"1px solid #ededed",background:"transparent",fontSize:13,cursor:"pointer"}},"✏️ 修改行程"),h("button",{onClick:function(){if(onDelDivin)onDelDivin(dvMenu.id);setDvMenu(null);},style:{display:"block",width:"100%",textAlign:"left",padding:"9px 14px",border:"none",borderTop:"1px solid #ededed",background:"transparent",fontSize:13,color:"#c75e5b",cursor:"pointer"}},"✕ 刪除"),
       h("button",{onClick:function(){setHvModal({s:dvMenu.s,e:dvMenu.e,label:dvMenu.label||"",note:dvMenu.note||"",type:"divination",editId:dvMenu.id});setDvMenu(null);},style:{display:"block",width:"100%",textAlign:"left",padding:"9px 14px",border:"none",borderTop:"1px solid #ededed",background:"transparent",fontSize:13,color:"#333333",cursor:"pointer"}},"＋ 新增其他行程"))),
