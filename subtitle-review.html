@@ -356,10 +356,13 @@ function useYT(id) {
   const h = document.createElement('div'); h.id = 'ythost'; $('frame').prepend(h);
   let ready = false;
   const noCC = y => { try { y.setOption('captions', 'track', {}); y.unloadModule('captions'); } catch {} };
-  const bad = m => { if (P && P.kill) P = null; const f = $('frame').querySelector('iframe'); if (f) f.remove(); $('screen').classList.remove('yt'); needVideo(m); };
+  const bad = m => { put(); if (P && P.kill) P = null; const f = $('frame').querySelector('iframe'); if (f) f.remove(); $('screen').classList.remove('yt'); needVideo(m); };
+  // YouTube 播放器會把整段網址一起送出，字幕多時網址太長會被拒絕連線。載入時先拿掉 # 後面，好了再放回去
+  const full = location.href, put = () => { if (!location.hash) history.replaceState(null, '', full); };
   window.onYouTubeIframeAPIReady = () => {
+    history.replaceState(null, '', location.pathname);
     const y = new YT.Player('ythost', { host: 'https://www.youtube-nocookie.com', videoId: id, playerVars: { playsinline: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, cc_load_policy: 0 }, events: {
-      onReady: () => { ready = true; $('need').hidden = true;
+      onReady: () => { ready = true; put(); $('need').hidden = true;
         P = { kill: 1, time: () => y.getCurrentTime() || 0, seek: t => y.seekTo(t, true), play: () => y.playVideo(), pause: () => y.pauseVideo(), paused: () => ![1, 3].includes(y.getPlayerState()), rate: r => y.setPlaybackRate(r), dur: () => y.getDuration() || 0 }; },
       // YouTube 自己的 CC 會和要改的字幕重疊，載入後就關掉
       onApiChange: () => noCC(y), onStateChange: () => noCC(y),
@@ -368,7 +371,7 @@ function useYT(id) {
   };
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
   s.onerror = () => bad('連不上 YouTube。請檢查網路，或改選影片檔。'); document.head.append(s);
-  setTimeout(() => { if (!ready && $('need').hidden && !P) needVideo('YouTube 影片連不上。請關掉擋廣告的外掛，或換 Chrome 的無痕視窗再打開一次。也可以直接選影片檔。'); }, 10000);
+  setTimeout(() => { put(); if (!ready && $('need').hidden && !P) needVideo('YouTube 影片連不上。請關掉擋廣告的外掛，或換 Chrome 的無痕視窗再打開一次。也可以直接選影片檔。'); }, 10000);
 }
 function needVideo(m) { const g = $('need').querySelector('.golink'); if (g) g.remove(); $('needmsg').textContent = m; $('need').hidden = false; }
 
