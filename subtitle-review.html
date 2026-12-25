@@ -123,6 +123,7 @@ header{border:0;padding:14px 4px 0}header h1{font-weight:800;font-size:22px;lett
 #need .golink{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:100px;background:var(--pink);color:#fff;font-weight:800;text-decoration:none}
 .two{flex-direction:column;gap:0;padding:9px 24px;line-height:1.4}.two small{font-size:13px;font-weight:500}.go .two{min-width:230px}
 #fz{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:var(--sub);white-space:nowrap}#fz b{min-width:1.9em;text-align:center;color:var(--ink)}#ctl #fz button{padding:0;width:44px}
+#load{min-height:80vh;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;font-weight:700;font-size:18px;padding:20px;text-align:center}#load[hidden]{display:none}.url{margin:0!important;padding:10px 14px;border-radius:12px;background:var(--soft);font-size:14px;overflow-wrap:anywhere;text-align:center}
 #pv{position:relative;aspect-ratio:16/9;border-radius:12px;background:linear-gradient(#5d7288,#c9a184);margin-top:14px;overflow:hidden}
 #pv span{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:max-content;background:rgba(0,0,0,.66);color:#fff;text-align:center}
 input[type=checkbox]{flex:none}#tools label.chk{flex:none}#tools .row>input{flex:1 1 0;width:0}#side{overflow:clip}
@@ -158,6 +159,8 @@ input[type=checkbox]{flex:none}#tools label.chk{flex:none}#tools .row>input{flex
   </div>
 <p class="own">此網站僅供小玩合作夥伴使用</p>
 </main>
+
+<div id="load" role="status" hidden></div>
 
 <div id="app" hidden>
   <header><h1 id="title"></h1><span id="saved"></span><button class="main" id="export">匯出 SRT</button></header>
@@ -199,7 +202,7 @@ const $ = id => document.getElementById(id);
 
 // LINE 內建瀏覽器不能下載檔案，改用手機預設瀏覽器開
 if (/\bLine\//i.test(navigator.userAgent) && /^http/.test(location.protocol) && !/openExternalBrowser/.test(location.search))
-  location.replace(location.pathname + '?openExternalBrowser=1' + location.hash);
+  location.replace(location.pathname + location.search + (location.search ? '&' : '?') + 'openExternalBrowser=1' + location.hash);
 
 /* ---------- 小工具 ---------- */
 const TIME = /(?:(\d+):)?(\d{1,2}):(\d{1,2})[,.](\d{1,3})\s*-->\s*(?:(\d+):)?(\d{1,2}):(\d{1,2})[,.](\d{1,3})/;
@@ -260,9 +263,8 @@ function ask(h, p, btns) {
 }
 const ytId = s => (s.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})/) || [])[1];
 
-/* ---------- 給客戶的網址：影片和字幕壓縮後放在 # 後面，不會上傳到任何地方 ---------- */
+/* ---------- 給客戶的網址（# 開頭的長網址是舊版，仍然可以打開） ---------- */
 const SITE = 'https://finn-editor.vercel.app/subtitle-review.html';
-const LINE_MAX = 9000; // LINE 一則訊息約一萬字，超過就改給檔案
 const pipe = async (data, S) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(S)).arrayBuffer());
 async function pack(p) {
   let last = 0;
@@ -278,16 +280,38 @@ async function unpack(h) {
   let last = 0;
   return { title: String(title), yt, video: '', name: String(name || title), size: fs, cues: c.map(([d, l, x]) => { const a = last + d; last = a + l; return { a: a / 1000, b: last / 1000, x: String(x) }; }) };
 }
+// 字幕存在小玩的 Google 試算表，網址只帶編號
+const API = 'https://script.google.com/macros/s/AKfycby38nCqN3v5a54TA8-MtHVTbvTTkCytK1cGup_q3zj633KP3GxgoH5PPrb9T3smFvOQGA/exec';
+const made = {};
 async function share(p) {
-  const url = SITE + '?openExternalBrowser=1#p=' + await pack(p), long = url.length > LINE_MAX, name = `改字幕_${safe(p.title)}_${today()}.html`;
-  const file = async () => {
-    const how = await saveFile(name, `<!DOCTYPE html><meta charset="utf-8"><title>改字幕</title><p style="font:18px sans-serif;padding:40px"><a href="${url}">打開字幕網頁</a></p><script>location.replace(document.querySelector('a').href)<\/script>`, 'text/html', 'html');
-    $('dlgp').textContent = how === 'saved' ? `「${name}」已存好。傳給客戶，客戶用電腦點開就會進到網頁。` : how === 'cancel' ? '已取消，沒有存檔。' : `已送出下載「${name}」，請到「下載」資料夾找。`;
-  };
-  const link = () => copy(url, '已複製網址');
-  const btns = [long ? ['存成檔案|把這個檔案傳給客戶', file, true] : ['複製網址|把這個網址傳給客戶', link, true]];
-  ask('做好了', long ? '這支影片的字幕比較多，網址太長，LINE 貼不下。請存成檔案傳給客戶，客戶用電腦點開就會進到網頁，影片和字幕都在裡面。'
-    : '把網址傳給客戶。客戶點開時，影片和字幕都已經在裡面，直接就能改。網址很長是正常的，要整段貼上。', [...btns, ['先打開檢查|跟客戶看到的一樣，確認沒問題再傳', () => window.open(url, '_blank')], ['關閉', null]]);
+  const data = await pack(p);
+  if (!made[data]) {
+    ask('正在產生網址', '字幕儲存中，請等幾秒。', []);
+    try {
+      const j = await (await fetch(API, { method: 'POST', body: JSON.stringify({ p: data, yt: p.yt, title: p.title, count: p.cues.length }) })).json();
+      if (!j.ok) throw j.error; made[data] = j.id;
+    } catch (e) {
+      $('dlg').close();
+      return ask('網址沒有產生', e === 'too_many' ? '這一小時產生太多次了，請晚一點再試。' : '字幕存不進 Google，可能是網路不穩。請再試一次。', [['再試一次', () => { $('dlg').close(); share(p); }, true], ['關閉', null]]);
+    }
+    $('dlg').close();
+  }
+  const url = SITE + '?id=' + made[data];
+  ask('做好了', '把網址傳給客戶。客戶點開時，影片和字幕都已經在裡面，直接就能改。', [['複製網址|把這個網址傳給客戶', () => copy(url, '已複製網址'), true],
+    ['先打開檢查|跟客戶看到的一樣，確認沒問題再傳', () => window.open(url, '_blank')], ['關閉', null]]);
+  const u = document.createElement('p'); u.className = 'url'; u.textContent = url.replace('https://', ''); $('dlgb').prepend(u);
+}
+async function openId(id) {
+  $('load').hidden = false; $('load').textContent = '字幕載入中，請等幾秒';
+  try {
+    const j = await (await fetch(API + '?id=' + encodeURIComponent(id))).json();
+    if (!j.ok) throw j.error;
+    const p = await unpack(j.p); $('load').hidden = true; start(p);
+  } catch (e) {
+    if (e === 'not_found' || e === 'bad_id') { $('load').textContent = '這個網址已經失效。請向傳網址給你的人要新的網址。'; return; }
+    $('load').textContent = '字幕載入失敗，可能是網路不穩。';
+    const b = document.createElement('button'); b.className = 'main'; b.textContent = '再試一次'; b.onclick = () => openId(id); $('load').append(b);
+  }
 }
 
 /* ---------- 準備畫面 ---------- */
@@ -358,7 +382,7 @@ function useYT(id) {
   const noCC = y => { try { y.setOption('captions', 'track', {}); y.unloadModule('captions'); } catch {} };
   const bad = m => { put(); if (P && P.kill) P = null; const f = $('frame').querySelector('iframe'); if (f) f.remove(); $('screen').classList.remove('yt'); needVideo(m); };
   // YouTube 播放器會把整段網址一起送出，字幕多時網址太長會被拒絕連線。載入時先拿掉 # 後面，好了再放回去
-  const full = location.href, put = () => { if (!location.hash) history.replaceState(null, '', full); };
+  const full = location.href, put = () => { if (location.href !== full) history.replaceState(null, '', full); };
   window.onYouTubeIframeAPIReady = () => {
     history.replaceState(null, '', location.pathname);
     const y = new YT.Player('ythost', { host: 'https://www.youtube-nocookie.com', videoId: id, playerVars: { playsinline: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, cc_load_policy: 0 }, events: {
@@ -523,7 +547,9 @@ function finish() {
 }
 
 const embedded = JSON.parse($('project').textContent);
+const shareId = new URLSearchParams(location.search).get('id');
 if (embedded) start(embedded);
+else if (shareId) openId(shareId);
 else if (location.hash.startsWith('#p=')) unpack(location.hash.slice(3)).then(p => start(p), () => { setup(); fail('這個網址不完整，可能是貼上時少了一段。請傳網址給你的人重新傳一次。'); });
 else setup();
 addEventListener('hashchange', () => location.reload());
