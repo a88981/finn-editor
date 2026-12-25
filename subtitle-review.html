@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>字幕確認</title>
+<title>字幕校正</title>
 <style>
 :root{color-scheme:light;--ink:#24262b;--sub:#686c75;--line:#e3e4e8;--soft:#f4f4f6;--pink:#c9335f;--pale:#fdeaf0;--stage:#1f2125}
 *{box-sizing:border-box;min-width:0}
@@ -90,28 +91,69 @@ dialog .stack{display:grid;gap:10px}
  #tools p{display:none}
 }
 @media(max-width:480px){#saved{display:none}#prev,#next{display:none!important}}
+
+:root{--ink:#5a2c2a;--sub:#a8605b;--line:rgba(214,78,74,.2);--soft:#fdf1ef;--pink:#d64e4a;--pale:#fde6e3;--stage:transparent}
+body{background:linear-gradient(135deg,#fdeae7 0%,#fef5f3 40%,#fdfbee 80%,#fffde8 100%) fixed;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;min-height:100vh}
+button,.file{border-radius:100px;border:1.5px solid rgba(214,78,74,.3);background:rgba(255,255,255,.85);color:#c0413d;font-weight:700}
+button:hover,.file:hover{border-color:var(--pink);background:#fff}
+button.main{background:var(--pink);box-shadow:0 3px 12px rgba(214,78,74,.3);font-weight:800}button.main:hover{background:#c0413d}
+input[type=text]{border:1.5px solid rgba(214,78,74,.28);border-radius:12px;background:#fffafa}
+::placeholder{color:#c08a86;opacity:1}
+:focus-visible{outline-color:rgba(214,78,74,.4)}
+#setup{max-width:820px;padding-top:40px;display:grid;gap:16px}
+#setup h1{text-align:center;font-size:30px;font-weight:800;letter-spacing:.04em;margin:0}
+#setup>p{text-align:center;color:#c0413d;font-weight:700;font-size:15px;margin:-8px 0 8px}
+.card{background:rgba(255,255,255,.9);border:1.5px solid var(--line);border-radius:16px;padding:22px 24px;box-shadow:0 3px 20px rgba(214,78,74,.1)}
+#setup h2{margin:0 0 14px;font-size:16px;font-weight:800;color:#c0413d}#setup h2::before{content:"✦ "}
+.go{margin:4px 0 0;padding:0;border:0}.go .row{justify-content:center}
+#app{gap:16px;padding:0 20px 20px;grid-template:auto minmax(0,1fr) auto/minmax(0,1.35fr) minmax(360px,1fr)}
+header{border:0;padding:14px 4px 0}header h1{font-weight:800;font-size:22px;letter-spacing:.03em}header h1 small{font-size:15px;font-weight:700;color:var(--sub);margin-left:14px;letter-spacing:0}
+#stage,#side{background:rgba(255,255,255,.9);border:1.5px solid var(--line);border-radius:16px;box-shadow:0 3px 20px rgba(214,78,74,.1);overflow:hidden}
+#stage{color:var(--ink)}#need{color:#fff}#frame{border-radius:12px}
+#seek{accent-color:var(--pink)}#ctl button,#ctl select{border-radius:100px;border:1.5px solid rgba(214,78,74,.3);background:#fff;color:#c0413d;font-weight:700}#ctl button:hover{background:#fdf1ef}
+#ctl #play{background:var(--pink);color:#fff;border-color:var(--pink)}#clock{color:var(--sub);font-weight:700}
+#list li{border-color:rgba(214,78,74,.12)}#list textarea:focus{outline-color:#f7cfcb}#list textarea:hover{border-color:rgba(214,78,74,.35)}
+/* 字幕大小以 1080p 畫面計算，跟著影片等比縮放，每台電腦的斷行都一樣 */
+#screen,#pv{container-type:inline-size}
+#cap,#pv span{--u:calc(100cqw/var(--w,1920));font-size:calc(var(--fs,60)*var(--u));line-height:1.35;font-weight:700;padding:calc(8*var(--u)) calc(20*var(--u));border-radius:calc(10*var(--u));max-width:94%;overflow-wrap:anywhere;white-space:pre-wrap}
+#cap{left:3%;right:3%;margin:0 auto;width:94%;border:0;caret-color:#fff}
+@supports(field-sizing:content){#cap{width:fit-content;min-width:3em}}
+#cap:hover{background:rgba(0,0,0,.76)}#cap:focus,#cap:focus-visible{outline:0;background:rgba(0,0,0,.84)}
+.own{text-align:center;font-size:13px;font-weight:700;color:var(--sub);margin:0}#setup>.own{color:var(--sub);font-size:13px;margin:12px 0 0}#app .own{grid-column:1/-1;margin:-6px 0 -8px}
+#pv{position:relative;aspect-ratio:16/9;border-radius:12px;background:linear-gradient(#5d7288,#c9a184);margin-top:14px;overflow:hidden}
+#pv span{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:max-content;background:rgba(0,0,0,.66);color:#fff;text-align:center}
+input[type=checkbox]{flex:none}#tools label.chk{flex:none}#tools .row>input{flex:1 1 0;width:0}#side{overflow:clip}
+#fsr{flex:1 1 200px;height:44px;margin:0;accent-color:var(--pink)}
+#fs{width:84px;flex:none;height:44px;padding:0 10px;border:1.5px solid rgba(214,78,74,.28);border-radius:12px;background:#fffafa}
+@media(max-width:860px){#app{padding:0 10px 10px;gap:10px}#stage{padding:8px}}
 </style>
 </head>
 <body>
 
 <main id="setup" hidden>
-  <h1>字幕確認</h1>
+  <h1>字幕校正</h1>
   <p>放入影片和字幕，產生給客戶的網址。客戶點開就能邊看邊改，改完匯出 SRT 傳回給你。</p>
 
-  <h2>影片</h2>
+  <section class="card"><h2>影片</h2>
   <div class="row"><input type="text" id="link" placeholder="貼上 YouTube 連結（可以是不公開影片）" aria-label="YouTube 連結"></div>
-  <div class="row" style="margin-top:10px"><span>或</span><label class="file">選擇影片檔<input type="file" id="vfile" accept="video/*,.mp4,.mov,.webm,.m4v"></label><span class="got" id="vname"></span></div>
+  <div class="row" style="margin-top:10px"><span>或</span><label class="file">選擇影片檔<input type="file" id="vfile" accept="video/*,.mp4,.mov,.webm,.m4v"></label><span class="got" id="vname"></span></div></section>
 
-  <h2>字幕</h2>
-  <div class="row"><label class="file">選擇 SRT 檔<input type="file" id="sfile" accept=".srt,.vtt,.txt"></label><span class="got" id="sname"></span></div>
+  <section class="card"><h2>字幕</h2>
+  <div class="row"><label class="file">選擇 SRT 檔<input type="file" id="sfile" accept=".srt,.vtt,.txt"></label><span class="got" id="sname"></span></div></section>
 
-  <h2>影片名稱</h2>
-  <div class="row"><input type="text" id="ptitle" placeholder="客戶會在畫面上方看到" aria-label="影片名稱"></div>
+  <section class="card"><h2>字幕大小</h2>
+  <div class="row"><input type="range" id="fsr" min="30" max="120" step="1" value="60" aria-label="字幕大小"><input type="number" id="fs" min="30" max="120" value="60" aria-label="字幕大小數字"></div>
+  <p class="note" id="fsnote"></p>
+  <div id="pv"><span></span></div></section>
+
+  <section class="card"><h2>影片名稱</h2>
+  <div class="row"><input type="text" id="ptitle" placeholder="客戶會在畫面上方看到" aria-label="影片名稱"></div></section>
 
   <div class="go">
     <div class="row"><button class="main" id="make">產生給客戶的網址</button><button id="direct">我自己直接改</button></div>
     <p id="err" role="alert" hidden></p>
   </div>
+<p class="own">此網站僅供小玩合作夥伴使用</p>
 </main>
 
 <div id="app" hidden>
@@ -138,6 +180,7 @@ dialog .stack{display:grid;gap:10px}
     </div>
     <ol id="list"></ol>
   </section>
+  <p class="own">此網站僅供小玩合作夥伴使用</p>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlgh"><h2 id="dlgh"></h2><p id="dlgp"></p><div class="stack" id="dlgb"></div></dialog>
@@ -220,16 +263,16 @@ const pipe = async (data, S) => new Uint8Array(await new Response(new Blob([data
 async function pack(p) {
   let last = 0;
   const c = p.cues.map(q => { const a = Math.round(q.a * 1000), b = Math.round(q.b * 1000), o = [a - last, b - a, q.x]; last = b; return o; });
-  const z = await pipe(JSON.stringify([p.title, p.yt, p.name === p.title ? 0 : p.name, c]), new CompressionStream('deflate-raw'));
+  const z = await pipe(JSON.stringify([p.title, p.yt, p.name === p.title ? 0 : p.name, c, p.size]), new CompressionStream('deflate-raw'));
   let s = ''; for (const n of z) s += String.fromCharCode(n);
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 async function unpack(h) {
   const z = Uint8Array.from(atob(h.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-  const [title, yt, name, c] = JSON.parse(new TextDecoder().decode(await pipe(z, new DecompressionStream('deflate-raw'))));
+  const [title, yt, name, c, fs] = JSON.parse(new TextDecoder().decode(await pipe(z, new DecompressionStream('deflate-raw'))));
   if (!/^[\w-]{11}$/.test(yt) || !Array.isArray(c) || !c.length) throw 0;
   let last = 0;
-  return { title: String(title), yt, video: '', name: String(name || title), cues: c.map(([d, l, x]) => { const a = last + d; last = a + l; return { a: a / 1000, b: last / 1000, x: String(x) }; }) };
+  return { title: String(title), yt, video: '', name: String(name || title), size: fs, cues: c.map(([d, l, x]) => { const a = last + d; last = a + l; return { a: a / 1000, b: last / 1000, x: String(x) }; }) };
 }
 async function share(p) {
   const url = SITE + '?openExternalBrowser=1#p=' + await pack(p), long = url.length > LINE_MAX, name = `改字幕_${safe(p.title)}_${today()}.html`;
@@ -245,6 +288,15 @@ async function share(p) {
 
 /* ---------- 準備畫面 ---------- */
 let vFile = null, srt = null;
+const size = n => Math.min(120, Math.max(30, Math.round(+n) || 60));
+// 用最長的一句試排，直接看會不會換行
+function preview() {
+  const n = size($('fs').value), pen = document.createElement('canvas').getContext('2d'); pen.font = `700 100px ${getComputedStyle(document.body).fontFamily}`;
+  let best = '字幕大小會像這樣顯示', w = 0, wrap = 0; const room = 1920 * .94 - 44;
+  if (srt) srt.cues.forEach(c => { let m = 0; for (const l of c.x.split('\n')) m = Math.max(m, pen.measureText(l).width / 100); if (m > w) { w = m; best = c.x; } if (m * n > room) wrap++; });
+  $('pv').style.setProperty('--fs', n); $('pv').firstChild.textContent = best;
+  $('fsnote').textContent = `一行大約放得下 ${Math.floor(room / n)} 個中文字。` + (srt ? wrap ? `有 ${wrap} 句太長會換行，下面是最長的一句。` : '全部字幕都不會換行，下面是最長的一句。' : '');
+}
 function fail(s) { $('err').textContent = s; $('err').hidden = !s; }
 function setup() {
   $('setup').hidden = false;
@@ -255,22 +307,28 @@ function setup() {
     const cues = parseSrt(await readText(f));
     if (!cues.length) { srt = null; $('sname').textContent = ''; return fail('這個檔案裡讀不到字幕，請確認是不是 SRT 檔。'); }
     srt = { name: f.name.replace(/\.\w+$/, ''), cues }; $('sname').textContent = `${f.name}（${cues.length} 句）`;
-    if (!$('ptitle').value) $('ptitle').value = srt.name; fail('');
+    if (!$('ptitle').value) $('ptitle').value = srt.name; fail(''); preview();
   };
+  try { $('fs').value = $('fsr').value = size(localStorage.getItem('cc-size')); } catch {}
+  const pick = v => { try { localStorage.setItem('cc-size', size(v)); } catch {} preview(); };
+  $('fsr').oninput = () => { $('fs').value = $('fsr').value; pick($('fs').value); };
+  $('fs').oninput = () => { $('fsr').value = size($('fs').value); pick($('fs').value); };
+  $('fs').onblur = () => { $('fs').value = size($('fs').value); };
+  preview();
   const build = () => {
     const link = $('link').value.trim(), yt = ytId(link);
     if (!link && !vFile) return fail('還沒放影片。貼上 YouTube 連結，或選擇影片檔。');
     if (link && !yt) return fail('這個連結看起來不是 YouTube 影片，請再確認一次。');
     if (!srt) return fail('還沒選擇 SRT 檔。');
     fail('');
-    return { title: $('ptitle').value.trim() || srt.name, yt: yt || '', video: vFile ? vFile.name : '', name: srt.name, cues: srt.cues };
+    return { title: $('ptitle').value.trim() || srt.name, yt: yt || '', video: vFile ? vFile.name : '', name: srt.name, size: size($('fs').value), cues: srt.cues };
   };
   $('direct').onclick = () => { const p = build(); if (p) start(p, vFile); };
   $('make').onclick = async () => {
     const p = build(); if (!p) return;
     if (p.yt) return share(p);
     CLEAN.querySelector('#project').textContent = JSON.stringify(p).replace(/</g, '\\u003c');
-    const name = `字幕確認_${safe(p.title)}_${today()}.html`;
+    const name = `字幕校正_${safe(p.title)}_${today()}.html`;
     const how = await saveFile(name, '<!DOCTYPE html>\n' + CLEAN.outerHTML, 'text/html', 'html');
     if (how === 'cancel') return toast('已取消，沒有存檔');
     const head = how === 'saved' ? `「${name}」已存好。` : `已送出下載「${name}」。${SENT}請改用 Chrome 打開這個網頁再做一次。`;
@@ -285,7 +343,7 @@ function useFile(src) {
   $('screen').classList.remove('yt'); $('need').hidden = true;
   const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.src = src; $('frame').prepend(v);
   v.onclick = () => toggle();
-  v.onloadedmetadata = () => { if (v.videoWidth) { $('frame').style.aspectRatio = v.videoWidth + '/' + v.videoHeight; $('screen').style.setProperty('--r', v.videoWidth / v.videoHeight); } v.playbackRate = +$('rate').value; if (resume) { v.currentTime = Math.min(resume, v.duration || resume); resume = 0; } };
+  v.onloadedmetadata = () => { if (v.videoWidth) { $('frame').style.aspectRatio = v.videoWidth + '/' + v.videoHeight; $('screen').style.setProperty('--r', v.videoWidth / v.videoHeight); $('screen').style.setProperty('--w', 1080 * Math.max(1, v.videoWidth / v.videoHeight)); } v.playbackRate = +$('rate').value; if (resume) { v.currentTime = Math.min(resume, v.duration || resume); resume = 0; } };
   v.onerror = () => { P = null; needVideo('這支影片的格式瀏覽器播不出來。請換成 MP4（H.264）的檔案。'); };
   P = { time: () => v.currentTime, seek: t => v.currentTime = t, play: () => v.play().catch(() => {}), pause: () => v.pause(), paused: () => v.paused, rate: r => v.playbackRate = r, dur: () => v.duration || 0 };
 }
@@ -315,7 +373,8 @@ const changed = i => now[i].trim() !== pj.cues[i].x;
 
 function start(p, file) {
   pj = p; now = p.cues.map(c => c.x); key = 'cc-review:' + hash(p.name + JSON.stringify(p.cues));
-  document.title = p.title + '｜字幕確認'; $('title').textContent = p.title;
+  document.title = p.title + '｜字幕校正'; $('title').textContent = '字幕校正'; { const q = document.createElement('small'); q.textContent = p.title; $('title').append(q); }
+  $('screen').style.setProperty('--fs', size(p.size));
   $('setup').hidden = true; $('app').hidden = false;
   try { const s = JSON.parse(localStorage.getItem(key)); if (s) { let n = 0; for (const i in s.x) if (i in now) { now[i] = s.x[i]; n++; } resume = s.t || 0; if (n) toast('已接回上次改的內容'); } } catch {}
   const f = document.createDocumentFragment();
