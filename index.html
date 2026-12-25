@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-TW"><head>
-<meta charset="utf-8"/><meta name="version" content="V44.2"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ工作助理(•̀ω•́)⸝ި ʕᦏ</title>
+<meta charset="utf-8"/><meta name="version" content="V44.3"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ工作助理(•̀ω•́)⸝ި ʕᦏ</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💛</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -287,9 +287,9 @@ function insertRevStages(stages,p,mk){
 // 所有回饋日期（客戶／廠商），給時間軸和月曆用
 function fbDots(p){
   var out=[];
-  function add(d,stage,who,c){if(d)out.push({date:d,label:stage+who+"\u56de\u994b",c:c,who:who});}
+  function add(d,stage,who,c){if(d)out.push({date:d,label:stage+" \u7684"+who+"\u56de\u994b",c:c,who:who});}
   if(!p.noCut1){add(p.cut1Fb,"\u521d\u526a","\u5ba2\u6236",FB_COLOR);add(p.cut1VFb,"\u521d\u526a","\u5ee0\u5546",VFB_COLOR);}
-  add(p.v1Fb,"ES","\u5ba2\u6236",FB_COLOR);add(p.v1VFb,"ES","\u5ee0\u5546",VFB_COLOR);
+  add(p.v1Fb,"V1","\u5ba2\u6236",FB_COLOR);add(p.v1VFb,"V1","\u5ee0\u5546",VFB_COLOR);
   if(!p.noBiz){add(p.bizFb,"\u696d\u914d","\u5ba2\u6236",FB_COLOR);add(p.bizVFb,"\u696d\u914d","\u5ee0\u5546",VFB_COLOR);}
   revList(p).forEach(function(r){var l=r.label||"\u4fee\u6539";add(r.fb,l,"\u5ba2\u6236",FB_COLOR);add(r.vfb,l,"\u5ee0\u5546",VFB_COLOR);});
   return out;
@@ -854,7 +854,7 @@ function Modal(props){
           h("div",{style:{display:"grid",gridTemplateColumns:"1fr",gap:6,pointerEvents:form.noCut1?"none":"auto"}},
             h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u958b\u59cb"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.cut1S||"",onChange:function(e){set("cut1S",e.target.value);}})),
             h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u7d50\u675f \u00b7 \u4ea4\u4ef6"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.cut1E||"",onChange:function(e){set("cut1E",e.target.value);}})),
-            h(FbInputs,{fb:form.cut1Fb,vfb:form.cut1VFb,onFb:function(v){set("cut1Fb",v);},onVfb:function(v){set("cut1VFb",v);}})
+            h(FbInputs,{ver:"\u521d\u526a",fbD:form.cut1FbDone,vfbD:form.cut1VFbDone,onFbD:function(v){set("cut1FbDone",v);},onVfbD:function(v){set("cut1VFbDone",v);},fb:form.cut1Fb,vfb:form.cut1VFb,onFb:function(v){set("cut1Fb",v);},onVfb:function(v){set("cut1VFb",v);}})
           )
         ),
         h("div",{style:{background:C.card,border:"1px solid "+C.brd,borderRadius:14,padding:"9px 10px"}},
@@ -865,7 +865,7 @@ function Modal(props){
           h("div",{style:{display:"grid",gridTemplateColumns:"1fr",gap:6}},
             h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u958b\u59cb"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.v1S||"",onChange:function(e){set("v1S",e.target.value);}})),
             h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u7d50\u675f \u00b7 \u4ea4\u4ef6"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.v1E||"",onChange:function(e){set("v1E",e.target.value);}})),
-            h(FbInputs,{fb:form.v1Fb,vfb:form.v1VFb,onFb:function(v){set("v1Fb",v);},onVfb:function(v){set("v1VFb",v);}})
+            h(FbInputs,{ver:"V1",fbD:form.v1FbDone,vfbD:form.v1VFbDone,onFbD:function(v){set("v1FbDone",v);},onVfbD:function(v){set("v1VFbDone",v);},fb:form.v1Fb,vfb:form.v1VFb,onFb:function(v){set("v1Fb",v);},onVfb:function(v){set("v1VFb",v);}})
           )
         ),
         h("div",{style:{background:C.card,border:"1px solid "+C.brd,borderRadius:14,padding:"9px 10px",opacity:form.noBiz?0.4:1}},
@@ -879,7 +879,7 @@ function Modal(props){
           h("div",{style:{display:"grid",gridTemplateColumns:"1fr",gap:6,pointerEvents:form.noBiz?"none":"auto"}},
             h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u958b\u59cb"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.bizS||"",onChange:function(e){set("bizS",e.target.value);}})),
             h("div",null,h("div",{style:{fontSize:9,color:C.txt3,marginBottom:2}},"\u7d50\u675f \u00b7 \u4ea4\u4ef6"),h("input",{type:"date",style:Object.assign({},INP,{fontSize:11,height:28}),value:form.bizE||"",onChange:function(e){set("bizE",e.target.value);}})),
-            h(FbInputs,{fb:form.bizFb,vfb:form.bizVFb,onFb:function(v){set("bizFb",v);},onVfb:function(v){set("bizVFb",v);}})
+            h(FbInputs,{ver:"\u696d\u914d",fbD:form.bizFbDone,vfbD:form.bizVFbDone,onFbD:function(v){set("bizFbDone",v);},onVfbD:function(v){set("bizVFbDone",v);},fb:form.bizFb,vfb:form.bizVFb,onFb:function(v){set("bizFb",v);},onVfb:function(v){set("bizVFb",v);}})
           )
         )
         ),
@@ -1051,13 +1051,15 @@ function applyImported(f,list){
 // 每個階段交件後，客戶回饋的日期；廠商回饋視情況才加（有填才顯示）
 var FB_COLOR="#5b8db8",VFB_COLOR="#8a6fb0";
 function FbInputs(props){
-  var fb=props.fb||"",vfb=props.vfb||"",compact=props.compact;
+  var fb=props.fb||"",vfb=props.vfb||"",compact=props.compact,ver=props.ver?"\u56de "+props.ver+" \u7684":"";
   var os=useState(false);var openC=os[0]||!!fb,setOpenC=os[1];
   var ov=useState(false);var openV=ov[0]||!!vfb,setOpenV=ov[1];
   var inp=Object.assign({},INP,{fontSize:11,height:28});
-  function field(label,col,val,onSet,setOpen){
+  function field(label,col,val,onSet,setOpen,dn,onDn){
     return h("div",{style:{minWidth:0}},
-      h("div",{style:{fontSize:9,color:col,marginBottom:2}},label),
+      h("div",{style:{fontSize:9,color:col,marginBottom:2,display:"flex",alignItems:"center",gap:6}},label,
+        (onDn&&val)?h("label",{style:{display:"flex",alignItems:"center",gap:3,fontSize:9,color:dn?C.txt3:C.txt2,cursor:"pointer",marginLeft:"auto",whiteSpace:"nowrap"}},
+          h("input",{type:"checkbox",checked:!!dn,onChange:function(e){onDn(e.target.checked);},style:{accentColor:col,width:11,height:11}}),"\u5df2\u6536"):null),
       h("div",{style:{display:"flex",gap:4,alignItems:"center"}},
         h("input",{type:"date",style:Object.assign({},inp,{flex:1,minWidth:0}),value:val,onChange:function(e){onSet(e.target.value);}}),
         h("button",{title:"拿掉",onClick:function(){onSet("");setOpen(false);},style:{background:"none",border:"none",color:C.txt3,cursor:"pointer",fontSize:13,lineHeight:1,padding:0}},"×")
@@ -1068,11 +1070,11 @@ function FbInputs(props){
     return h("button",{onClick:function(){setOpen(true);},style:{background:"none",border:"none",color:col,cursor:"pointer",fontSize:10,padding:0,fontFamily:"inherit",whiteSpace:"nowrap"}},"＋ "+label);
   }
   var parts=[];
-  parts.push(openC?h("div",{key:"c"},field("客戶回饋",FB_COLOR,fb,props.onFb,setOpenC)):null);
-  parts.push(openV?h("div",{key:"v"},field("廠商回饋",VFB_COLOR,vfb,props.onVfb,setOpenV)):null);
+  parts.push(openC?h("div",{key:"c"},field(ver+"客戶回饋",FB_COLOR,fb,props.onFb,setOpenC,props.fbD,props.onFbD)):null);
+  parts.push(openV?h("div",{key:"v"},field(ver+"廠商回饋",VFB_COLOR,vfb,props.onVfb,setOpenV,props.vfbD,props.onVfbD)):null);
   var btns=[];
-  if(!openC)btns.push(h("span",{key:"bc"},addBtn("客戶回饋",FB_COLOR,setOpenC)));
-  if(!openV)btns.push(h("span",{key:"bv"},addBtn("廠商回饋",VFB_COLOR,setOpenV)));
+  if(!openC)btns.push(h("span",{key:"bc"},addBtn(ver+"客戶回饋",FB_COLOR,setOpenC)));
+  if(!openV)btns.push(h("span",{key:"bv"},addBtn(ver+"廠商回饋",VFB_COLOR,setOpenV)));
   var shown=parts.filter(Boolean);
   return h("div",{style:{display:"flex",flexDirection:"column",gap:5}},
     shown.length?h("div",{style:{display:"grid",gridTemplateColumns:compact?"1fr 1fr":"1fr",gap:6}},shown):null,
@@ -1096,7 +1098,8 @@ function RevisionEditor(props){
   function upd(i,k,v){var n=items.slice();n[i]=Object.assign({},items[i]);n[i][k]=v;onChange(n);}
   function add(){
     var last=items[items.length-1];
-    onChange(items.concat([{id:uid(),label:"V"+(items.length+2),after:last?last.after:"v1",due:"",done:false}]));
+    var mx=1;items.forEach(function(x){var m=/V\s*(\d+)/i.exec(x.label||"");if(m&&+m[1]>mx)mx=+m[1];});
+    onChange(items.concat([{id:uid(),label:"V"+Math.max(mx+1,items.length+2),after:last?last.after:"v1",due:"",done:false}]));
   }
   return h("div",{style:{background:C.card,border:"1px solid "+C.brd,borderRadius:14,padding:"9px 10px"}},
     h("div",{style:{fontSize:11,fontWeight:700,color:REV_COLOR,marginBottom:6,display:"flex",alignItems:"center",gap:5}},
@@ -1115,7 +1118,7 @@ function RevisionEditor(props){
         ),
         h("button",{onClick:function(){onChange(items.filter(function(_,j){return j!==i;}));},style:{background:"none",border:"none",color:C.txt3,cursor:"pointer",fontSize:13,lineHeight:1}},"\xd7")
       ),
-      h("div",{style:{paddingLeft:62,paddingRight:26}},h(FbInputs,{compact:true,fb:r.fb,vfb:r.vfb,onFb:function(v){upd(i,"fb",v);},onVfb:function(v){upd(i,"vfb",v);}}))
+      h("div",{style:{paddingLeft:62,paddingRight:26}},h(FbInputs,{compact:true,ver:r.label||"\u4fee\u6539",fbD:r.fbDone,vfbD:r.vfbDone,onFbD:function(v){upd(i,"fbDone",v);},onVfbD:function(v){upd(i,"vfbDone",v);},fb:r.fb,vfb:r.vfb,onFb:function(v){upd(i,"fb",v);},onVfb:function(v){upd(i,"vfb",v);}}))
       );
     }),
     h("button",{onClick:add,style:{background:"none",border:"1px dashed "+REV_COLOR,borderRadius:14,color:REV_COLOR,cursor:"pointer",fontSize:10,padding:"5px 0",width:"100%",fontFamily:"inherit"}},"\uff0b \u65b0\u589e\u4fee\u6539\u8f2a\u6b21")
@@ -1142,10 +1145,12 @@ function CheckRow(props){
   );
 }
 // 專案卡片：交件行 + 客戶／廠商回饋日（各一行、不用勾、照日期排進去，沒填就不顯示）
-function fbRow(d,who,col,key,done,onTog){
+function fbRow(d,who,col,key,done,onTog,ver){
   var future=parseDate(d)>new Date(new Date().toDateString());
   var c=done?"#a89a78":col;
-  var txt=done?"\u5df2\u6536"+who+"\u56de\u994b("+fmt(d)+")":((future?"\u7b49":(dU(d)<0?"\u8ffd":""))+who+"\u56de\u994b("+fmt(d)+")");
+  // 客戶：「等 V2 的回饋(12/25)」；廠商：「等 V2 廠商(12/27)」（字少一點，日期才看得到）
+  var body=who==="\u5ee0\u5546"?(ver?" "+ver:"")+" \u5ee0\u5546":(ver?" "+ver+" \u7684":"")+"\u56de\u994b";
+  var txt=(done?"\u5df2\u6536":(future?"\u7b49":(dU(d)<0?"\u8ffd":"\u4eca\u5929\u7b49")))+body+"("+fmt(d)+")";
   return h("div",{key:key,style:{display:"flex",alignItems:"center",gap:5,minWidth:0},onClick:function(e){e.stopPropagation();}},
     h("div",{onClick:function(){onTog(!done);},title:"\u6536\u5230\u56de\u994b\u6253\u52fe",style:{width:13,height:13,borderRadius:3,flexShrink:0,cursor:"pointer",border:"0.5px solid "+(done?"#a89a78":col+"88"),background:done?"#a89a78":"transparent",display:"flex",alignItems:"center",justifyContent:"center"}},
       done&&h("span",{style:{color:"#fff",fontSize:9,fontWeight:500,lineHeight:1}},"\u2713")
@@ -1155,26 +1160,26 @@ function fbRow(d,who,col,key,done,onTog){
 }
 function kanbanRows(p,onToggle){
   var rows=[];// {date,el,fb,vfb}
-  function add(date,el,fb,vfb,fbD,vfbD,togF,togV,sDone){if(date)rows.push({date:date,el:el});var own=date?rows.length-1:-1;
+  function add(date,el,fb,vfb,fbD,vfbD,togF,togV,sDone,ver){if(date)rows.push({date:date,el:el});var own=date?rows.length-1:-1;
     // 只顯示正在等的回饋：那個階段交了、回饋還沒打勾
     if(!sDone){fb="";vfb="";}if(fbD)fb="";if(vfbD)vfb="";
-    if(fb)fbs.push({date:fb,who:"\u5ba2\u6236",col:FB_COLOR,own:own,t:0,done:!!fbD,tog:togF});if(vfb)fbs.push({date:vfb,who:"\u5ee0\u5546",col:VFB_COLOR,own:own,t:1,done:!!vfbD,tog:togV});}
+    if(fb)fbs.push({date:fb,who:"\u5ba2\u6236",col:FB_COLOR,own:own,t:0,done:!!fbD,tog:togF,ver:ver});if(vfb)fbs.push({date:vfb,who:"\u5ee0\u5546",col:VFB_COLOR,own:own,t:1,done:!!vfbD,tog:togV,ver:ver});}
   function tg(field){return function(v){onToggle(p.id,field,v);};}
   function tgR(r,k){return function(v){onToggle(p.id,"revisions",revList(p).map(function(x){var n=Object.assign({},x);if(x.id===r.id)n[k]=v;return n;}));};}
   var fbs=[];
-  add(!p.noBiz?p.bizDue:null,h(CheckRow,{key:"biz",p:p,field:"bizDone",date:!p.noBiz?p.bizDue:null,icon:"\ud83d\udcb0",label:"\u696d\u914d",onToggle:onToggle}),!p.noBiz?p.bizFb:"",!p.noBiz?p.bizVFb:"",p.bizFbDone,p.bizVFbDone,tg("bizFbDone"),tg("bizVFbDone"),p.bizDone);
-  add(!p.noCut1?p.cut1Due:null,h(CheckRow,{key:"cut1",p:p,field:"cut1Done",date:!p.noCut1?p.cut1Due:null,icon:"\u2702\ufe0f",label:"\u521d\u526a",onToggle:onToggle}),!p.noCut1?p.cut1Fb:"",!p.noCut1?p.cut1VFb:"",p.cut1FbDone,p.cut1VFbDone,tg("cut1FbDone"),tg("cut1VFbDone"),p.cut1Done);
-  add(p.v1Due,h(CheckRow,{key:"v1",p:p,field:"v1Done",date:p.v1Due,icon:"\u2728",label:"V1",onToggle:onToggle}),p.v1Fb,p.v1VFb,p.v1FbDone,p.v1VFbDone,tg("v1FbDone"),tg("v1VFbDone"),p.v1Done);
+  add(!p.noBiz?p.bizDue:null,h(CheckRow,{key:"biz",p:p,field:"bizDone",date:!p.noBiz?p.bizDue:null,icon:"\ud83d\udcb0",label:"\u696d\u914d",onToggle:onToggle}),!p.noBiz?p.bizFb:"",!p.noBiz?p.bizVFb:"",p.bizFbDone,p.bizVFbDone,tg("bizFbDone"),tg("bizVFbDone"),p.bizDone,"\u696d\u914d");
+  add(!p.noCut1?p.cut1Due:null,h(CheckRow,{key:"cut1",p:p,field:"cut1Done",date:!p.noCut1?p.cut1Due:null,icon:"\u2702\ufe0f",label:"\u521d\u526a",onToggle:onToggle}),!p.noCut1?p.cut1Fb:"",!p.noCut1?p.cut1VFb:"",p.cut1FbDone,p.cut1VFbDone,tg("cut1FbDone"),tg("cut1VFbDone"),p.cut1Done,"\u521d\u526a");
+  add(p.v1Due,h(CheckRow,{key:"v1",p:p,field:"v1Done",date:p.v1Due,icon:"\u2728",label:"V1",onToggle:onToggle}),p.v1Fb,p.v1VFb,p.v1FbDone,p.v1VFbDone,tg("v1FbDone"),tg("v1VFbDone"),p.v1Done,"V1");
   revList(p).forEach(function(r){
-    add(r.due,h(CheckRow,{key:r.id,p:{id:p.id,__rev:!!r.done},field:"__rev",date:r.due,icon:"\u270f\ufe0f",label:r.label||"\u4fee\u6539",onToggle:function(id,f,v){onToggle(p.id,"revisions",revList(p).map(function(x){return x.id===r.id?Object.assign({},x,{done:v}):x;}));}}),r.fb,r.vfb,r.fbDone,r.vfbDone,tgR(r,"fbDone"),tgR(r,"vfbDone"),!!r.done);
+    add(r.due,h(CheckRow,{key:r.id,p:{id:p.id,__rev:!!r.done},field:"__rev",date:r.due,icon:"\u270f\ufe0f",label:r.label||"\u4fee\u6539",onToggle:function(id,f,v){onToggle(p.id,"revisions",revList(p).map(function(x){return x.id===r.id?Object.assign({},x,{done:v}):x;}));}}),r.fb,r.vfb,r.fbDone,r.vfbDone,tgR(r,"fbDone"),tgR(r,"vfbDone"),!!r.done,r.label||"\u4fee\u6539");
   });
   add(p.finalDue,h(CheckRow,{key:"fin",p:p,field:"finalDone",date:p.finalDue,icon:"\ud83c\udfac",label:"Final",onToggle:onToggle}),"","");
   // 回饋排在自己那個階段下面
   fbs.forEach(function(f){f.pos=f.own;});
   fbs.sort(function(a,b){return a.pos-b.pos||(a.date<b.date?-1:a.date>b.date?1:a.t-b.t);});
   var out=[],k=0;
-  fbs.filter(function(f){return f.pos<0;}).forEach(function(f){out.push(fbRow(f.date,f.who,f.col,"fb"+(k++),f.done,f.tog));});
-  rows.forEach(function(r,i){out.push(r.el);fbs.filter(function(f){return f.pos===i;}).forEach(function(f){out.push(fbRow(f.date,f.who,f.col,"fb"+(k++),f.done,f.tog));});});
+  fbs.filter(function(f){return f.pos<0;}).forEach(function(f){out.push(fbRow(f.date,f.who,f.col,"fb"+(k++),f.done,f.tog,f.ver));});
+  rows.forEach(function(r,i){out.push(r.el);fbs.filter(function(f){return f.pos===i;}).forEach(function(f){out.push(fbRow(f.date,f.who,f.col,"fb"+(k++),f.done,f.tog,f.ver));});});
   return out;
 }
 
@@ -2628,12 +2633,12 @@ function UrgentBanner(props){
     // 回饋日：那個階段交了以後，從回饋日前一天開始提醒去追，直到打勾收到（Final 交了就不提醒）
     if(!p.finalDone){
       var fbl=[];
-      if(!p.noCut1)fbl.push([p.cut1Fb,p.cut1VFb,p.cut1FbDone,p.cut1VFbDone,p.cut1Done]);
-      fbl.push([p.v1Fb,p.v1VFb,p.v1FbDone,p.v1VFbDone,p.v1Done]);
-      if(!p.noBiz)fbl.push([p.bizFb,p.bizVFb,p.bizFbDone,p.bizVFbDone,p.bizDone]);
-      revList(p).forEach(function(r){fbl.push([r.fb,r.vfb,r.fbDone,r.vfbDone,!!r.done]);});
+      if(!p.noCut1)fbl.push([p.cut1Fb,p.cut1VFb,p.cut1FbDone,p.cut1VFbDone,p.cut1Done,"\u521d\u526a"]);
+      fbl.push([p.v1Fb,p.v1VFb,p.v1FbDone,p.v1VFbDone,p.v1Done,"V1"]);
+      if(!p.noBiz)fbl.push([p.bizFb,p.bizVFb,p.bizFbDone,p.bizVFbDone,p.bizDone,"\u696d\u914d"]);
+      revList(p).forEach(function(r){fbl.push([r.fb,r.vfb,r.fbDone,r.vfbDone,!!r.done,r.label||"\u4fee\u6539"]);});
       fbl.forEach(function(x){if(!x[4])return;
-        [[x[0],"\u5ba2\u6236\u56de\u994b",FB_COLOR,x[2]],[x[1],"\u5ee0\u5546\u56de\u994b",VFB_COLOR,x[3]]].forEach(function(y){
+        [[x[0],x[5]+" \u7684\u56de\u994b",FB_COLOR,x[2]],[x[1],x[5]+" \u5ee0\u5546",VFB_COLOR,x[3]]].forEach(function(y){
           if(!y[0]||y[3])return;var d=dU(y[0]);
           if(d!==null&&d<=1)urgent.push({p:p,d:d,label:y[1],date:y[0],kind:"fb",sCol:y[2]});
         });
