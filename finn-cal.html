@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-TW"><head>
-<meta charset="utf-8"/><meta name="version" content="V2.2"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ行事曆</title>
+<meta charset="utf-8"/><meta name="version" content="V2.3"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ行事曆</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -159,7 +159,7 @@ function loadGCal(key){
         if(startTime){
           noteExtra="⏰ "+startTime+(endTime?"–"+endTime:"");
         }
-        if(e.location){noteExtra+=(noteExtra?"\n":"")+"\ud83d\udccd "+e.location;}
+        if(e.location){var locParts=String(e.location).split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);if(locParts.length)noteExtra+=(noteExtra?"\n":"")+"\ud83d\udccd "+locParts.join("\u3000");}
         var origNote=e.desc||e.description||"";
         var fullNote=(noteExtra?noteExtra+(origNote?"\n":""):"")+origNote;
         return {id:key+"_"+i,s:s,e:eDay,label:title,note:fullNote,isHoliday:isHoliday,isVacation:isVacation,startTime:startTime,endTime:endTime,location:e.location||""};
@@ -1309,7 +1309,7 @@ var cellBorder=isPick1?"inset 0 0 0 2px #e07070":isSelected?"inset 0 0 0 2px "+C
                 h("div",{style:{display:"flex",alignItems:"baseline",gap:6,flexWrap:"wrap"}},
                   h("span",{style:{fontSize:12,color:item.color,fontWeight:item.noBg?700:500}},item.label),
                   item.note&&(function(){var tl=item.note.split("\n").find(function(l){return l.codePointAt(0)===0x23F0;});return tl?h("span",{style:{fontSize:11,color:item.color,fontWeight:400,opacity:0.75}},tl.slice(2).trimStart()):null;})()),
-                (function(){if(!item.note)return null;var lines=item.note.split("\n").filter(Boolean);var locLine=lines.find(function(l){return l.codePointAt(0)===0x1F4CD;});var rest=lines.filter(function(l){var cp=l.codePointAt(0);return cp!==0x1F4CD&&cp!==0x23F0;});if(!locLine&&!rest.length)return null;return h("div",{style:{marginTop:2,display:"flex",flexDirection:"column",gap:2}},locLine&&h("div",{onClick:function(){var addr=locLine.slice(2).trimStart();copyText(addr).then(function(ok){setMapAsk({addr:addr,ok:ok});});},style:{fontSize:10,color:C.txt2,cursor:"pointer",lineHeight:1.5,textDecoration:"underline",textDecorationStyle:"dotted",textUnderlineOffset:2,WebkitTapHighlightColor:"transparent"}},"\ud83d\udccc "+locLine.slice(2).trimStart()),rest.map(function(line,li){return h("div",{key:li,style:{fontSize:10,color:C.txt2,lineHeight:1.5}},"\ud83d\udcac "+line);}));})())
+                (function(){if(!item.note)return null;var lines=item.note.split("\n").filter(Boolean);var locLine=lines.find(function(l){return l.codePointAt(0)===0x1F4CD;});var rest=lines.filter(function(l){var cp=l.codePointAt(0);return cp!==0x1F4CD&&cp!==0x23F0;});if(!locLine&&!rest.length)return null;return h("div",{style:{marginTop:2,display:"flex",flexDirection:"column",gap:2}},locLine&&h("div",{onClick:function(){var parts=locLine.slice(2).trimStart().split("\u3000");var addr=parts[parts.length-1];var place=parts.length>1?parts.slice(0,-1).join(" "):"";copyText(addr).then(function(ok){setMapAsk({addr:addr,place:place,q:parts.join(" "),ok:ok});});},style:{fontSize:10,color:C.txt2,cursor:"pointer",lineHeight:1.5,textDecoration:"underline",textDecorationStyle:"dotted",textUnderlineOffset:2,WebkitTapHighlightColor:"transparent"}},"\ud83d\udccc "+locLine.slice(2).trimStart().split("\u3000").join(" ")),rest.map(function(line,li){return h("div",{key:li,style:{fontSize:10,color:C.txt2,lineHeight:1.5}},"\ud83d\udcac "+line);}));})())
             );
           })
         );
@@ -1318,12 +1318,13 @@ var cellBorder=isPick1?"inset 0 0 0 2px #e07070":isSelected?"inset 0 0 0 2px "+C
   ),
   mapAsk&&h("div",{style:{position:"fixed",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,0,0.35)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:3000,padding:16,boxSizing:"border-box"},onClick:function(){setMapAsk(null);}},h("div",{style:{background:"var(--color-background-primary,#faf9f7)",border:"1px solid #ededed",borderRadius:14,padding:"20px 22px",width:300,maxWidth:"100%",boxSizing:"border-box"},onClick:function(e){e.stopPropagation();}},
     h("div",{style:{fontSize:14,fontWeight:700,color:"#B8860B",marginBottom:6}},mapAsk.ok?"\ud83d\udccc 已複製地址":"\ud83d\udccc 地址"),
+    mapAsk.place&&h("div",{style:{fontSize:12,color:C.txt,fontWeight:500,lineHeight:1.5}},mapAsk.place),
     h("div",{style:{fontSize:12,color:C.txt2,lineHeight:1.6,marginBottom:4,wordBreak:"break-all",userSelect:"text",WebkitUserSelect:"text"}},mapAsk.addr),
     !mapAsk.ok&&h("div",{style:{fontSize:11,color:"#a6a6a6",marginBottom:4}},"這次沒辦法自動複製，可以長按上面的地址選取。"),
     h("div",{style:{fontSize:12,color:C.txt,marginTop:10,marginBottom:14}},"要開啟 Google 地圖嗎？"),
     h("div",{style:{display:"flex",gap:8,justifyContent:"flex-end"}},
       h("button",{onClick:function(){setMapAsk(null);},style:{fontSize:12,padding:"7px 16px",borderRadius:999,border:"1px solid #ededed",background:"transparent",color:"#a6a6a6",cursor:"pointer",fontFamily:"inherit"}},"先不用"),
-      h("button",{onClick:function(){var a=mapAsk.addr;setMapAsk(null);window.open(mapsUrl(a),"_blank");},style:{fontSize:12,padding:"7px 16px",borderRadius:999,border:"none",background:"#fff1c4",color:"#8a6200",fontWeight:700,cursor:"pointer",fontFamily:"inherit"}},"開啟地圖")
+      h("button",{onClick:function(){var a=mapAsk.q||mapAsk.addr;setMapAsk(null);window.open(mapsUrl(a),"_blank");},style:{fontSize:12,padding:"7px 16px",borderRadius:999,border:"none",background:"#fff1c4",color:"#8a6200",fontWeight:700,cursor:"pointer",fontFamily:"inherit"}},"開啟地圖")
     )
   )),
   copyToast&&h("div",{style:{position:"fixed",bottom:24,left:"50%",transform:"translateX(-50%)",background:"#333333",color:"#fff",borderRadius:999,padding:"10px 18px",fontSize:12,zIndex:9999,whiteSpace:"nowrap",boxShadow:"0 4px 16px rgba(0,0,0,0.25)",pointerEvents:"none"}},"\ud83d\udccc \u5df2\u8907\u88fd\uff1a"+copyToast),
