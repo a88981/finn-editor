@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="V4.16">
+<meta name="version" content="V4.17">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>玩ㄉ工具箱</title>
 <style>
@@ -353,6 +353,7 @@ dialog[open]{max-height:calc(100vh - 24px);overflow:auto}
   <div class="f"><label>公開網頁</label><input id="tFile" placeholder="例：finn-editor.vercel.app（沒有公開網頁就寫存放位置）"></div>
   <div class="f"><label>GitHub 位置（選填）</label><input id="tGh" name="gh-url" autocomplete="off" placeholder="https://github.com/帳號/repo"></div>
   <div class="f"><label>最近在哪改的</label><select id="tWhere"><option value="">還沒記</option><option value="duet">Duet（直接改網站／GitHub）</option><option value="chat">claude.ai 對話</option><option value="local">自己電腦上改</option></select></div>
+  <div class="f"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="tLocal" style="width:auto;margin:0"> 這個工具不用上網站（只在自己電腦、直播畫面或插件裡用）</label></div>
   <div class="f"><label>對話連結（最近一次在哪個對話改的）</label><input id="tChat" placeholder="https://claude.ai/chat/…"></div>
   <div class="two">
     <div class="f"><label>上次更新日期</label><input type="date" id="tLDate"></div>
@@ -784,7 +785,7 @@ function fix(t){
   if(typeof t.desc!=='string')t.desc='';
   if(!t.skip||typeof t.skip!=='object')t.skip={};
   if(typeof t.chat!=='string')t.chat='';
-  if(typeof t.gh!=='string')t.gh=''; if(typeof t.where!=='string')t.where='';
+  if(typeof t.gh!=='string')t.gh=''; if(typeof t.where!=='string')t.where=''; if(typeof t.local!=='boolean')t.local=!!t.local;
 }
 function load(){
   let d=null, done=false;
@@ -937,8 +938,8 @@ function missList(){
   return ord.map(t=>{
     const box=!t.parent&&kids(t).length&&!isReal(t), L=latest(t), it=[];
     if(!t.desc&&!t.skip.desc)it.push(['desc','說明']);
-    if(!box&&!webUrl(t.file)&&!t.skip.url)it.push(['url','公開網頁']);
-    if(!box&&!ghOf(t)&&!t.skip.gh)it.push(['gh','GitHub']);
+    if(!box&&!t.local&&!webUrl(t.file)&&!t.skip.url)it.push(['url','公開網頁']);
+    if(!box&&!t.local&&!ghOf(t)&&!t.skip.gh)it.push(['gh','GitHub']);
     if(!box&&!((L&&L.url)||t.chat)&&!t.skip.chat)it.push(['chat','對話連結']);
     return {t,it};
   }).filter(x=>x.it.length);
@@ -982,7 +983,7 @@ function card(t,showCat,sortable){
   return `<button class="card row-link" data-id="${t.id}" onclick="if(!DRAG_JUST)go('tool/${t.id}')"${sortable?` onpointerdown="cardDown(event,'${t.id}')" oncontextmenu="if(DRAG||PRESS)event.preventDefault()"`:''}>
     <div class="top">
       <div><p class="name">${esc(t.name)}</p>${t.desc?`<p class="row-desc">${esc(t.desc)}</p>`:''}
-        <div class="sub">${showCat?`<span class="tag cat-tag">${t.cat}</span>`:''}${L&&L.version?`<span class="tag">${esc(L.version)}</span>`:''}${t.todo?'<span class="excl">！ 待辦</span>':''}${ks.length?`<span class="tag kids">含 ${ks.length} 個小工具</span>`:`<span class="cnt-s">${t.logs.length} 筆紀錄</span>`}${showCat&&pa?`<span class="cnt-s">在「${esc(pa.name)}」裡</span>`:''}</div>
+        <div class="sub">${showCat?`<span class="tag cat-tag">${t.cat}</span>`:''}${L&&L.version?`<span class="tag">${esc(L.version)}</span>`:''}${t.local?'<span class="tag cat-tag">不用上網站</span>':''}${t.todo?'<span class="excl">！ 待辦</span>':''}${ks.length?`<span class="tag kids">含 ${ks.length} 個小工具</span>`:`<span class="cnt-s">${t.logs.length} 筆紀錄</span>`}${showCat&&pa?`<span class="cnt-s">在「${esc(pa.name)}」裡</span>`:''}</div>
         ${ks.length&&g&&g!==t?`<div class="cnt-s" style="margin-top:4px">最近改：${esc(g.name)}</div>`:''}</div>
       <div class="when">${freshness(gd)}${g?`<div class="date">${fmt(lastDate(g))}</div>`:''}</div>
       <span class="arrow">▶</span>
@@ -1016,7 +1017,7 @@ function detail(t){
       <img class="ico" src="${iconUrl(ci.i)}" alt="">
       <div class="th-name"><h2>${esc(t.name)}</h2>
         ${t.desc?`<p class="th-desc">${esc(t.desc)}</p>`:`<p class="th-desc none"><a class="link" onclick="openTool('${t.id}');setTimeout(()=>tDesc.focus(),50)">＋ 加上說明</a></p>`}
-        <div class="sub">${(()=>{const own=latest(t);return own&&own.version&&(!isGroup||isReal(t))?`<span class="tag">目前 ${esc(own.version)}</span>`:'';})()}${isGroup?`<span class="tag kids">${ks.length} 個小工具</span>`:''}${t.slug?`<span class="tag cat-tag">代號 ${esc(t.slug)}</span>`:''}${pa?`<span class="tag cat-tag">在「${esc(pa.name)}」裡</span>`:''}</div></div>
+        <div class="sub">${(()=>{const own=latest(t);return own&&own.version&&(!isGroup||isReal(t))?`<span class="tag">目前 ${esc(own.version)}</span>`:'';})()}${isGroup?`<span class="tag kids">${ks.length} 個小工具</span>`:''}${t.slug?`<span class="tag cat-tag">代號 ${esc(t.slug)}</span>`:''}${t.local?'<span class="tag cat-tag">不用上網站</span>':''}${pa?`<span class="tag cat-tag">在「${esc(pa.name)}」裡</span>`:''}</div></div>
       <div class="when">${freshness(gd)}${L?`<div class="date">${fmtDT(L)}</div>`:''}</div>
     </div>
     ${(()=>{const parts=[], facts=[];
@@ -1159,7 +1160,7 @@ function openTool(id,parentId){
   if(syOn()&&!SY.dirty)pull();
   editId=id||null; const t=id?S.find(x=>x.id===id):null;
   document.getElementById('dToolTitle').textContent=t?'編輯工具':'新增工具';
-  tName.value=t?t.name:''; tDesc.value=t?(t.desc||''):''; tFile.value=t?t.file:''; tGh.value=t?(t.gh||''):''; tWhere.value=t?(t.where||''):''; tChat.value=t?(((latest(t)||{}).url)||t.chat||''):''; {const L=t&&latest(t);tLDate.value=L?L.date||'':'';tLTime.value=L?L.time||'':'';} tTodo.value=t?t.todo:'';
+  tName.value=t?t.name:''; tDesc.value=t?(t.desc||''):''; tFile.value=t?t.file:''; tGh.value=t?(t.gh||''):''; tWhere.value=t?(t.where||''):''; tLocal.checked=!!(t&&t.local); tChat.value=t?(((latest(t)||{}).url)||t.chat||''):''; {const L=t&&latest(t);tLDate.value=L?L.date||'':'';tLTime.value=L?L.time||'':'';} tTodo.value=t?t.todo:'';
   tSlug.value=t?t.slug:''; tExt.value=t?t.ext:'html';
   const ct=toolId()&&S.find(x=>x.id===toolId());
   const hasKids=t&&kids(t).length;
@@ -1179,7 +1180,7 @@ function openTool(id,parentId){
 function saveTool(e){
   e.preventDefault();
   const pl=parsePlace(tPlace.value);
-  const v={name:tName.value.trim(),desc:tDesc.value.trim(),gh:ghUrl(tGh.value),where:tWhere.value,cat:pl.cat,parent:pl.parent,file:tFile.value.trim(),todo:tTodo.value.trim(),
+  const v={name:tName.value.trim(),desc:tDesc.value.trim(),gh:ghUrl(tGh.value),where:tWhere.value,local:tLocal.checked,cat:pl.cat,parent:pl.parent,file:tFile.value.trim(),todo:tTodo.value.trim(),
     slug:tSlug.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,''),ext:(tExt.value.trim()||'html').replace(/^\./,'')};
   if(!v.name)return;
   const sibMax=(par,cat)=>Math.max(-1,...S.filter(x=>x.parent===par&&(par||x.cat===cat)).map(x=>x.order));
