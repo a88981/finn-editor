@@ -355,7 +355,8 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
   .v2-del{font-size:15px}
   .feas-paste-bar .btn{padding:9px 12px;font-size:12.5px}
   .feas-verdict .fs-n{margin-left:0;flex-basis:100%}
-  .fp-r{flex-wrap:wrap;font-size:12px}
+  .fp-r{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;font-size:12px;line-height:1.6}
+  .fp-r .k{min-width:0}
   .ft-r{flex-direction:column;gap:1px;font-size:11.5px;padding:5px 0;border-bottom:0.5px dashed var(--line-soft)}
   .feas-say,.feas-tips,.feas-clash,.v2-urgent{font-size:12.5px}
 }
