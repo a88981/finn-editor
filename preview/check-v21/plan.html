@@ -314,8 +314,9 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
   .mcount{margin:0 2px}
   .legend{gap:6px 10px}
 
-  .gantt{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:14px;padding-bottom:4px;--dw:22px;--lw:104px}
-  .month-title{position:sticky;left:0;width:calc(100vw - 28px);font-size:14px}
+  .gantt{margin-top:14px;--dw:22px;--lw:112px}
+  .gantt-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .month-title{font-size:14px}
   .gantt-head,.gantt-row{grid-template-columns:var(--lw) 1fr;gap:6px;width:calc(var(--lw) + 6px + var(--days,31) * var(--dw))}
   .gantt-head>div:first-child{position:sticky;left:0;z-index:7;background:var(--paper);align-self:stretch;display:flex;align-items:flex-end}
   .gantt-head-days{font-size:10px}
@@ -604,7 +605,8 @@ function renderGanttMonth(visible,yr,mo,now){
   var dim=new Date(yr,mo,0).getDate();
   var todayCol=(now.getFullYear()===yr&&now.getMonth()+1===mo)?now.getDate():null;
   var html='';
-  html+='<div class="gantt" style="--days:'+dim+'" data-ym="'+yr+'-'+mo+'"'+(todayCol!==null?' data-today="'+todayCol+'"':'')+'><div class="month-title">'+yr+'年 '+mo+'月</div>';
+  html+='<div class="gantt"><div class="month-title">'+yr+'年 '+mo+'月</div>';
+  html+='<div class="gantt-scroll" style="--days:'+dim+'" data-ym="'+yr+'-'+mo+'"'+(todayCol!==null?' data-today="'+todayCol+'"':'')+'>';
   html+='<div class="gantt-head"><div>專案</div><div class="gantt-head-days">';
   for(var d=1;d<=dim;d++){
     var wi=new Date(yr,mo-1,d).getDay();
@@ -645,18 +647,18 @@ function renderGanttMonth(visible,yr,mo,now){
   } else {
     html+=rowsHtml.join("");
   }
-  html+='</div>';
+  html+='</div></div>';
   return html;
 }
 
 /* 手機上甘特圖可以左右滑：重繪前記住每個月滑到哪，重繪後放回去；第一次打開時滑到今天 */
 function grabGanttScroll(){
   var o={};
-  Array.prototype.forEach.call(document.querySelectorAll(".gantt[data-ym]"),function(g){o[g.getAttribute("data-ym")]=g.scrollLeft;});
+  Array.prototype.forEach.call(document.querySelectorAll(".gantt-scroll[data-ym]"),function(g){o[g.getAttribute("data-ym")]=g.scrollLeft;});
   return o;
 }
 function restoreGanttScroll(o){
-  Array.prototype.forEach.call(document.querySelectorAll(".gantt[data-ym]"),function(g){
+  Array.prototype.forEach.call(document.querySelectorAll(".gantt-scroll[data-ym]"),function(g){
     if(g.scrollWidth<=g.clientWidth+2)return;
     var k=g.getAttribute("data-ym");
     if(o&&Object.prototype.hasOwnProperty.call(o,k)){g.scrollLeft=o[k];return;}
