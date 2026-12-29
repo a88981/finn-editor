@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
+<meta name="version" content="V2.1">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>📋 排程規劃 · Plan</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -288,6 +289,78 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
 .txt-tonote input{margin:0 6px 0 0;vertical-align:-1px}
 .txt-tonote span{display:block;margin:4px 0 0 19px;font-size:10.5px;color:var(--ink-light)}
 @media (max-width:600px){.txt-grid{grid-template-columns:1fr}.txt-line{grid-template-columns:56px 1fr}.txt-t{grid-column:1 / -1}}
+
+/* ── V2.1 手機版（640px 以下）──────────────────────────
+   甘特圖改成可以左右滑、案名固定在左邊；工具列排成兩欄；
+   試算新案改成整頁，欄位標題放在上面，輸入框 16px（iPhone 點了才不會放大） */
+@media (max-width:640px){
+  .viewport{padding:0 0 70px}
+  .page{padding:20px 14px 24px;border-radius:0;box-shadow:none}
+  .title-row{gap:6px;align-items:center}
+  .title{font-size:20px}
+  .title-sub{display:none}
+  .build-tag{margin-left:0;flex-basis:100%}
+  .nextfree{padding:8px 11px;gap:4px 10px}
+  .nf-n{margin-left:0;flex-basis:100%}
+  .subtitle{font-size:11.5px;line-height:1.6;margin-bottom:12px}
+
+  .bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .bar>.month-nav,.bar>.dirty-badge,.bar>.legend,.bar>#save-btn-top{grid-column:1 / -1}
+  .bar>.btn{margin:0!important;padding:10px 8px;font-size:12.5px}
+  .bar>#save-btn-top{padding:11px 8px}
+  .month-nav{flex-wrap:wrap;gap:6px}
+  .month-nav>.btn{padding:8px 12px;font-size:12px!important;margin:0!important}
+  .month-label{flex:1 1 calc(100% - 104px);min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mcount{margin:0 2px}
+  .legend{gap:6px 10px}
+
+  .gantt{margin-top:14px;--dw:22px;--lw:112px}
+  .gantt-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .month-title{font-size:14px}
+  .gantt-head,.gantt-row{grid-template-columns:var(--lw) 1fr;gap:6px;width:calc(var(--lw) + 6px + var(--days,31) * var(--dw))}
+  .gantt-head>div:first-child{position:sticky;left:0;z-index:7;background:var(--paper);align-self:stretch;display:flex;align-items:flex-end;margin-right:-6px;padding-right:6px}
+  .gantt-head-days{font-size:10px}
+  .row-label{position:sticky;left:0;z-index:7;background:var(--paper);align-self:stretch;justify-content:center;padding-right:8px;margin-right:-6px;box-shadow:4px 0 6px -5px rgba(0,0,0,0.18)}
+  .gantt-row.running .row-label{background:#FFFBEE}
+  .row-label .name{font-size:12px;word-break:break-all}
+  .row-label .meta{font-size:9.5px;line-height:1.4}
+  .gantt-row{padding:6px 0;min-height:46px}
+  .row-canvas{height:26px}
+  .row-canvas,.gantt-row.running .row-canvas{background-size:var(--dw) 100%;background-image:linear-gradient(90deg,transparent calc(100% - 0.5px),var(--line-soft) calc(100% - 0.5px))}
+  .gantt-row.running .row-canvas{background-image:linear-gradient(90deg,transparent calc(100% - 0.5px),#F4ECD3 calc(100% - 0.5px))}
+  .bar-item{font-size:10px;padding:0 4px}
+  .dot-item{width:12px;height:12px}
+  .gantt-hint{display:block}
+
+  .save-bar{bottom:14px;padding:10px 16px;max-width:calc(100vw - 24px)}
+  .toast{top:14px;right:12px;left:12px;text-align:center}
+
+  body:has(.modal-overlay){overflow:hidden}
+  .modal-overlay{padding:0;align-items:stretch}
+  .modal{max-width:none;max-height:none;height:100%;border-radius:0;padding:18px 14px 0}
+  .modal-x{margin:-6px -4px 0 0}
+  .modal-btns{flex-wrap:wrap;bottom:0;margin:16px -14px 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 10px -8px rgba(0,0,0,0.2)}
+  .modal-btns .btn{flex:1 1 auto;padding:11px 8px;font-size:13px;margin:0!important}
+  .fc{font-size:16px}
+  .feas-paste textarea{font-size:16px}
+  .feas-f{flex-wrap:wrap;gap:6px}
+  .feas-f>span:first-child{min-width:0;flex-basis:100%;font-size:11.5px;color:var(--ink-light)}
+  .feas-seg{flex-wrap:wrap}
+  .feas-seg .mode-b{padding:7px 12px;font-size:12.5px}
+  .rush-line .rush-box{flex-basis:100%;font-size:12px}
+  .v2-mode{margin-bottom:10px}
+  .v2-hint{margin:0}
+  .v2-row{grid-template-columns:1fr 1fr 28px;gap:6px;padding:8px 0;border-bottom:0.5px dashed var(--line)}
+  .v2-row .fc{font-size:16px;padding:6px 8px}
+  .v2-del{font-size:15px}
+  .feas-paste-bar .btn{padding:9px 12px;font-size:12.5px}
+  .feas-verdict .fs-n{margin-left:0;flex-basis:100%}
+  .fp-r{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;font-size:12px;line-height:1.6}
+  .fp-r .k{min-width:0}
+  .ft-r{flex-direction:column;gap:1px;font-size:11.5px;padding:5px 0;border-bottom:0.5px dashed var(--line-soft)}
+  .feas-say,.feas-tips,.feas-clash,.v2-urgent{font-size:12.5px}
+}
+.gantt-hint{display:none;font-size:10.5px;color:var(--ink-light);margin:-4px 0 2px}
 </style>
 </head>
 <body>
@@ -300,7 +373,7 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
 /* 預覽版：在電腦上直接打開檔案，或放在網站的 /preview/ 底下。預覽版不寫回 Notion，也不改正式版存在瀏覽器裡的設定 */
 var PREVIEW=(location.protocol==="file:")||/^\/preview\//.test(location.pathname||"");
 var API=(location.protocol==="file:")?"https://finn-editor.vercel.app/api/notion":"/api/notion";
-var PLAN_BUILD="V2.0";
+var PLAN_BUILD="V2.1";
 var WD_CH=["日","一","二","三","四","五","六"];
 var state={
   projects:[],
@@ -535,6 +608,7 @@ function renderGanttMonth(visible,yr,mo,now){
   var todayCol=(now.getFullYear()===yr&&now.getMonth()+1===mo)?now.getDate():null;
   var html='';
   html+='<div class="gantt"><div class="month-title">'+yr+'年 '+mo+'月</div>';
+  html+='<div class="gantt-scroll" style="--days:'+dim+'" data-ym="'+yr+'-'+mo+'"'+(todayCol!==null?' data-today="'+todayCol+'"':'')+'>';
   html+='<div class="gantt-head"><div>專案</div><div class="gantt-head-days">';
   for(var d=1;d<=dim;d++){
     var wi=new Date(yr,mo-1,d).getDay();
@@ -575,13 +649,32 @@ function renderGanttMonth(visible,yr,mo,now){
   } else {
     html+=rowsHtml.join("");
   }
-  html+='</div>';
+  html+='</div></div>';
   return html;
 }
 
+/* 手機上甘特圖可以左右滑：重繪前記住每個月滑到哪，重繪後放回去；第一次打開時滑到今天 */
+function grabGanttScroll(){
+  var o={};
+  Array.prototype.forEach.call(document.querySelectorAll(".gantt-scroll[data-ym]"),function(g){o[g.getAttribute("data-ym")]=g.scrollLeft;});
+  return o;
+}
+function restoreGanttScroll(o){
+  Array.prototype.forEach.call(document.querySelectorAll(".gantt-scroll[data-ym]"),function(g){
+    if(g.scrollWidth<=g.clientWidth+2)return;
+    var k=g.getAttribute("data-ym");
+    if(o&&Object.prototype.hasOwnProperty.call(o,k)){g.scrollLeft=o[k];return;}
+    var t=+g.getAttribute("data-today");
+    if(t){
+      var hd=g.querySelector(".gantt-head-days"), n=hd?hd.children.length:0;
+      if(n)g.scrollLeft=Math.max(0,(t-3)*hd.offsetWidth/n);
+    }
+  });
+}
 function render(){
   var root=document.getElementById("root");
   var _sc=grabScroll();
+  var _gs=grabGanttScroll();
   if(state.loading){root.innerHTML='<div class="loading">讀取 Notion 資料中…</div>';return;}
   if(state.error){root.innerHTML='<div class="error">⚠ 讀取失敗:'+escapeHtml(state.error)+'<br><br><button class="btn" onclick="load()">重試</button></div>';return;}
   
@@ -669,6 +762,7 @@ function render(){
     return;
   }
   
+  html+='<div class="gantt-hint">甘特圖可以左右滑動查看其他日期。</div>';
   mList.forEach(function(ym){
     html+=renderGanttMonth(visible,ym[0],ym[1],now);
   });
@@ -746,7 +840,7 @@ function render(){
   if(state.toast){html+='<div class="toast">'+escapeHtml(state.toast)+'</div>';}
   
   root.innerHTML=html;
-  restoreScroll(_sc);
+  restoreScroll(_sc);restoreGanttScroll(_gs);
 }
 
 function escAttr(s){return (s||"").replace(/"/g,'&quot;');}
