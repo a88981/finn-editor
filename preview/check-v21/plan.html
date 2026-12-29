@@ -318,9 +318,9 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
   .gantt-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
   .month-title{font-size:14px}
   .gantt-head,.gantt-row{grid-template-columns:var(--lw) 1fr;gap:6px;width:calc(var(--lw) + 6px + var(--days,31) * var(--dw))}
-  .gantt-head>div:first-child{position:sticky;left:0;z-index:7;background:var(--paper);align-self:stretch;display:flex;align-items:flex-end}
+  .gantt-head>div:first-child{position:sticky;left:0;z-index:7;background:var(--paper);align-self:stretch;display:flex;align-items:flex-end;margin-right:-6px;padding-right:6px}
   .gantt-head-days{font-size:10px}
-  .row-label{position:sticky;left:0;z-index:7;background:var(--paper);align-self:stretch;justify-content:center;padding-right:6px;box-shadow:4px 0 6px -5px rgba(0,0,0,0.18)}
+  .row-label{position:sticky;left:0;z-index:7;background:var(--paper);align-self:stretch;justify-content:center;padding-right:8px;margin-right:-6px;box-shadow:4px 0 6px -5px rgba(0,0,0,0.18)}
   .gantt-row.running .row-label{background:#FFFBEE}
   .row-label .name{font-size:12px;word-break:break-all}
   .row-label .meta{font-size:9.5px;line-height:1.4}
@@ -335,6 +335,7 @@ html,body{background:#E8E8E2;color:var(--ink);font-family:'Noto Sans TC','Inter'
   .save-bar{bottom:14px;padding:10px 16px;max-width:calc(100vw - 24px)}
   .toast{top:14px;right:12px;left:12px;text-align:center}
 
+  body:has(.modal-overlay){overflow:hidden}
   .modal-overlay{padding:0;align-items:stretch}
   .modal{max-width:none;max-height:none;height:100%;border-radius:0;padding:18px 14px 0}
   .modal-x{margin:-6px -4px 0 0}
