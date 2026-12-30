@@ -1,4 +1,4 @@
-// version: V5.11
+// version: V5.12
 // api/notion.js - Vercel Serverless Function
 const NOTION_API = "https://api.notion.com/v1";
 const DB_ID = "9b73ebba-2aec-49ac-be96-4483360a1456";
@@ -10,7 +10,7 @@ const INVOICE_DB_ID = "407f363d-90f8-438a-9f8c-21e836b77a10";   // 小玩_工作
 export default async function handler(req, res) {
   // CORS
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Finance-Token");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
   // 防止 304 cache(API 資料一定要即時)
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
@@ -36,6 +36,55 @@ export default async function handler(req, res) {
   const body = req.body;
 
   try {
+    // ── V5.12 帳本密碼 ────────────────────────────────────────────
+    // 密碼不存明碼，只存雜湊（PBKDF2），放在「客戶」資料庫的 __finance_pw__ 那筆。
+    // 登入成功給一張 30 天的通行證（token），帳本專用的支出／發票／營業稅 actions 要帶這張才給看。
+    // 案子清單、更新案子這兩個剪輯助理也在用，所以不擋（擋了剪輯助理會壞）。
+    // 還沒設定密碼之前一律放行，跟舊版一樣。
+    if (action === "finance-auth" || action === "finance-login" || action === "finance-set-password") {
+      const rec = await readFinPw(notionHeaders);
+      if (req.method === "GET" && action === "finance-auth") {
+        const tok = req.headers["x-finance-token"] || "";
+        return res.status(200).json({
+          hasPassword: !!rec,
+          valid: rec ? await checkFinToken(tok, rec.data, NOTION_KEY) : true,
+        });
+      }
+      if (req.method === "POST" && action === "finance-login") {
+        if (!rec) return res.status(400).json({ error: "還沒設定密碼" });
+        const ok = await checkFinPw(String((body || {}).password || ""), rec.data);
+        if (!ok) { await sleep(600); return res.status(401).json({ error: "密碼不正確" }); }
+        return res.status(200).json(await makeFinToken(rec.data, NOTION_KEY));
+      }
+      if (req.method === "POST" && action === "finance-set-password") {
+        const pw = String((body || {}).password || "");
+        if (pw.length < 4) return res.status(400).json({ error: "密碼至少 4 個字" });
+        if (rec) {
+          const ok = await checkFinPw(String((body || {}).oldPassword || ""), rec.data);
+          if (!ok) { await sleep(600); return res.status(401).json({ error: "目前的密碼不正確" }); }
+        }
+        const data = await hashFinPw(pw);
+        const props = { "顏色": { rich_text: [{ text: { content: JSON.stringify(data) } }] } };
+        const r = rec
+          ? await fetch(`${NOTION_API}/pages/${rec.pageId}`, {
+              method: "PATCH", headers: notionHeaders, body: JSON.stringify({ properties: props }) })
+          : await fetch(`${NOTION_API}/pages`, {
+              method: "POST", headers: notionHeaders,
+              body: JSON.stringify({ parent: { database_id: CLIENTS_DB_ID }, properties: {
+                "客戶名稱": { title: [{ text: { content: FIN_PW_NAME } }] }, ...props,
+                "排序": { number: 9997 } } }) });
+        const out = await r.json();
+        if (out.object === "error") return res.status(500).json({ error: out.message });
+        return res.status(200).json(await makeFinToken(data, NOTION_KEY));
+      }
+    }
+    if (FIN_GATED.indexOf(action) >= 0) {
+      const rec = await readFinPw(notionHeaders);
+      if (rec && !(await checkFinToken(req.headers["x-finance-token"] || "", rec.data, NOTION_KEY))) {
+        return res.status(401).json({ error: "需要登入帳本", needLogin: true });
+      }
+    }
+
     // ── Debug：看原始欄位名稱 ─────────────────────────────────────
     if (req.method === "GET" && action === "debug") {
       const response = await fetch(`${NOTION_API}/databases/${DB_ID}/query`, {
@@ -831,4 +880,62 @@ function entryToProps(e) {
   if (e.startAt) props["開始"] = { date: { start: new Date(e.startAt).toISOString() } };
   if (e.endAt) props["結束"] = { date: { start: new Date(e.endAt).toISOString() } };
   return props;
+}
+
+// ── V5.12 帳本密碼 helper ─────────────────────────────────────────
+const FIN_PW_NAME = "__finance_pw__";
+const FIN_GATED = ["expense-list", "expense-save", "expense-delete",
+  "invoice-list", "invoice-save", "invoice-delete", "vat-get", "vat-save"];
+const FIN_TOKEN_DAYS = 30;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const enc = new TextEncoder();
+const toHex = buf => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+function sameStr(a, b) {
+  a = String(a); b = String(b);
+  let d = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return d === 0;
+}
+async function readFinPw(headers) {
+  const r = await fetch(`${NOTION_API}/databases/${CLIENTS_DB_ID}/query`, {
+    method: "POST", headers,
+    body: JSON.stringify({ filter: { property: "客戶名稱", title: { equals: FIN_PW_NAME } } }),
+  });
+  const d = await r.json();
+  const page = (d.results || [])[0];
+  if (!page) return null;
+  try {
+    const raw = (page.properties["顏色"]?.rich_text || []).map(b => b.plain_text || "").join("");
+    const data = JSON.parse(raw || "{}");
+    if (!data.salt || !data.hash) return null;
+    return { pageId: page.id, data };
+  } catch (e) { return null; }
+}
+async function pbkdf2(pw, saltHex, iter) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const salt = new Uint8Array(saltHex.match(/../g).map(h => parseInt(h, 16)));
+  return toHex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, key, 256));
+}
+async function hashFinPw(pw) {
+  const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
+  const iter = 150000;
+  return { v: 1, salt, iter, hash: await pbkdf2(pw, salt, iter) };
+}
+async function checkFinPw(pw, data) {
+  if (!pw) return false;
+  return sameStr(await pbkdf2(pw, data.salt, data.iter || 150000), data.hash);
+}
+async function hmac(secret, msg) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return toHex(await crypto.subtle.sign("HMAC", key, enc.encode(msg)));
+}
+// 通行證綁住目前的密碼雜湊：改密碼之後，舊的通行證全部失效
+async function makeFinToken(data, secret) {
+  const exp = Date.now() + FIN_TOKEN_DAYS * 86400000;
+  return { token: exp + "." + await hmac(secret, exp + ":" + data.hash), exp };
+}
+async function checkFinToken(tok, data, secret) {
+  const m = String(tok || "").match(/^(\d+)\.([0-9a-f]{64})$/);
+  if (!m || Number(m[1]) < Date.now()) return false;
+  return sameStr(await hmac(secret, m[1] + ":" + data.hash), m[2]);
 }

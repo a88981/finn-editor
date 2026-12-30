@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-TW"><head>
 <meta charset="utf-8"/>
-<meta name="version" content="V4.24"><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ帳本(•̀ω•́)⸝ ި ʕᦏ</title>
+<meta name="version" content="V5.1"><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>玩ㄉ帳本(•̀ω•́)⸝ ި ʕᦏ</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📒</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -225,6 +225,28 @@ function isPreview(){
          location.hostname.indexOf("claude")>=0||location.hostname.indexOf("anthropic")>=0);
 }
 
+// ── V5.0 帳本密碼 ─────────────────────────────────────────────────
+// 登入後拿到的通行證存在這台裝置，30 天內不用再輸入。
+// 支出、發票、營業稅的資料要帶通行證，伺服器才會給。
+var TOKEN_KEY="finn-finance-token";
+function finToken(){try{return localStorage.getItem(TOKEN_KEY)||"";}catch(e){return "";}}
+function setFinToken(t){try{if(t)localStorage.setItem(TOKEN_KEY,t);else localStorage.removeItem(TOKEN_KEY);}catch(e){}}
+var onNeedLogin=null;   // 通行證失效時，Gate 會把畫面切回登入
+function finFetch(url,opt){
+  opt=Object.assign({},opt||{});
+  opt.headers=Object.assign({},opt.headers||{},{"X-Finance-Token":finToken()});
+  return fetch(url,opt).then(function(r){
+    if(r.status===401){setFinToken("");if(onNeedLogin)onNeedLogin();throw new Error("需要重新登入");}
+    return r;
+  });
+}
+function postJSON(action,body,useToken){
+  var f=useToken?finFetch:fetch;
+  return f(API+"?action="+action,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body)}).then(function(r){
+      return r.json().then(function(d){if(!r.ok&&!d.error)d.error="連線失敗（"+r.status+"）";return d;});});
+}
+
 var DEMO_PROJECTS=[
   {id:"d1",closed:true,status:"Final完成",invoiced:true,invoiceDate:"2026-08-31",airDate:"09/12",name:"帶滴爸去蘇格蘭",client:"💧阿滴",month:"2026-08",fee:12000,overRate:900,length:"24:10",taxCut:true,invoice:true,feeItems:[{qty:"1",price:"2500",label:"封面圖"}],costItems:[{amount:"1180",label:"字幕"}]},
   {id:"d2",status:"V1製作中",airDate:"09/26",name:"巴賽隆納不排行程",client:"💧阿滴",month:"2026-08",fee:12000,overRate:900,length:"18:40",taxCut:true,invoice:true,feeItems:[],costItems:[{amount:"960",label:"字幕"}]},
@@ -267,19 +289,19 @@ var DEMO_INVOICES=[
 ];
 function loadInvoices(){
   if(isPreview())return Promise.resolve(DEMO_INVOICES);
-  return fetch(API+"?action=invoice-list").then(function(r){return r.json();})
+  return finFetch(API+"?action=invoice-list").then(function(r){return r.json();})
     .then(function(d){return Array.isArray(d)?d:[];})
     .catch(function(e){console.warn("發票讀取失敗",e);return [];});
 }
 function saveInvoice(v){
   if(isPreview())return Promise.resolve(Object.assign({},v,{id:v.id||uid()}));
-  return fetch(API+"?action=invoice-save",{method:"POST",
+  return finFetch(API+"?action=invoice-save",{method:"POST",
     headers:{"Content-Type":"application/json"},body:JSON.stringify(v)})
     .then(function(r){return r.json();});
 }
 function deleteInvoice(notionId){
   if(isPreview())return Promise.resolve({ok:true});
-  return fetch(API+"?action=invoice-delete",{method:"POST",
+  return finFetch(API+"?action=invoice-delete",{method:"POST",
     headers:{"Content-Type":"application/json"},body:JSON.stringify({notionId:notionId})})
     .then(function(r){return r.json();});
 }
@@ -288,31 +310,31 @@ function deleteInvoice(notionId){
 // 格式：{ "2026-5": "2026-11-09", ... }
 function loadVatPaidRemote(){
   if(isPreview())return Promise.resolve({});
-  return fetch(API+"?action=vat-get").then(function(r){return r.json();})
+  return finFetch(API+"?action=vat-get").then(function(r){return r.json();})
     .then(function(d){return (d&&typeof d==="object"&&!d.error)?d:null;})
     .catch(function(e){console.warn("營業稅紀錄讀取失敗",e);return null;});
 }
 function saveVatPaidRemote(map){
   if(isPreview())return Promise.resolve({ok:true});
-  return fetch(API+"?action=vat-save",{method:"POST",
+  return finFetch(API+"?action=vat-save",{method:"POST",
     headers:{"Content-Type":"application/json"},body:JSON.stringify(map)})
     .then(function(r){return r.json();});
 }
 
 function loadExpenses(){
   if(isPreview())return Promise.resolve(DEMO_EXPENSES);
-  return fetch(API+"?action=expense-list").then(function(r){return r.json();})
+  return finFetch(API+"?action=expense-list").then(function(r){return r.json();})
     .then(function(d){return Array.isArray(d)?d:(d&&d.expenses)||[];})
     .catch(function(e){console.warn("支出讀取失敗",e);return [];});
 }
 function saveExpense(e){
   if(isPreview())return Promise.resolve(Object.assign({},e,{id:e.id||uid()}));
-  return fetch(API+"?action=expense-save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(e)})
+  return finFetch(API+"?action=expense-save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(e)})
     .then(function(r){return r.json();});
 }
 function deleteExpense(notionId){
   if(isPreview())return Promise.resolve({ok:true});
-  return fetch(API+"?action=expense-delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({notionId:notionId})})
+  return finFetch(API+"?action=expense-delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({notionId:notionId})})
     .then(function(r){return r.json();});
 }
 // 回寫案子（目前只用來標記發票已開立）
@@ -723,6 +745,16 @@ function InvoiceModal(props){
   var vatTotal=drafts.reduce(function(a,d){
     return a+Math.round((Number(d.net)||0)*VAT_RATE);},0);
   var diff=vTotal-pTotal;
+  // V5.1 在這裡改了基本收費：只有一張發票、而且金額還是原本總額時，跟著更新
+  var prevTotal=_R.useRef(pTotal);
+  useEffect(function(){
+    var was=prevTotal.current;prevTotal.current=pTotal;
+    if(was===pTotal)return;
+    setDrafts(function(ls){
+      if(ls.length!==1||(Number(ls[0].net)||0)!==was)return ls;
+      return [Object.assign({},ls[0],{net:pTotal})];
+    });
+  },[pTotal]);
 
   function setRow(i,k,v){
     setDrafts(function(ls){return ls.map(function(x,j){
@@ -815,9 +847,24 @@ function InvoiceModal(props){
               textOverflow:"ellipsis",whiteSpace:"nowrap",
               textDecoration:on?"none":"line-through"}},
               (p.proxy?"代開　":"")+(p.name||"—")),
-            h("span",{className:"num",style:{color:C.txt2}},NT(props.totalOf(p)))
+            props.onPrice&&h("span",{onClick:function(e){e.stopPropagation();},
+                style:{display:"flex",alignItems:"center",gap:4,flexShrink:0}},
+              h("span",{style:{fontSize:10,color:C.txt3}},"基本收費"),
+              h("input",{key:p.id+":"+String(p.fee),type:"text",inputMode:"numeric",
+                defaultValue:(p.fee===null||p.fee===undefined)?"":String(p.fee),
+                placeholder:"未填",disabled:!on||!!(props.saving||{})[p.id],
+                onKeyDown:function(e){if(e.key==="Enter")e.target.blur();},
+                onBlur:function(e){if(!props.onPrice(p,e.target.value))
+                  e.target.value=(p.fee===null||p.fee===undefined)?"":String(p.fee);},
+                className:"num",
+                style:Object.assign({},INP,{width:84,textAlign:"right",fontSize:12.5,
+                  padding:"4px 7px",opacity:(props.saving||{})[p.id]?0.55:1})})),
+            h("span",{className:"num",style:{color:C.txt2,minWidth:84,textAlign:"right"}},
+              NT(props.totalOf(p)))
           );
-        })
+        }),
+        props.onPrice&&h("div",{style:{fontSize:10,color:C.txt3,marginTop:6,lineHeight:1.6}},
+          "基本收費改完按 Enter 就會同步到剪輯助理；右邊是含加購、超時的未稅金額。")
       ),
 
       // 每張發票
@@ -1121,12 +1168,18 @@ function ExpenseModal(props){
 // ══════════════════════════════════════════════════════════════════
 // 主程式
 // ══════════════════════════════════════════════════════════════════
-function App(){
+function App(props){
+  props=props||{};
   var ps=useState([]);var projects=ps[0],setProjects=ps[1];
   var es=useState([]);var expenses=es[0],setExpenses=es[1];
   var ivs=useState([]);var invoices=ivs[0],setInvoices=ivs[1];
   var ls=useState(true);var loading=ls[0],setLoading=ls[1];
-  var ts=useState("month");var tab=ts[0],setTab=ts[1];
+  var ts=useState("price");var tab=ts[0],setTab=ts[1];
+  // 各案價格
+  var prq=useState("");var priceQ=prq[0],setPriceQ=prq[1];
+  var prm=useState("all");var priceMonth=prm[0],setPriceMonth=prm[1];
+  var prs=useState({});var priceSaving=prs[0],setPriceSaving=prs[1];
+  var pwd=useState(false);var pwDlg=pwd[0],setPwDlg=pwd[1];
   var now=new Date();
   var ms=useState(now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"));
   var month=ms[0],setMonth=ms[1];
@@ -1603,7 +1656,10 @@ function App(){
   // ── 請款明細：從開立發票視窗叫出來 ────────────────────────────
   var sf=useState(null);var stmtFor=sf[0],setStmtFor=sf[1];
   var si=useState(true);var stmtInv=si[0],setStmtInv=si[1];   // 明細上要不要印發票資訊
-  var stmtProjs=(stmtFor&&stmtFor.projs)||[];
+  // V5.1 視窗裡的案子用最新的資料，這樣在視窗裡改了價格，金額會跟著變
+  function latestOf(ls){return (ls||[]).map(function(p){
+    var hit=null;projects.forEach(function(x){if(x.id===p.id)hit=x;});return hit||p;});}
+  var stmtProjs=latestOf(stmtFor&&stmtFor.projs);
   function stmtTitleName(){
     var names=[];
     stmtProjs.filter(function(p){return !unsel[p.id];}).forEach(function(p){
@@ -1615,7 +1671,7 @@ function App(){
 
     // ── 明細表：輸出圖片用 ──────────────────────────────────────
   function stmtDoc(){
-      var stmtList=(stmtFor&&stmtFor.projs)||[];
+      var stmtList=stmtProjs;
       var picked=stmtList.filter(function(p){return !unsel[p.id];});
       var t=sumPicked(picked);
       // 抬頭的客戶名直接看實際勾選的案子，不是看上面的篩選
@@ -1661,6 +1717,7 @@ function App(){
           stmtInv&&(function(){
             var bt=(stmtFor&&stmtFor.buyerTitle||"").trim();
             var bv=(stmtFor&&stmtFor.buyerVat||"").trim();
+            var bm=(stmtFor&&stmtFor.buyerMail||"").trim();
             function field(label,val,wide){
               return h("div",{style:{display:"flex",alignItems:"baseline",gap:9,
                   minWidth:0}},
@@ -1675,16 +1732,17 @@ function App(){
               );
             }
             return h("div",{style:{marginTop:18,
-                paddingTop:(bt||bv)?10:9,paddingBottom:(bt||bv)?10:9,
+                paddingTop:(bt||bv||bm)?10:9,paddingBottom:(bt||bv||bm)?10:9,
                 borderTop:"1px solid "+D.line,borderBottom:"1px solid "+D.line}},
               h("div",{style:{display:"flex",alignItems:"baseline",gap:26,
                   flexWrap:"wrap"}},
                 field("\u62ac\u982d",bt,true),
-                field("\u7d71\u7de8",bv,false)
+                field("\u7d71\u7de8",bv,false),
+                field("信箱",bm,true)
               ),
-              !(bt||bv)&&h("div",{style:{fontSize:10,color:"#a8a195",marginTop:6,
+              !(bt||bv||bm)&&h("div",{style:{fontSize:10,color:"#a8a195",marginTop:6,
                 lineHeight:1.7}},
-                "\u7169\u8acb\u63d0\u4f9b\u958b\u7acb\u767c\u7968\u7684\u62ac\u982d\u8207\u7d71\u4e00\u7de8\u865f\uff0c\u6536\u5230\u5f8c\u5373\u70ba\u60a8\u958b\u7acb\u3002")
+                "煩請提供開立發票的抬頭、統一編號與收發票的信箱，收到後即為您開立。")
             );
           })(),
 
@@ -1926,9 +1984,129 @@ function App(){
     background:active?(color||C.acc)+"18":C.card,color:active?(color||C.acc):C.txt2,cursor:"pointer",
     fontFamily:"inherit",fontWeight:700,fontSize:13};};
   var selStyle=Object.assign({},INP,{width:"auto",padding:"5px 9px",fontSize:12});
+  var linkBtn={background:"none",border:"none",color:C.txt3,fontSize:11.5,cursor:"pointer",
+    fontFamily:"inherit",textDecoration:"underline",padding:0};
 
   if(loading){
     return h("div",{style:{padding:"80px 20px",textAlign:"center",color:C.txt3,fontSize:13}},"讀取中…");
+  }
+
+  // ══ 各案價格 ═════════════════════════════════════════════════════
+  // 改的是「收費」（剪輯助理的「基本收費」），同一個 Notion 欄位，存了兩邊就一致
+  function savePrice(p,raw){
+    var v=String(raw).replace(/[,\s]/g,"");
+    if(v!==""&&!/^\d+(\.\d+)?$/.test(v)){showT("請輸入數字");return false;}
+    var nv=v===""?"":Number(v);
+    var old=(p.fee===null||p.fee===undefined)?"":p.fee;
+    if(String(nv)===String(old))return true;
+    var up=Object.assign({},p,{fee:nv});
+    setProjects(function(ls){return ls.map(function(x){return x.id===p.id?up:x;});});
+    setPriceSaving(function(o){var n=Object.assign({},o);n[p.id]=true;return n;});
+    patchProject(up).then(function(d){
+      if(d&&d.error)throw new Error(d.error);
+      showT("「"+(p.name||"案子")+"」已改成 "+(nv===""?"未填":NT(nv))+"，已同步");
+    }).catch(function(e){
+      console.warn("價格同步失敗",e);
+      setProjects(function(ls){return ls.map(function(x){return x.id===p.id?p:x;});});
+      showT("沒有存成功，價格已還原，請再試一次");
+    }).then(function(){
+      setPriceSaving(function(o){var n=Object.assign({},o);delete n[p.id];return n;});
+    });
+    return true;
+  }
+  function PriceView(){
+    var q=priceQ.trim().toLowerCase();
+    var list=projects.filter(function(p){
+      if(priceMonth!=="all"&&(p.month||"")!==priceMonth)return false;
+      if(!q)return true;
+      return ((p.name||"")+" "+(p.client||"")).toLowerCase().indexOf(q)>=0;
+    });
+    var months=[],byM={};
+    list.forEach(function(p){var m=p.month||"";
+      if(!byM[m]){byM[m]=[];months.push(m);}byM[m].push(p);});
+    months.sort(function(a,b){return (b||"0").localeCompare(a||"0");});
+    var monthOpts=[];
+    projects.forEach(function(p){if(p.month&&monthOpts.indexOf(p.month)<0)monthOpts.push(p.month);});
+    monthOpts.sort().reverse();
+    var total=list.reduce(function(s,p){return s+calcIncome(p).gross;},0);
+
+    return h("div",{style:{animation:"fadeIn 0.25s ease"}},
+      h("div",{style:{display:"flex",gap:7,marginBottom:12,flexWrap:"wrap",alignItems:"center"}},
+        h("input",{value:priceQ,placeholder:"搜尋案名或客戶",
+          onChange:function(e){setPriceQ(e.target.value);},
+          style:Object.assign({},INP,{width:200,padding:"5px 10px",fontSize:12})}),
+        h("select",{value:priceMonth,onChange:function(e){setPriceMonth(e.target.value);},
+            style:Object.assign({},INP,{width:"auto",padding:"5px 9px",fontSize:12})},
+          h("option",{value:"all"},"所有月份"),
+          monthOpts.map(function(m){return h("option",{key:m,value:m},m.slice(0,4)+" / "+m.slice(5)+" 月");})),
+        (priceQ||priceMonth!=="all")&&h("button",{onClick:function(){setPriceQ("");setPriceMonth("all");},
+          style:{background:"transparent",border:"none",color:C.txt3,fontSize:11.5,
+            cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}},"清除篩選"),
+        h("div",{style:{flex:1}}),
+        h("span",{style:{fontSize:11,color:C.txt3}},list.length+" 件　收入小計 "),
+        h("span",{className:"num",style:{fontSize:13,color:C.txt}},NT(total))
+      ),
+      list.length===0
+        ? h("div",{style:{background:C.card,border:"1px dashed "+C.brd2,borderRadius:6,
+            padding:"52px 20px",textAlign:"center",color:C.txt3,fontSize:13}},
+            projects.length===0?"目前沒有案子":"沒有符合條件的案子")
+        : months.map(function(m){
+            var ps_=byM[m].slice().sort(function(a,b){
+              return String(airDateFull(a)||"￿").localeCompare(String(airDateFull(b)||"￿"))
+                ||String(a.name||"").localeCompare(String(b.name||""));});
+            var mt=ps_.reduce(function(s,p){return s+calcIncome(p).gross;},0);
+            return h("div",{key:m||"none",style:{background:C.card,border:"1px solid "+C.brd,
+                borderRadius:6,overflow:"hidden",marginBottom:12}},
+              h("div",{style:{display:"flex",alignItems:"baseline",gap:10,padding:"8px 14px",
+                  background:C.card2,borderBottom:"1px solid "+C.brd}},
+                h("span",{className:"serif",style:{fontSize:13,fontWeight:600,color:C.txt2}},
+                  m?m.slice(0,4)+" / "+m.slice(5)+" 月":"未填工作月份"),
+                h("span",{style:{fontSize:11,color:C.txt3}},ps_.length+" 件"),
+                h("div",{style:{flex:1}}),
+                h("span",{className:"num",style:{fontSize:12.5,color:C.txt2}},NT(mt))
+              ),
+              ps_.map(function(p){
+                var c=calcIncome(p),base=Number(p.fee)||0;
+                var extra=c.gross-base;
+                var saving=!!priceSaving[p.id];
+                return h("div",{key:p.id,className:"row-hover",style:{display:"flex",
+                    alignItems:"center",gap:12,padding:"10px 14px",
+                    borderBottom:"0.5px solid "+C.brd,flexWrap:"wrap"}},
+                  h("div",{style:{flex:"1 1 200px",minWidth:0}},
+                    h("div",{className:"serif",style:{fontSize:13.5,whiteSpace:"nowrap",
+                      overflow:"hidden",textOverflow:"ellipsis"}},p.name||"—"),
+                    h("div",{style:{fontSize:11,color:C.txt3,marginTop:2,display:"flex",
+                        gap:8,flexWrap:"wrap",alignItems:"center"}},
+                      h("span",null,p.client||"—"),
+                      p.status&&h("span",null,p.status),
+                      p.closed&&h("span",{style:{fontSize:9.5,borderRadius:3,padding:"1px 5px",
+                        color:C.ok,background:C.okBg}},"已結案"))
+                  ),
+                  h("div",{style:{flex:"0 0 auto",textAlign:"right"}},
+                    h("div",{style:{display:"flex",alignItems:"center",gap:6,justifyContent:"flex-end"}},
+                      h("span",{style:{fontSize:11,color:C.txt3}},"基本收費"),
+                      h("input",{key:p.id+":"+String(p.fee),type:"text",inputMode:"numeric",
+                        defaultValue:(p.fee===null||p.fee===undefined)?"":String(p.fee),
+                        placeholder:"未填",disabled:saving,
+                        onKeyDown:function(e){if(e.key==="Enter")e.target.blur();
+                          if(e.key==="Escape"){e.target.value=(p.fee===null||p.fee===undefined)?"":String(p.fee);e.target.blur();}},
+                        onBlur:function(e){if(!savePrice(p,e.target.value))
+                          e.target.value=(p.fee===null||p.fee===undefined)?"":String(p.fee);},
+                        className:"num",
+                        style:Object.assign({},INP,{width:110,textAlign:"right",fontSize:14,
+                          padding:"6px 10px",opacity:saving?0.55:1})})
+                    ),
+                    h("div",{style:{fontSize:10.5,color:C.txt3,marginTop:3,minHeight:14}},
+                      saving?"同步中…":(extra!==0?"含加購與超時　收入小計 "+NT(c.gross):""))
+                  )
+                );
+              })
+            );
+          }),
+      h("div",{style:{fontSize:10.5,color:C.txt3,marginTop:4,lineHeight:1.7}},
+        "這裡修改的是「基本收費」，與剪輯助理使用同一個欄位，改完按 Enter 或點別處就會同步。"
+        +"超時費與加購細項請在剪輯助理修改。若剪輯助理同時開著，改完請重新整理剪輯助理，避免舊的價格被存回去。")
+    );
   }
 
   // ══ 月檢視 ═══════════════════════════════════════════════════════
@@ -3724,11 +3902,15 @@ function App(){
       ),
       h("div",{style:{display:"flex",alignItems:"center",gap:10}},
         isPreview()&&h("div",{style:{fontSize:10.5,color:"#b35f10",background:C.wrnBg,
-          border:"1px solid #e8d09a",borderRadius:4,padding:"4px 10px"}},"預覽模式：示範資料")
+          border:"1px solid #e8d09a",borderRadius:4,padding:"4px 10px"}},"預覽模式：示範資料"),
+        h("button",{onClick:function(){setPwDlg(true);},style:linkBtn},"更改密碼"),
+        props.onLogout&&h("button",{onClick:props.onLogout,style:linkBtn},"登出")
       )
     ),
     // 分頁 + 篩選
     h("div",{style:{display:"flex",gap:7,marginBottom:16,flexWrap:"wrap",alignItems:"center"}},
+      h("button",{onClick:function(){setTab("price");},style:btn(tab==="price","#9a7b3c")},"各案價格"),
+      h("span",{style:{width:1,alignSelf:"stretch",background:C.brd2,margin:"0 3px"}}),
       h("button",{onClick:function(){setTab("month");},style:btn(tab==="month")},"月檢視"),
       h("span",{style:{width:1,alignSelf:"stretch",background:C.brd2,margin:"0 3px"}}),
       h("button",{onClick:function(){setTab("wip");},style:btn(tab==="wip","#8a8f7a")},"進行中"),
@@ -3750,12 +3932,15 @@ function App(){
         &&h("select",{value:year,onChange:function(e){setYear(e.target.value);},style:selStyle},
         allYears.map(function(y){return h("option",{key:y,value:y},y+" 年");}))
     ),
+    tab==="price"&&PriceView(),
     tab==="month"&&MonthView(),
     tab==="wip"&&WipView(),
     tab==="open"&&OpenView(),
     tab==="invoice"&&AcctView(),
     tab==="expense"&&ExpenseView(),
     tab==="year"&&YearView(),
+    pwDlg&&h(PasswordModal,{onClose:function(){setPwDlg(false);},
+      onDone:function(){setPwDlg(false);showT("密碼已更改，其他裝置需要重新登入");}}),
     modal&&h(ExpenseModal,{expense:modal,projects:projects,onClose:function(){setModal(null);},
       onSave:onSaveExpense,onDelete:onDeleteExpense}),
   stmtFor&&h("div",{style:{position:"fixed",inset:0,
@@ -3879,13 +4064,15 @@ function App(){
         onCopy:function(items){copyExpenses(items,to);}
       });
     })(),
-    invDlg&&h(InvoiceModal,{projs:invDlg.projs,drafts:invDlg.drafts,editing:invDlg.editing,
+    invDlg&&h(InvoiceModal,{projs:latestOf(invDlg.projs),drafts:invDlg.drafts,editing:invDlg.editing,
+      onPrice:savePrice,saving:priceSaving,
       buyers:buyerBook(),clients:invDlg.clients||[],
       totalOf:function(p){return calcIncome(p).net;},
       onClose:function(){setInvDlg(null);},
       onPreview:function(ps,d){
         rememberBuyer(ps,d);
-        setStmtFor({projs:ps,buyerTitle:d.buyerTitle||"",buyerVat:d.buyerVat||""});
+        setStmtFor({projs:ps,buyerTitle:d.buyerTitle||"",buyerVat:d.buyerVat||"",
+          buyerMail:d.buyerMail||""});
       },
       onSave:saveInvoiceSet}),
     undo&&h("div",{style:{position:"fixed",bottom:26,left:"50%",transform:"translateX(-50%)",
@@ -3904,6 +4091,133 @@ function App(){
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+// ══════════════════════════════════════════════════════════════════
+// 登入（V5.0）
+// ══════════════════════════════════════════════════════════════════
+var CARD_BOX={background:C.card,border:"1px solid "+C.brd,borderRadius:6,padding:"26px 24px",
+  width:"100%",maxWidth:360,boxShadow:"0 10px 32px rgba(60,50,30,0.08)"};
+var PRIMARY={width:"100%",background:C.acc,border:"none",color:"#3d2f08",borderRadius:5,
+  padding:"10px 0",fontSize:13.5,cursor:"pointer",fontFamily:"inherit",fontWeight:700,marginTop:6};
+function PwField(props){
+  return h("div",{style:{marginBottom:10}},
+    h("div",{style:{fontSize:11,color:C.txt3,fontWeight:700,marginBottom:4}},props.label),
+    h("input",{type:"password",value:props.value,autoFocus:!!props.autoFocus,
+      autoComplete:props.autoComplete||"current-password",style:Object.assign({},INP,{fontSize:14,padding:"9px 11px"}),
+      onChange:function(e){props.onChange(e.target.value);},
+      onKeyDown:function(e){if(e.key==="Enter"&&props.onEnter)props.onEnter();}}));
+}
+function Gate(){
+  var ms_=useState("check");var mode=ms_[0],setMode=ms_[1];   // check / login / setup / in / offline
+  var a_=useState("");var pw=a_[0],setPw=a_[1];
+  var b_=useState("");var pw2=b_[0],setPw2=b_[1];
+  var e_=useState("");var err=e_[0],setErr=e_[1];
+  var k_=useState(false);var busy=k_[0],setBusy=k_[1];
+
+  function check(){
+    setMode("check");setErr("");
+    if(isPreview()){setMode(finToken()?"in":"login");return;}
+    fetch(API+"?action=finance-auth",{headers:{"X-Finance-Token":finToken()}})
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if(!d||d.error||d.hasPassword===undefined){setMode("offline");return;}
+        if(!d.hasPassword)setMode("setup");
+        else setMode(d.valid?"in":"login");
+      })
+      .catch(function(){setMode("offline");});
+  }
+  useEffect(function(){
+    onNeedLogin=function(){setPw("");setMode("login");};
+    check();
+    return function(){onNeedLogin=null;};
+  },[]);
+
+  function done(d){
+    setBusy(false);
+    if(d&&d.token){setFinToken(d.token);setPw("");setPw2("");setMode("in");}
+    else setErr((d&&d.error)||"連線失敗，請再試一次");
+  }
+  function login(){
+    if(!pw||busy)return;
+    setBusy(true);setErr("");
+    if(isPreview()){done({token:"preview"});return;}
+    postJSON("finance-login",{password:pw}).then(done).catch(function(){done(null);});
+  }
+  function setup(){
+    if(busy)return;
+    if(pw.length<4){setErr("密碼至少 4 個字");return;}
+    if(pw!==pw2){setErr("兩次輸入的密碼不一樣");return;}
+    setBusy(true);setErr("");
+    postJSON("finance-set-password",{password:pw}).then(done).catch(function(){done(null);});
+  }
+  function logout(){setFinToken("");setPw("");setMode("login");}
+
+  if(mode==="in")return h(App,{onLogout:logout});
+  var wrap=function(){return h("div",{style:{minHeight:"100vh",display:"flex",alignItems:"center",
+    justifyContent:"center",padding:"24px 18px"}},
+    h("div",{style:CARD_BOX},
+      h("div",{style:{textAlign:"center",marginBottom:18}},
+        h("div",{style:{fontSize:26,marginBottom:6}},"📒"),
+        h("div",{className:"serif",style:{fontSize:18,fontWeight:600}},TITLE)),
+      Array.prototype.slice.call(arguments)));};
+
+  if(mode==="check")return h("div",{style:{padding:"80px 20px",textAlign:"center",color:C.txt3,fontSize:13}},"讀取中…");
+  if(mode==="offline")return wrap(
+    h("div",{style:{fontSize:13,color:C.txt2,textAlign:"center",marginBottom:14,lineHeight:1.7}},
+      "目前連不上資料，請確認網路後再試一次。"),
+    h("button",{onClick:check,style:PRIMARY},"重新連線"));
+  if(mode==="setup")return wrap(
+    h("div",{style:{fontSize:12.5,color:C.txt2,marginBottom:14,lineHeight:1.7,textAlign:"center"}},
+      "第一次使用，請設定帳本密碼。"),
+    h(PwField,{label:"密碼",value:pw,onChange:setPw,autoFocus:true,autoComplete:"new-password"}),
+    h(PwField,{label:"再輸入一次",value:pw2,onChange:setPw2,onEnter:setup,autoComplete:"new-password"}),
+    err&&h("div",{style:{fontSize:12,color:C.err,marginBottom:6}},err),
+    h("button",{onClick:setup,disabled:busy,style:Object.assign({},PRIMARY,{opacity:busy?0.6:1})},
+      busy?"設定中…":"設定並進入"),
+    h("div",{style:{fontSize:10.5,color:C.txt3,marginTop:12,lineHeight:1.7}},
+      "密碼不會以原文儲存。忘記密碼時，請到 Notion「客戶」資料庫刪除「__finance_pw__」這一筆，就能重新設定。"));
+  return wrap(
+    h(PwField,{label:"帳本密碼",value:pw,onChange:setPw,onEnter:login,autoFocus:true}),
+    err&&h("div",{style:{fontSize:12,color:C.err,marginBottom:6}},err),
+    h("button",{onClick:login,disabled:busy,style:Object.assign({},PRIMARY,{opacity:busy?0.6:1})},
+      busy?"確認中…":"進入帳本"),
+    isPreview()&&h("div",{style:{fontSize:10.5,color:"#b35f10",marginTop:12,textAlign:"center"}},
+      "預覽版：輸入任意密碼即可進入"),
+    h("div",{style:{fontSize:10.5,color:C.txt3,marginTop:12,textAlign:"center"}},
+      "登入後，這台裝置 30 天內不需要再輸入"));
+}
+function PasswordModal(props){
+  var a_=useState("");var oldPw=a_[0],setOld=a_[1];
+  var b_=useState("");var pw=b_[0],setPw=b_[1];
+  var c_=useState("");var pw2=c_[0],setPw2=c_[1];
+  var e_=useState("");var err=e_[0],setErr=e_[1];
+  var k_=useState(false);var busy=k_[0],setBusy=k_[1];
+  function save(){
+    if(busy)return;
+    if(pw.length<4){setErr("新密碼至少 4 個字");return;}
+    if(pw!==pw2){setErr("兩次輸入的新密碼不一樣");return;}
+    if(isPreview()){props.onDone();return;}
+    setBusy(true);setErr("");
+    postJSON("finance-set-password",{password:pw,oldPassword:oldPw}).then(function(d){
+      setBusy(false);
+      if(d&&d.token){setFinToken(d.token);props.onDone();}
+      else setErr((d&&d.error)||"沒有存成功，請再試一次");
+    }).catch(function(){setBusy(false);setErr("連線失敗，請再試一次");});
+  }
+  return h("div",{style:{position:"fixed",inset:0,background:"rgba(44,40,37,0.45)",zIndex:130,
+      display:"flex",alignItems:"center",justifyContent:"center",padding:16}},
+    h("div",{style:Object.assign({},CARD_BOX,{background:C.bg})},
+      h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}},
+        h("div",{style:{fontSize:15,fontWeight:800}},"更改帳本密碼"),
+        h("button",{onClick:props.onClose,style:{background:"none",border:"none",color:C.txt3,
+          fontSize:20,cursor:"pointer"}},"×")),
+      h(PwField,{label:"目前的密碼",value:oldPw,onChange:setOld,autoFocus:true}),
+      h(PwField,{label:"新密碼",value:pw,onChange:setPw,autoComplete:"new-password"}),
+      h(PwField,{label:"再輸入一次新密碼",value:pw2,onChange:setPw2,onEnter:save,autoComplete:"new-password"}),
+      err&&h("div",{style:{fontSize:12,color:C.err,marginBottom:6}},err),
+      h("button",{onClick:save,disabled:busy,style:Object.assign({},PRIMARY,{opacity:busy?0.6:1})},
+        busy?"儲存中…":"儲存新密碼")));
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(h(Gate));
 })();
 </script></body></html>
